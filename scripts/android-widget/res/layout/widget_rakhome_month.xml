@@ -1,13 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 락홈 v1.2.8 — ④ 4×4 월간 달력 + 이번 주 위젯 (RakHomeMonthWidgetProvider) — 실기기 글씨 확대
-     · 상단: '2026년 12월' 헤더(포인트 색) + 오른쪽 초슬림 긴 기간 배지(mw_period) + 요일 행(일~토)
-     · 중간: 6행(mw_row0~5) × 7열 42칸 — 날짜 숫자(mw_d{i}, 11.5sp·높이 14dp) + 날짜 아래 초단축 일정 키워드 칩(mw_chip{i}, 10sp·높이 12dp·최대 3자 · '+N')
+<!-- 락홈 v1.2.9 — ④ 4×4 월간 달력 + 이번 주 위젯 (RakHomeMonthWidgetProvider) — 폰트 한 번 더 확대 · 소유자 색 보정
+     · 상단: '2026년 12월' 헤더(16sp, 포인트 색) + 오른쪽 긴 기간 배지(mw_period, 11.5sp) + 요일 행(11.5sp, 일~토)
+     · 중간: 4~6행(mw_row0~5) × 7열 42칸 — 날짜 숫자(mw_d{i}, 13sp·높이 16dp·폭 28dp) + 날짜 아래 초단축 일정 키워드 칩(mw_chip{i}, 12sp·높이 15dp·최대 3자 · '+N', 좁은 위젯은 autoSize 9.5~12sp)
        · 6번째 주가 전부 다른 달이면 Provider 가 mw_row5 를 GONE → 5행으로 줄여 칸을 키운다 (4행 월은 row4 도 GONE)
        · 긴 기간 일정(15일+)은 칸에 넣지 않고 헤더 오른쪽 배지(mw_period)로만 표시 — 매일 도배하지 않는다
        · v1.2.8: 소유자 색은 점 대신 글자색(ForegroundColorSpan) · 다일 일정은 시작 칸 라벨 + 이어지는 칸은 소유자 색 밴드 배경 · 6행 월은 이번 주 목록 숨김
+       · v1.2.9: 소유자 색 보정(나 #1D4ED8 · 배우자 #9D174D · 공동 #047857) · 밴드 위 라벨은 더 진한 밴드 전용 색
      · 구분선은 @RemoteView 인 <FrameLayout 1dp> (android.view.View 금지 → "위젯을 추가할 수 없습니다." 방지)
-     · 하단: '이번 주' 헤더 + 이번 주 실제 일정 텍스트(5행 월 3줄 · 4행 월 5줄 · 6행 월은 숨김, 없으면 '이번 주 일정이 없습니다' 한 줄)
-       + '오늘 지출 · 남은 생활비' + '+ 빠른 입력' 알약
+     · 하단: '이번 주' 헤더(12sp) + 이번 주 실제 일정 텍스트(12sp · 5행 월 3줄 · 4행 월 5줄 · 6행 월은 숨김, 없으면 '이번 주 일정이 없습니다' 한 줄)
+       + '오늘 지출 · 남은 생활비' 12sp + '+ 빠른 입력' 알약(12sp)
      · 기본 문구는 중립 예시(12월 샘플 달력 · 가상 일정)만 둔다. 실제 값은 JS payload.month 로 채운다. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/mw_root"
@@ -19,12 +20,12 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:paddingStart="10dp"
-        android:paddingEnd="10dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="7dp">
+        android:paddingStart="9dp"
+        android:paddingEnd="9dp"
+        android:paddingTop="7dp"
+        android:paddingBottom="6dp">
 
-        <!-- 헤더: 2026년 12월 + 오른쪽 긴 기간 배지 (예: 질병휴직 D-70) -->
+        <!-- 헤더: 2026년 12월 + 오른쪽 긴 기간 배지 (예: 질병휴직 D-69) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -39,13 +40,13 @@
                 android:layout_weight="1"
                 android:text="@string/widget_month_head_default"
                 android:textColor="@color/widget_rakhome_accent_text"
-                android:textSize="14sp"
+                android:textSize="16sp"
                 android:textStyle="bold"
                 android:maxLines="1"
                 android:ellipsize="end"
                 android:autoSizeTextType="uniform"
-                android:autoSizeMinTextSize="11sp"
-                android:autoSizeMaxTextSize="14sp"
+                android:autoSizeMinTextSize="12sp"
+                android:autoSizeMaxTextSize="16sp"
                 android:autoSizeStepGranularity="0.5sp"
                 android:includeFontPadding="false" />
 
@@ -61,7 +62,7 @@
                 android:paddingBottom="2dp"
                 android:text="@string/widget_month_period_default"
                 android:textColor="@color/widget_rakhome_accent_text"
-                android:textSize="10.5sp"
+                android:textSize="11.5sp"
                 android:textStyle="bold"
                 android:maxLines="1"
                 android:includeFontPadding="false" />
@@ -71,7 +72,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="1dp"
             android:orientation="horizontal"
             android:baselineAligned="false">
             <TextView
@@ -82,7 +83,7 @@
                 android:gravity="center"
                 android:text="@string/widget_month_w0"
                 android:textColor="@color/widget_rakhome_sun"
-                android:textSize="10sp"
+                android:textSize="11.5sp"
                 android:textStyle="bold"
                 android:maxLines="1"
                 android:includeFontPadding="false" />
@@ -94,7 +95,7 @@
                 android:gravity="center"
                 android:text="@string/widget_month_w1"
                 android:textColor="@color/widget_rakhome_muted"
-                android:textSize="10sp"
+                android:textSize="11.5sp"
                 android:textStyle="bold"
                 android:maxLines="1"
                 android:includeFontPadding="false" />
@@ -106,7 +107,7 @@
                 android:gravity="center"
                 android:text="@string/widget_month_w2"
                 android:textColor="@color/widget_rakhome_muted"
-                android:textSize="10sp"
+                android:textSize="11.5sp"
                 android:textStyle="bold"
                 android:maxLines="1"
                 android:includeFontPadding="false" />
@@ -118,7 +119,7 @@
                 android:gravity="center"
                 android:text="@string/widget_month_w3"
                 android:textColor="@color/widget_rakhome_muted"
-                android:textSize="10sp"
+                android:textSize="11.5sp"
                 android:textStyle="bold"
                 android:maxLines="1"
                 android:includeFontPadding="false" />
@@ -130,7 +131,7 @@
                 android:gravity="center"
                 android:text="@string/widget_month_w4"
                 android:textColor="@color/widget_rakhome_muted"
-                android:textSize="10sp"
+                android:textSize="11.5sp"
                 android:textStyle="bold"
                 android:maxLines="1"
                 android:includeFontPadding="false" />
@@ -142,7 +143,7 @@
                 android:gravity="center"
                 android:text="@string/widget_month_w5"
                 android:textColor="@color/widget_rakhome_muted"
-                android:textSize="10sp"
+                android:textSize="11.5sp"
                 android:textStyle="bold"
                 android:maxLines="1"
                 android:includeFontPadding="false" />
@@ -154,7 +155,7 @@
                 android:gravity="center"
                 android:text="@string/widget_month_w6"
                 android:textColor="@color/widget_rakhome_sat"
-                android:textSize="10sp"
+                android:textSize="11.5sp"
                 android:textStyle="bold"
                 android:maxLines="1"
                 android:includeFontPadding="false" />
@@ -164,7 +165,7 @@
             android:id="@+id/mw_div1"
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="1dp"
             android:background="@color/widget_rakhome_divider" />
 
         <!-- 달력 그리드: 6행 × 7열 = 42칸 (날짜 + 초단축 일정 키워드 칩) -->
@@ -172,7 +173,7 @@
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="1dp"
             android:orientation="vertical"
             android:baselineAligned="false">
 
@@ -194,12 +195,12 @@
 
                 <TextView
                     android:id="@+id/mw_d0"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="29"
                     android:textColor="@color/widget_rakhome_muted"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -207,18 +208,18 @@
                 <TextView
                     android:id="@+id/mw_chip0"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text=""
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -233,12 +234,12 @@
 
                 <TextView
                     android:id="@+id/mw_d1"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="30"
                     android:textColor="@color/widget_rakhome_muted"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -246,18 +247,18 @@
                 <TextView
                     android:id="@+id/mw_chip1"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text=""
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -272,12 +273,12 @@
 
                 <TextView
                     android:id="@+id/mw_d2"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="1"
                     android:textColor="@color/widget_rakhome_ink"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -285,18 +286,18 @@
                 <TextView
                     android:id="@+id/mw_chip2"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text="병원"
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -311,12 +312,12 @@
 
                 <TextView
                     android:id="@+id/mw_d3"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="2"
                     android:textColor="@color/widget_rakhome_ink"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -324,18 +325,18 @@
                 <TextView
                     android:id="@+id/mw_chip3"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text=""
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -350,12 +351,12 @@
 
                 <TextView
                     android:id="@+id/mw_d4"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="3"
                     android:textColor="@color/widget_rakhome_ink"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -363,18 +364,18 @@
                 <TextView
                     android:id="@+id/mw_chip4"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text=""
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -389,12 +390,12 @@
 
                 <TextView
                     android:id="@+id/mw_d5"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="4"
                     android:textColor="@color/widget_rakhome_ink"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -402,18 +403,18 @@
                 <TextView
                     android:id="@+id/mw_chip5"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text="서류"
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -428,12 +429,12 @@
 
                 <TextView
                     android:id="@+id/mw_d6"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="5"
                     android:textColor="@color/widget_rakhome_sat"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -441,18 +442,18 @@
                 <TextView
                     android:id="@+id/mw_chip6"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text=""
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -477,12 +478,12 @@
 
                 <TextView
                     android:id="@+id/mw_d7"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="6"
                     android:textColor="@color/widget_rakhome_sun"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -490,18 +491,18 @@
                 <TextView
                     android:id="@+id/mw_chip7"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text=""
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -516,12 +517,12 @@
 
                 <TextView
                     android:id="@+id/mw_d8"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="7"
                     android:textColor="@color/widget_rakhome_ink"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -529,18 +530,18 @@
                 <TextView
                     android:id="@+id/mw_chip8"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text=""
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -555,12 +556,12 @@
 
                 <TextView
                     android:id="@+id/mw_d9"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="8"
                     android:textColor="@color/widget_rakhome_ink"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -568,18 +569,18 @@
                 <TextView
                     android:id="@+id/mw_chip9"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text=""
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -594,12 +595,12 @@
 
                 <TextView
                     android:id="@+id/mw_d10"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="9"
                     android:textColor="@color/widget_rakhome_ink"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -607,18 +608,18 @@
                 <TextView
                     android:id="@+id/mw_chip10"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text=""
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -633,12 +634,12 @@
 
                 <TextView
                     android:id="@+id/mw_d11"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="10"
                     android:textColor="@color/widget_rakhome_ink"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -646,18 +647,18 @@
                 <TextView
                     android:id="@+id/mw_chip11"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text="컴활"
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -672,12 +673,12 @@
 
                 <TextView
                     android:id="@+id/mw_d12"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="11"
                     android:textColor="@color/widget_rakhome_ink"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -685,18 +686,18 @@
                 <TextView
                     android:id="@+id/mw_chip12"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text=""
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -711,12 +712,12 @@
 
                 <TextView
                     android:id="@+id/mw_d13"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="12"
                     android:textColor="@color/widget_rakhome_sat"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -724,18 +725,18 @@
                 <TextView
                     android:id="@+id/mw_chip13"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text=""
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -760,12 +761,12 @@
 
                 <TextView
                     android:id="@+id/mw_d14"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="13"
                     android:textColor="@color/widget_rakhome_sun"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -773,18 +774,18 @@
                 <TextView
                     android:id="@+id/mw_chip14"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text=""
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -799,12 +800,12 @@
 
                 <TextView
                     android:id="@+id/mw_d15"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="14"
                     android:textColor="@color/widget_rakhome_ink"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -812,18 +813,18 @@
                 <TextView
                     android:id="@+id/mw_chip15"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text="약속"
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -838,12 +839,12 @@
 
                 <TextView
                     android:id="@+id/mw_d16"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="15"
                     android:textColor="@color/widget_rakhome_ink"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -851,18 +852,18 @@
                 <TextView
                     android:id="@+id/mw_chip16"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text=""
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -877,12 +878,12 @@
 
                 <TextView
                     android:id="@+id/mw_d17"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="16"
                     android:textColor="@color/widget_rakhome_ink"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -890,18 +891,18 @@
                 <TextView
                     android:id="@+id/mw_chip17"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text=""
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -916,12 +917,12 @@
 
                 <TextView
                     android:id="@+id/mw_d18"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="17"
                     android:textColor="@color/widget_rakhome_ink"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -929,18 +930,18 @@
                 <TextView
                     android:id="@+id/mw_chip18"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text="영화"
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -955,12 +956,12 @@
 
                 <TextView
                     android:id="@+id/mw_d19"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="18"
                     android:textColor="@color/widget_rakhome_ink"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -968,18 +969,18 @@
                 <TextView
                     android:id="@+id/mw_chip19"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text=""
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -994,12 +995,12 @@
 
                 <TextView
                     android:id="@+id/mw_d20"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="19"
                     android:textColor="@color/widget_rakhome_sat"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -1007,18 +1008,18 @@
                 <TextView
                     android:id="@+id/mw_chip20"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text="도쿄"
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -1043,32 +1044,31 @@
 
                 <TextView
                     android:id="@+id/mw_d21"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="20"
-                    android:textColor="@color/widget_rakhome_today_ink"
-                    android:textSize="11.5sp"
+                    android:textColor="@color/widget_rakhome_sun"
+                    android:textSize="13sp"
                     android:textStyle="bold"
-                    android:background="@drawable/widget_today"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
 
                 <TextView
                     android:id="@+id/mw_chip21"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text=""
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -1083,31 +1083,32 @@
 
                 <TextView
                     android:id="@+id/mw_d22"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="21"
-                    android:textColor="@color/widget_rakhome_ink"
-                    android:textSize="11.5sp"
+                    android:textColor="@color/widget_rakhome_today_ink"
+                    android:textSize="13sp"
                     android:textStyle="bold"
+                    android:background="@drawable/widget_today"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
 
                 <TextView
                     android:id="@+id/mw_chip22"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text=""
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -1122,12 +1123,12 @@
 
                 <TextView
                     android:id="@+id/mw_d23"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="22"
                     android:textColor="@color/widget_rakhome_ink"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -1135,18 +1136,18 @@
                 <TextView
                     android:id="@+id/mw_chip23"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text="동지"
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -1161,12 +1162,12 @@
 
                 <TextView
                     android:id="@+id/mw_d24"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="23"
                     android:textColor="@color/widget_rakhome_ink"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -1174,18 +1175,18 @@
                 <TextView
                     android:id="@+id/mw_chip24"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text=""
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -1200,12 +1201,12 @@
 
                 <TextView
                     android:id="@+id/mw_d25"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="24"
                     android:textColor="@color/widget_rakhome_ink"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -1213,18 +1214,18 @@
                 <TextView
                     android:id="@+id/mw_chip25"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text=""
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -1239,12 +1240,12 @@
 
                 <TextView
                     android:id="@+id/mw_d26"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="25"
                     android:textColor="@color/widget_rakhome_ink"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -1252,18 +1253,18 @@
                 <TextView
                     android:id="@+id/mw_chip26"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text="크리+2"
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -1278,12 +1279,12 @@
 
                 <TextView
                     android:id="@+id/mw_d27"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="26"
                     android:textColor="@color/widget_rakhome_sat"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -1291,18 +1292,18 @@
                 <TextView
                     android:id="@+id/mw_chip27"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text=""
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -1327,12 +1328,12 @@
 
                 <TextView
                     android:id="@+id/mw_d28"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="27"
                     android:textColor="@color/widget_rakhome_sun"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -1340,18 +1341,18 @@
                 <TextView
                     android:id="@+id/mw_chip28"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text="토익"
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -1366,12 +1367,12 @@
 
                 <TextView
                     android:id="@+id/mw_d29"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="28"
                     android:textColor="@color/widget_rakhome_ink"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -1379,18 +1380,18 @@
                 <TextView
                     android:id="@+id/mw_chip29"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text=""
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -1405,12 +1406,12 @@
 
                 <TextView
                     android:id="@+id/mw_d30"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="29"
                     android:textColor="@color/widget_rakhome_ink"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -1418,18 +1419,18 @@
                 <TextView
                     android:id="@+id/mw_chip30"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text=""
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -1444,12 +1445,12 @@
 
                 <TextView
                     android:id="@+id/mw_d31"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="30"
                     android:textColor="@color/widget_rakhome_ink"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -1457,18 +1458,18 @@
                 <TextView
                     android:id="@+id/mw_chip31"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text=""
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -1483,12 +1484,12 @@
 
                 <TextView
                     android:id="@+id/mw_d32"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="31"
                     android:textColor="@color/widget_rakhome_ink"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -1496,18 +1497,18 @@
                 <TextView
                     android:id="@+id/mw_chip32"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text="관리비"
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -1522,12 +1523,12 @@
 
                 <TextView
                     android:id="@+id/mw_d33"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="1"
                     android:textColor="@color/widget_rakhome_muted"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -1535,18 +1536,18 @@
                 <TextView
                     android:id="@+id/mw_chip33"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text=""
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -1561,12 +1562,12 @@
 
                 <TextView
                     android:id="@+id/mw_d34"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="2"
                     android:textColor="@color/widget_rakhome_muted"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -1574,18 +1575,18 @@
                 <TextView
                     android:id="@+id/mw_chip34"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text=""
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -1610,12 +1611,12 @@
 
                 <TextView
                     android:id="@+id/mw_d35"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="3"
                     android:textColor="@color/widget_rakhome_muted"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -1623,18 +1624,18 @@
                 <TextView
                     android:id="@+id/mw_chip35"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text=""
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -1649,12 +1650,12 @@
 
                 <TextView
                     android:id="@+id/mw_d36"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="4"
                     android:textColor="@color/widget_rakhome_muted"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -1662,18 +1663,18 @@
                 <TextView
                     android:id="@+id/mw_chip36"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text=""
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -1688,12 +1689,12 @@
 
                 <TextView
                     android:id="@+id/mw_d37"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="5"
                     android:textColor="@color/widget_rakhome_muted"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -1701,18 +1702,18 @@
                 <TextView
                     android:id="@+id/mw_chip37"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text=""
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -1727,12 +1728,12 @@
 
                 <TextView
                     android:id="@+id/mw_d38"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="6"
                     android:textColor="@color/widget_rakhome_muted"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -1740,18 +1741,18 @@
                 <TextView
                     android:id="@+id/mw_chip38"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text=""
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -1766,12 +1767,12 @@
 
                 <TextView
                     android:id="@+id/mw_d39"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="7"
                     android:textColor="@color/widget_rakhome_muted"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -1779,18 +1780,18 @@
                 <TextView
                     android:id="@+id/mw_chip39"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text=""
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -1805,12 +1806,12 @@
 
                 <TextView
                     android:id="@+id/mw_d40"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="8"
                     android:textColor="@color/widget_rakhome_muted"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -1818,18 +1819,18 @@
                 <TextView
                     android:id="@+id/mw_chip40"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text=""
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -1844,12 +1845,12 @@
 
                 <TextView
                     android:id="@+id/mw_d41"
-                    android:layout_width="24dp"
-                    android:layout_height="14dp"
+                    android:layout_width="28dp"
+                    android:layout_height="16dp"
                     android:gravity="center"
                     android:text="9"
                     android:textColor="@color/widget_rakhome_muted"
-                    android:textSize="11.5sp"
+                    android:textSize="13sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:includeFontPadding="false" />
@@ -1857,18 +1858,18 @@
                 <TextView
                     android:id="@+id/mw_chip41"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
+                    android:layout_height="15dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
                     android:text=""
                     android:textColor="@color/widget_rakhome_row"
-                    android:textSize="10sp"
+                    android:textSize="12sp"
                     android:textStyle="bold"
                     android:maxLines="1"
                     android:ellipsize="end"
                     android:autoSizeTextType="uniform"
-                    android:autoSizeMinTextSize="9sp"
-                    android:autoSizeMaxTextSize="10sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeMaxTextSize="12sp"
                     android:autoSizeStepGranularity="0.5sp"
                     android:includeFontPadding="false" />
                 </LinearLayout>
@@ -1880,7 +1881,7 @@
             android:id="@+id/mw_div2"
             android:layout_width="match_parent"
             android:layout_height="1dp"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="1dp"
             android:background="@color/widget_rakhome_divider" />
 
         <!-- 이번 주 -->
@@ -1888,10 +1889,10 @@
             android:id="@+id/mw_week_head"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="2dp"
+            android:layout_marginTop="1dp"
             android:text="@string/widget_month_week_head"
             android:textColor="@color/widget_rakhome_accent_text"
-            android:textSize="10.5sp"
+            android:textSize="12sp"
             android:textStyle="bold"
             android:maxLines="1"
             android:includeFontPadding="false" />
@@ -1911,12 +1912,12 @@
                 android:paddingBottom="1dp"
                 android:text="@string/widget_month_ex1"
                 android:textColor="@color/widget_rakhome_ink"
-                android:textSize="10.5sp"
+                android:textSize="12sp"
                 android:maxLines="1"
                 android:ellipsize="end"
                 android:autoSizeTextType="uniform"
-                android:autoSizeMinTextSize="8.5sp"
-                android:autoSizeMaxTextSize="10.5sp"
+                android:autoSizeMinTextSize="10sp"
+                android:autoSizeMaxTextSize="12sp"
                 android:autoSizeStepGranularity="0.5sp"
                 android:includeFontPadding="false" />
 
@@ -1928,12 +1929,12 @@
                 android:paddingBottom="1dp"
                 android:text="@string/widget_month_ex2"
                 android:textColor="@color/widget_rakhome_ink"
-                android:textSize="10.5sp"
+                android:textSize="12sp"
                 android:maxLines="1"
                 android:ellipsize="end"
                 android:autoSizeTextType="uniform"
-                android:autoSizeMinTextSize="8.5sp"
-                android:autoSizeMaxTextSize="10.5sp"
+                android:autoSizeMinTextSize="10sp"
+                android:autoSizeMaxTextSize="12sp"
                 android:autoSizeStepGranularity="0.5sp"
                 android:includeFontPadding="false" />
 
@@ -1945,12 +1946,12 @@
                 android:paddingBottom="1dp"
                 android:text="@string/widget_month_ex3"
                 android:textColor="@color/widget_rakhome_ink"
-                android:textSize="10.5sp"
+                android:textSize="12sp"
                 android:maxLines="1"
                 android:ellipsize="end"
                 android:autoSizeTextType="uniform"
-                android:autoSizeMinTextSize="8.5sp"
-                android:autoSizeMaxTextSize="10.5sp"
+                android:autoSizeMinTextSize="10sp"
+                android:autoSizeMaxTextSize="12sp"
                 android:autoSizeStepGranularity="0.5sp"
                 android:includeFontPadding="false" />
 
@@ -1962,12 +1963,12 @@
                 android:paddingBottom="1dp"
                 android:text="@string/widget_month_ex4"
                 android:textColor="@color/widget_rakhome_ink"
-                android:textSize="10.5sp"
+                android:textSize="12sp"
                 android:maxLines="1"
                 android:ellipsize="end"
                 android:autoSizeTextType="uniform"
-                android:autoSizeMinTextSize="8.5sp"
-                android:autoSizeMaxTextSize="10.5sp"
+                android:autoSizeMinTextSize="10sp"
+                android:autoSizeMaxTextSize="12sp"
                 android:autoSizeStepGranularity="0.5sp"
                 android:includeFontPadding="false" />
 
@@ -1979,12 +1980,12 @@
                 android:paddingBottom="1dp"
                 android:text=""
                 android:textColor="@color/widget_rakhome_ink"
-                android:textSize="10.5sp"
+                android:textSize="12sp"
                 android:maxLines="1"
                 android:ellipsize="end"
                 android:autoSizeTextType="uniform"
-                android:autoSizeMinTextSize="8.5sp"
-                android:autoSizeMaxTextSize="10.5sp"
+                android:autoSizeMinTextSize="10sp"
+                android:autoSizeMaxTextSize="12sp"
                 android:autoSizeStepGranularity="0.5sp"
                 android:includeFontPadding="false"
                 android:visibility="gone" />
@@ -1997,12 +1998,12 @@
                 android:paddingBottom="1dp"
                 android:text=""
                 android:textColor="@color/widget_rakhome_ink"
-                android:textSize="10.5sp"
+                android:textSize="12sp"
                 android:maxLines="1"
                 android:ellipsize="end"
                 android:autoSizeTextType="uniform"
-                android:autoSizeMinTextSize="8.5sp"
-                android:autoSizeMaxTextSize="10.5sp"
+                android:autoSizeMinTextSize="10sp"
+                android:autoSizeMaxTextSize="12sp"
                 android:autoSizeStepGranularity="0.5sp"
                 android:includeFontPadding="false"
                 android:visibility="gone" />
@@ -2014,13 +2015,13 @@
                 android:paddingBottom="1dp"
                 android:text="@string/widget_month_week_empty"
                 android:textColor="@color/widget_rakhome_muted"
-                android:textSize="10.5sp"
+                android:textSize="12sp"
                 android:textStyle="bold"
                 android:maxLines="1"
                 android:ellipsize="end"
                 android:autoSizeTextType="uniform"
-                android:autoSizeMinTextSize="8.5sp"
-                android:autoSizeMaxTextSize="10.5sp"
+                android:autoSizeMinTextSize="10sp"
+                android:autoSizeMaxTextSize="12sp"
                 android:autoSizeStepGranularity="0.5sp"
                 android:includeFontPadding="false"
                 android:visibility="gone" />
@@ -2042,13 +2043,13 @@
                 android:layout_weight="1"
                 android:text="@string/widget_month_foot"
                 android:textColor="@color/widget_rakhome_muted"
-                android:textSize="10.5sp"
+                android:textSize="12sp"
                 android:textStyle="bold"
                 android:maxLines="1"
                 android:ellipsize="end"
                 android:autoSizeTextType="uniform"
-                android:autoSizeMinTextSize="8.5sp"
-                android:autoSizeMaxTextSize="10.5sp"
+                android:autoSizeMinTextSize="10sp"
+                android:autoSizeMaxTextSize="12sp"
                 android:autoSizeStepGranularity="0.5sp"
                 android:includeFontPadding="false" />
 
@@ -2058,13 +2059,13 @@
                 android:layout_height="wrap_content"
                 android:layout_marginStart="6dp"
                 android:background="@drawable/widget_pill"
-                android:paddingStart="8dp"
-                android:paddingEnd="8dp"
+                android:paddingStart="9dp"
+                android:paddingEnd="9dp"
                 android:paddingTop="3dp"
                 android:paddingBottom="3dp"
                 android:text="@string/widget_month_quick"
                 android:textColor="@color/widget_rakhome_accent_text"
-                android:textSize="10.5sp"
+                android:textSize="12sp"
                 android:textStyle="bold"
                 android:maxLines="1"
                 android:includeFontPadding="false" />

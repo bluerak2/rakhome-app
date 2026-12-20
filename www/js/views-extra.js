@@ -15,6 +15,13 @@ import { NOTIFY_PREF_META, notifyPrefs, notifyPlatform, notifyPermissionStatus, 
 
 function store() { return window.__rakhome.store; }
 function rerender() { try { window.__rakhome.store.emit('rerender'); } catch (e) {} }
+
+// v1.2.9 — JSON 불러오기 모드 1줄 안내(드롭다운 아래에서 즉시 바뀜). 기본값은 비파괴 '빈 칸만 채우기'.
+export const IMPORT_MODE_HINTS = {
+  merge: '이미 있는 일정·내역은 그대로 두고 빈 항목만 채워요.',
+  replace: '담당·날짜·연속 일정까지 파일 내용으로 완전히 바꿔요.',
+};
+export function importModeHint(mode) { return IMPORT_MODE_HINTS[mode === 'replace' ? 'replace' : 'merge']; }
 export function openRoutineSheet(state, ctx) {
   const robot = state.appliances.find(a => a.status === 'active' && (a.kind || '').includes('로봇청소기'));
   _openRoutineSheet(state, ctx, robot ? robot.id : null, null);
@@ -668,6 +675,7 @@ export function openSettingsSheet(ctx) {
           <select class="input grow" id="set-import-mode" style="min-width:110px"><option value="merge" selected>빈 칸만 채우기</option><option value="replace">전체 바꾸기</option></select>
           <button class="btn primary sq" type="button" data-set-import>파일 고르기</button>
         </div>
+        <div class="import-hint" id="set-import-hint" role="status" aria-live="polite">${esc(importModeHint('merge'))}</div>
         <div class="tiny muted">처음에 받은 데이터 파일(JSON)을 고르면 초기값이 한 번에 채워져요.</div>
         <div class="tiny muted" data-storage-usage>저장 공간 사용량 ${esc(storageUsageText())}</div>
         <input type="file" id="set-import-file" accept="*/*" class="hidden">
@@ -810,6 +818,11 @@ export function openSettingsSheet(ctx) {
       sheet.addEventListener('change', async (e) => {
         const f = e.target;
         if (f.id === 'set-include-sensitive') { includeSensitive = f.checked; return; }
+        if (f.id === 'set-import-mode') {
+          const hint = q('#set-import-hint');
+          if (hint) hint.textContent = importModeHint(f.value);
+          return;
+        }
         if (f.dataset && f.dataset.notifyPref) {
           const key = f.dataset.notifyPref;
           st().state.settings.notify_prefs = { ...notifyPrefs(st().state), [key]: !!f.checked };

@@ -130,11 +130,22 @@ public class RakHomeWidgetProvider extends AppWidgetProvider {
   public static int satColor(boolean dark) { return dark ? DARK_SAT : LIGHT_SAT; }
   public static int todayInkColor(boolean dark) { return dark ? 0xFF121418 : 0xFFFFFFFF; }
 
-  // v1.2.7 — 위젯 달력 칩 앞 소유자 색 점 (앱 달력 칩의 왼쪽 색 바와 같은 색)
+  // v1.2.7 — 위젯 달력 칩 앞 소유자 색 점 (v1.2.9: 밝은 배경에서도 또렷한 진한 톤 — 나=파랑 · 배우자=핑크 · 공동=에메랄드)
+  //  · 라이트 대비(흰 배경): #1D4ED8 6.70 · #9D174D 7.88 · #047857 5.48 (모두 WCAG AA 4.5 이상)
+  //  · 다크 대비(#121418): #60A5FA 7.25 · #F472B6 6.96 · #5EEAD4 12.46
   public static int ownerColor(String owner, boolean dark) {
-    if ("me".equals(owner)) return dark ? 0xFF60A5FA : 0xFF2563EB;
-    if ("wife".equals(owner)) return dark ? 0xFFF472B6 : 0xFFBE185D;
-    return dark ? 0xFF5EEAD4 : 0xFF0F766E;
+    if ("me".equals(owner)) return dark ? 0xFF60A5FA : 0xFF1D4ED8;
+    if ("wife".equals(owner)) return dark ? 0xFFF472B6 : 0xFF9D174D;
+    return dark ? 0xFF5EEAD4 : 0xFF047857;
+  }
+
+  // v1.2.9 — 연속 일정 밴드(소유자 색 45% 불투명) 위에 얹히는 라벨 글자색 — 밴드 위에서도 대비 4.5 이상
+  //  · 라이트(밴드 위 대비): #172554 6.79 · #500724 6.31 · #064E3B 4.87
+  //  · 다크(밴드 위 대비): #DBEAFE 6.25 · #FCE7F3 6.73 · #CCFBF1 4.82
+  public static int ownerBandTextColor(String owner, boolean dark) {
+    if ("me".equals(owner)) return dark ? 0xFFDBEAFE : 0xFF172554;
+    if ("wife".equals(owner)) return dark ? 0xFFFCE7F3 : 0xFF500724;
+    return dark ? 0xFFCCFBF1 : 0xFF064E3B;
   }
 
   public static int rootBgResource(boolean dark) {

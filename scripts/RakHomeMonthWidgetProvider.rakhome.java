@@ -18,17 +18,19 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * 락홈 v1.2.8 — ④ 4×4 월간 달력 + 이번 주 위젯 (v1.2.7 텍스트 칩 → v1.2.8 실기기 글씨 확대 · 다일 일정 밴드).
+ * 락홈 v1.2.9 — ④ 4×4 월간 달력 + 이번 주 위젯 (v1.2.8 실기기 글씨 확대 → v1.2.9 폰트 한 번 더 확대 · 소유자 색 보정).
  *
- * · 상단 '2026년 12월' 헤더(14sp, 포인트 색) + 오른쪽 기간 배지('질병휴직 D-70' — 15일 이상 기간 일정만, 10.5sp)
- *   + 요일 행(10sp, 일요일 코랄/빨강 · 토요일 파랑)
- * · 중간 6행(mw_row0~5) × 7열 42칸 — 날짜 숫자(mw_d{i}, 11.5sp·높이 14dp) + 날짜 아래 초단축 일정 키워드 칩(mw_chip{i}, 10sp 고정·높이 12dp·최대 3자 · '+N')
+ * · 상단 '2026년 12월' 헤더(16sp, 포인트 색) + 오른쪽 기간 배지('질병휴직 D-69' — 15일 이상 기간 일정만, 11.5sp)
+ *   + 요일 행(11.5sp, 일요일 코랄/빨강 · 토요일 파랑)
+ * · 중간 4~6행(mw_row0~5) × 7열 42칸 — 날짜 숫자(mw_d{i}, 13sp·높이 16dp·폭 28dp) + 날짜 아래 초단축 일정 키워드 칩(mw_chip{i}, 12sp·높이 15dp·최대 3자 · '+N', 좁은 위젯은 autoSize 9.5~12sp)
  *   · v1.2.8: 소유자 색은 글자 앞 점(●) 대신 칩 글자색(SpannableString ForegroundColorSpan) — 점이 차지하던 폭을 글자에 준다
+ *   · v1.2.9: 소유자 색을 밝은 배경에서도 또렷한 진한 톤으로 보정(나 #1D4ED8 · 배우자 #9D174D · 공동 #047857),
+ *     연속 일정 밴드(45% 불투명) 위 라벨은 ownerBandTextColor 로 더 진하게 얹어 대비 4.5 이상 유지
  *   · v1.2.8: 2~14일 연속 일정은 시작 칸(과 주 첫 칸)에만 라벨, 이어지는 칸은 글자 없이 소유자 색 밴드 배경(45% 불투명 · alpha 0x73)
  *   · 6번째 주가 전부 다른 달이면 payload.month.rows=5(또는 4) → 그 행을 GONE 으로 줄여 칸 높이를 키운다
  *   · 예전(v1.2.6) payload 처럼 chipText 가 없으면 hasEvent 일 때 '•' 로 대체(하위 호환)
- * · 하단 '이번 주' 헤더(10.5sp) + 이번 주(일~토 7일) 실제 일정 텍스트(10.5sp — 5행 월 3줄 · 4행 월 5줄 · 6행 월은 숨김, 없으면 '이번 주 일정이 없습니다')
- *   + footer '오늘 지출 · 남은 생활비' 10.5sp + '+ 빠른 입력' 알약 버튼(rakhom://quick-add)
+ * · 하단 '이번 주' 헤더(12sp) + 이번 주(일~토 7일) 실제 일정 텍스트(12sp — 5행 월 3줄 · 4행 월 5줄 · 6행 월은 숨김, 없으면 '이번 주 일정이 없습니다')
+ *   + footer '오늘 지출 · 남은 생활비' 12sp + '+ 빠른 입력' 알약 버튼(rakhom://quick-add)
  * · 위젯 본문(mw_root)을 누르면 rakhom://tab/calendar → 락홈 앱의 '달력' 탭으로 바로 이동한다 (v1.2.7).
  * · 내용은 SharedPreferences("rakhome_widget") 의 payload.month · scheduleFoot 를 쓴다.
  * · 모든 레이아웃 태그는 @RemoteView 허용 태그(FrameLayout·LinearLayout·TextView)만 사용한다 — android.view.View 금지.
@@ -193,8 +195,10 @@ public class RakHomeMonthWidgetProvider extends AppWidgetProvider {
         String chipShown = "cont".equals(span) ? "" : chip;
         if (!chipShown.isEmpty() && !owner.isEmpty() && !"•".equals(chipShown)) {
           try {
+            // v1.2.9: 연속 일정 밴드 위 라벨은 더 진한 밴드 전용 글자색, 단발 칩은 소유자 색 그대로
+            int chipCol = !span.isEmpty() ? RakHomeWidgetProvider.ownerBandTextColor(owner, dark) : ownerCol;
             SpannableString ss = new SpannableString(chipShown);
-            ss.setSpan(new ForegroundColorSpan(ownerCol), 0, chipShown.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            ss.setSpan(new ForegroundColorSpan(chipCol), 0, chipShown.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             v.setCharSequence(CHIP_IDS[i], "setText", ss);
           } catch (Exception ex) {
             v.setTextViewText(CHIP_IDS[i], chipShown);
