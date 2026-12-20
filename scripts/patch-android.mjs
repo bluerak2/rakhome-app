@@ -1,5 +1,5 @@
 // 락홈 Android 빌드 패치 — 버전/앱 이름/아이콘/서명 설정
-// 서명: android/app/rakhome-release.jks 가 있으면 GitHub Actions secrets 로 주입된
+// 서명: android/app/rakhome-release.p12(PKCS12) 가 있으면 GitHub Actions secrets 로 주입된
 //       릴리스 키스토어로 서명(assembleRelease). 없으면 assembleDebug 로 폴백.
 import fs from 'fs';
 import path from 'path';
@@ -65,12 +65,13 @@ if (fs.existsSync(appGradlePath)) {
   let gradle = fs.readFileSync(appGradlePath, 'utf-8');
   gradle = gradle.replace(/versionCode\s+\d+/, `versionCode ${appVersionCode}`);
   gradle = gradle.replace(/versionName\s+"[^"]+"/, `versionName "${appVersionName}"`);
-  if (!gradle.includes('rakhome-release.jks')) {
+  if (!gradle.includes('rakhome-release.p12')) {
     const signingBlock = `
     signingConfigs {
         release {
-            if (file('rakhome-release.jks').exists()) {
-                storeFile file('rakhome-release.jks')
+            if (file('rakhome-release.p12').exists()) {
+                storeFile file('rakhome-release.p12')
+                storeType 'PKCS12'
                 storePassword System.getenv('KEYSTORE_PASSWORD') ?: ''
                 keyAlias System.getenv('KEY_ALIAS') ?: ''
                 keyPassword System.getenv('KEY_PASSWORD') ?: ''
@@ -83,7 +84,7 @@ if (fs.existsSync(appGradlePath)) {
   if (!gradle.includes('signingConfig signingConfigs.release')) {
     gradle = gradle.replace(
       'release {',
-      "release {\n            if (file('rakhome-release.jks').exists()) { signingConfig signingConfigs.release }"
+      "release {\n            if (file('rakhome-release.p12').exists()) { signingConfig signingConfigs.release }"
     );
   }
   fs.writeFileSync(appGradlePath, gradle, 'utf-8');
