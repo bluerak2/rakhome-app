@@ -11,6 +11,7 @@ import {
 } from './engine.js';
 import { openSheet, closeSheet, toast, confirmSheet } from './ui.js';
 import { openBenefitsSheet } from './views-extra.js';
+import { iconSvg } from './icons.js';
 
 let subsFilter = 'all';
 let fixedOpen = false;
@@ -468,7 +469,8 @@ export const actions = {
   'stock-del': (ds) => {
     confirmSheet({ title: '주식 기록 삭제', lines: ['이 기록을 삭제할까요? (가계부·예산에는 영향 없음)'], confirmText: '삭제', tone: 'danger', onConfirm: () => { const st = store(); st.state.stock_snapshots = (st.state.stock_snapshots || []).filter(x => x.id !== ds.id); st.save('stock-del'); toast('기록을 삭제했어요'); } });
   },
-  'stock-copy-questions': async () => { const txt = buildStockQuestionText(store().state, currentMonthKST()); await copyText(txt, '제미나이 투자 검토용 질문을 복사했어요 (계좌번호 제외)'); },
+  'stock-toggle-mask': () => { const st = store(); st.state.settings.stock_mask_accounts = !st.state.settings.stock_mask_accounts; st.save('stock-mask'); },
+  'stock-copy-questions': async () => { const txt = buildStockQuestionText(store().state, currentMonthKST()); await copyText(txt, 'AI 투자 검토용 질문을 복사했어요 (계좌번호 제외)'); },
   'stock-copy-summary': async () => { const txt = buildStockSummaryText(store().state, currentMonthKST()); await copyText(txt, '투자 요약을 복사했어요'); },
   'subs-filter': (ds) => { subsFilter = ds.filter; rerender(); },
   'add-item': (ds, el, e, ctx) => openRecurringSheet(store().state, ctx, null, null),
@@ -479,8 +481,8 @@ export const actions = {
   'open-macro': (ds, el, e, ctx) => { import('./views-extra.js').then(m => m.openMacroSheet(ctx)); },
 };
 
-// ── 📈 주식·투자 기록 — 접힘 카드 · 계좌·보유종목(가림) · 누적 기록 · SVG 변화 · 제미나이 검토용 질문 복사 ──
-// v1.2.0: 증권사별 계좌(accounts)와 보유종목(holdings) 배열을 선택적으로 표시(계좌번호는 화면에서 가림)
+// ── 📈 주식·투자 기록 — 접힘 카드 · 계좌·보유종목 · 누적 기록 · SVG 변화 · AI 투자 검토용 질문 복사 ──
+// v1.2.1: 비공개 앱 화면에서는 계좌번호를 기본으로 전체 표시(눈 아이콘으로 가리기 토글 가능). 복사 요약·질문에는 계좌번호를 넣지 않는다.
 const STOCK_TYPE_OPTS = ['', 'ISA', 'CMA', '일반', 'IRP·연금저축'];
 function stockSnaps(state) { return (state.stock_snapshots || []).slice().sort((a, b) => (a.date || '').localeCompare(b.date || '')); }
 function maskAccount(s) { return String(s || '').replace(/\b\d[\d-]{6,}\b/g, '****'); }
@@ -521,8 +523,9 @@ export function renderStockCard(state) {
   const accts = latest && Array.isArray(latest.accounts) ? latest.accounts : [];
   const holds = latest && Array.isArray(latest.holdings) ? latest.holdings : [];
   const holdsTotal = holds.reduce((a, h) => a + (Number(h.value) || 0), 0);
+  const acctMasked = !!(state.settings && state.settings.stock_mask_accounts);
   const acctRows = accts.map(a => `<div class="acct-row">
-      <div class="grow"><div class="small bold"><span class="ellipsis">${esc(a.kind || '계좌')}</span>${a.number ? ` <span class="tiny muted">${esc(maskAcctNo(a.number))}</span>` : ''}</div>
+      <div class="grow"><div class="small bold"><span class="ellipsis">${esc(a.kind || '계좌')}</span>${a.number ? ` <span class="tiny muted acct-no"${acctMasked ? '' : ' data-full="1"'}>${esc(acctMasked ? maskAcctNo(a.number) : a.number)}</span>` : ''}</div>
         <div class="tiny muted">${a.cash != null ? `출금 ${esc(fmtWon(a.cash))}` : ''}${a.pnl != null ? `${a.cash != null ? ' · ' : ''}손익 <span style="color:${stockPnlColor(a.pnl)}">${esc(stockPnlText(a.pnl, a.rate))}</span>` : ''}</div></div>
       <div class="num bold" style="white-space:nowrap">${esc(fmtWon(a.value))}</div>
     </div>`).join('');
@@ -538,7 +541,7 @@ export function renderStockCard(state) {
       ${latest ? `<div class="kv-row"><div class="kv-k">최근 기록<small>${esc(latest.date)}${latest.account_type ? ' · ' + esc(latest.account_type) : ''}</small></div><div class="kv-v">${esc(fmtWon(latest.total_value))}</div></div>
       <div class="kv-row"><div class="kv-k">예수금</div><div class="kv-v">${latest.cash != null ? esc(fmtWon(latest.cash)) : '—'}</div></div>
       <div class="kv-row"><div class="kv-k">매입·평가손익</div><div class="kv-v">${latest.principal != null ? esc(fmtWon(latest.principal)) : '—'} · <span style="color:${stockPnlColor(latest.pnl)}">${latest.pnl != null ? esc((latest.pnl >= 0 ? '+' : '−') + fmtWon(Math.abs(latest.pnl))) : '—'}${latest.return_pct != null ? ` (${latest.return_pct >= 0 ? '+' : ''}${latest.return_pct}%)` : ''}</span></div></div>
-      ${acctRows ? `<div class="mt8"><div class="tiny muted">계좌 ${accts.length}</div>${acctRows}</div>` : ''}
+      ${acctRows ? `<div class="mt8"><div class="row between acct-head"><span class="tiny muted">계좌 ${accts.length}</span><span class="row" style="gap:2px"><span class="tiny muted" data-acct-state>${acctMasked ? '가림' : '전체 표시'}</span><button type="button" class="btn icon ghost acct-eye" data-act="stock-toggle-mask" data-masked="${acctMasked ? '1' : '0'}" aria-label="${acctMasked ? '계좌번호 보기' : '계좌번호 가리기'}" title="${acctMasked ? '계좌번호 보기' : '계좌번호 가리기'}" aria-pressed="${acctMasked ? 'true' : 'false'}">${iconSvg(acctMasked ? 'eye-off' : 'eye', 16)}</button></span></div>${acctRows}</div>` : ''}
       ${holdRows ? `<details class="basis-details mt8" id="stock-holdings">
         <summary class="basis-summary"><span class="basis-line">보유종목 ${holds.length} · ${esc(fmtWon(holdsTotal))}</span><span class="basis-more">보기</span></summary>
         <div class="mt4">${holdRows}</div>
@@ -554,7 +557,7 @@ export function renderStockCard(state) {
         <button type="button" class="btn ghost sq grow" data-act="stock-copy-questions" ${latest ? '' : 'disabled'}>AI 질문 복사</button>
         <button type="button" class="btn ghost sq grow" data-act="stock-copy-summary" ${latest ? '' : 'disabled'}>요약 복사</button>
       </div>
-      <div class="tiny muted mt4">투자 참고용 · 계좌번호는 가려서 표시 · 복사 요약에 계좌번호 없음</div>
+      <div class="tiny muted mt4">투자 참고용 · 복사 요약에 계좌번호 제외</div>
     </div>
   </details>`;
 }
@@ -578,7 +581,7 @@ export function buildStockSummaryText(state, month) {
   return lines.join('\n');
 }
 
-// 제미나이 투자 검토용 질문 텍스트 (계좌번호·개인정보 제외)
+// AI 투자 검토용 질문 텍스트 (계좌번호·개인정보 제외 — 화면 전체 표시 설정과 무관하게 항상 제외)
 export function buildStockQuestionText(state, month) {
   const snaps = stockSnaps(state); const s = snaps[snaps.length - 1];
   const inc = getMonthIncome(state, month);
@@ -587,7 +590,7 @@ export function buildStockQuestionText(state, month) {
   const p = state.profile || {};
   const leaveLabels = (state.leave_periods || []).map(l => `${memberName(state.profile, l.member)} ${({ illness: '질병휴직', infertility: '난임휴직', parental: '육아휴직', unpaid_leave: '무급휴직' })[l.kind] || '휴직'}${l.start_date ? ` ${l.start_date}~` : ' '}${l.end_date ? l.end_date : '기간 미정'}`);
   const lines = [
-    '[락홈 투자 방향 검토 요청]',
+    '[락홈 AI 투자 검토용 · 투자 방향 검토 요청]',
     `· 기준일: ${s ? s.date : '기록 없음'} / 계좌 유형: ${s && s.account_type ? s.account_type : '미확인'}`,
     s ? `· 총 평가금액: ${fmtWon(s.total_value)} · 예수금: ${s.cash != null ? fmtWon(s.cash) : '미확인'}` : '· 기록 없음',
     s ? `· 투자원금: ${s.principal != null ? fmtWon(s.principal) : '미확인'} · 평가손익: ${s.pnl != null ? (s.pnl >= 0 ? '+' : '−') + fmtWon(Math.abs(s.pnl)) : '미확인'}${s.return_pct != null ? ` (${s.return_pct >= 0 ? '+' : ''}${s.return_pct}%)` : ''}` : '',

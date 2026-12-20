@@ -29,33 +29,60 @@ try {
   }
 } catch (e) { console.warn('strings.xml patch skipped:', e.message); }
 
-// 2. 런처 아이콘 — 락홈 공식 집 모양 v3 아이콘
+// 2. 런처 아이콘 v1.2.1 — 화이트 배경 + 새 집 모양 · Good Lock Glass에서 투명하게 보이도록 adaptive 3레이어 분리
+//    · mipmap-anydpi-v26/ic_launcher.xml·ic_launcher_round.xml: <background @color #FFFFFF> + <foreground 투명 PNG> + <monochrome>
+//    · 밀도별 foreground/monochrome(투명 RGBA 108dp 캔버스), 레거시 ic_launcher(.png)는 화이트 배경 완성 아이콘
 const resDir = path.join(androidMain, 'res');
-const icon192 = path.join(root, 'www', 'icons', 'icon-192.png');
-const icon512 = path.join(root, 'www', 'icons', 'icon-512.png');
+const iconSrcDir = path.join(root, 'scripts', 'android-icons');
 const mipmapFolders = ['mipmap-mdpi', 'mipmap-hdpi', 'mipmap-xhdpi', 'mipmap-xxhdpi', 'mipmap-xxxhdpi'];
-for (const folder of mipmapFolders) {
-  const dir = path.join(resDir, folder);
-  if (!fs.existsSync(dir)) continue;
-  const srcIcon = (folder === 'mipmap-xxhdpi' || folder === 'mipmap-xxxhdpi') ? icon512 : icon192;
-  for (const name of ['ic_launcher.png', 'ic_launcher_round.png', 'ic_launcher_foreground.png']) {
-    try { fs.copyFileSync(srcIcon, path.join(dir, name)); } catch (e) {}
+const densityNames = ['mdpi', 'hdpi', 'xhdpi', 'xxhdpi', 'xxxhdpi'];
+for (let i = 0; i < mipmapFolders.length; i++) {
+  const dir = path.join(resDir, mipmapFolders[i]);
+  fs.mkdirSync(dir, { recursive: true });
+  const srcDir = path.join(iconSrcDir, densityNames[i]);
+  for (const name of ['ic_launcher.png', 'ic_launcher_round.png', 'ic_launcher_foreground.png', 'ic_launcher_monochrome.png']) {
+    const src = path.join(srcDir, name);
+    if (fs.existsSync(src)) fs.copyFileSync(src, path.join(dir, name));
   }
 }
-const bgColorPath = path.join(resDir, 'values', 'ic_launcher_background.xml');
-if (fs.existsSync(bgColorPath)) {
-  fs.writeFileSync(bgColorPath,
-    '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#C94A53</color>\n</resources>\n', 'utf-8');
-}
+const anydpiDir = path.join(resDir, 'mipmap-anydpi-v26');
+fs.mkdirSync(anydpiDir, { recursive: true });
+const adaptiveXml = '<?xml version="1.0" encoding="utf-8"?>\n<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n    <background android:drawable="@color/ic_launcher_background"/>\n    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n    <monochrome android:drawable="@mipmap/ic_launcher_monochrome"/>\n</adaptive-icon>\n';
+fs.writeFileSync(path.join(anydpiDir, 'ic_launcher.xml'), adaptiveXml, 'utf-8');
+fs.writeFileSync(path.join(anydpiDir, 'ic_launcher_round.xml'), adaptiveXml, 'utf-8');
+const valuesDir = path.join(resDir, 'values');
+fs.mkdirSync(valuesDir, { recursive: true });
+fs.writeFileSync(path.join(valuesDir, 'ic_launcher_background.xml'),
+  '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#FFFFFF</color>\n</resources>\n', 'utf-8');
+const drawableDir = path.join(resDir, 'drawable');
+fs.mkdirSync(drawableDir, { recursive: true });
+const statIcon = path.join(iconSrcDir, 'ic_stat_rakhome.png');
+if (fs.existsSync(statIcon)) fs.copyFileSync(statIcon, path.join(drawableDir, 'ic_stat_rakhome.png'));
+console.log('Patched adaptive launcher icons (white background + transparent foreground + monochrome)');
 
-// 3. AndroidManifest — 인터넷 권한
+// 3. AndroidManifest — 인터넷 권한 + v1.2.1 알림 권한·수신기
+const manifestPath = path.join(androidMain, 'AndroidManifest.xml');
 try {
-  const manifestPath = path.join(androidMain, 'AndroidManifest.xml');
   let manifest = fs.readFileSync(manifestPath, 'utf-8');
-  if (!manifest.includes('android.permission.INTERNET')) {
-    manifest = manifest.replace('</manifest>', '    <uses-permission android:name="android.permission.INTERNET" />\n</manifest>');
+  let manifestDirty = false;
+  for (const perm of ['android.permission.INTERNET', 'android.permission.POST_NOTIFICATIONS', 'android.permission.RECEIVE_BOOT_COMPLETED']) {
+    if (!manifest.includes(perm)) {
+      manifest = manifest.replace('</manifest>', `    <uses-permission android:name="${perm}" />\n</manifest>`);
+      manifestDirty = true;
+    }
+  }
+  if (!manifest.includes('RakHomeNotifyReceiver')) {
+    const rx = '        <receiver android:name=".RakHomeNotifyReceiver" android:enabled="true" android:exported="false" />\n        <receiver android:name=".RakHomeNotifyBoot" android:enabled="true" android:exported="true">\n            <intent-filter>\n                <action android:name="android.intent.action.BOOT_COMPLETED" />\n                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />\n            </intent-filter>\n        </receiver>\n    </application>';
+    manifest = manifest.replace('</application>', rx);
+    manifestDirty = true;
+  }
+  if (!manifest.includes('android:roundIcon')) {
+    manifest = manifest.replace(/(<application[\s\S]*?)android:icon="@mipmap\/ic_launcher"/, '$1android:icon="@mipmap/ic_launcher"\n        android:roundIcon="@mipmap/ic_launcher_round"');
+    manifestDirty = true;
+  }
+  if (manifestDirty) {
     fs.writeFileSync(manifestPath, manifest, 'utf-8');
-    console.log('Patched AndroidManifest.xml (INTERNET)');
+    console.log('Patched AndroidManifest.xml (permissions + notify receivers + roundIcon)');
   }
 } catch (e) { console.warn('AndroidManifest patch skipped:', e.message); }
 
@@ -114,8 +141,16 @@ try {
     const cur = fs.readFileSync(mainJava, 'utf-8');
     const pm = /package\s+([a-zA-Z0-9_.]+)\s*;/.exec(cur);
     const pkg = pm ? pm[1] : 'app.rakhome.couple';
-    fs.writeFileSync(mainJava, fs.readFileSync(tplPath, 'utf-8').replace('__PACKAGE__', pkg), 'utf-8');
-    console.log('Patched MainActivity.java (file picker copy-to-cache + background executor + RakHomeSave/DownloadListener) package', pkg);
+    fs.writeFileSync(mainJava, fs.readFileSync(tplPath, 'utf-8').replace(/__PACKAGE__/g, pkg), 'utf-8');
+    console.log('Patched MainActivity.java (file picker copy-to-cache + background executor + RakHomeSave/RakHomeNotify/DownloadListener) package', pkg);
+    for (const tpl of ['RakHomeNotifyReceiver.rakhome.java', 'RakHomeNotifyBoot.rakhome.java']) {
+      const p = path.join(root, 'scripts', tpl);
+      if (fs.existsSync(p)) {
+        const outName = tpl.replace('.rakhome.java', '.java');
+        fs.writeFileSync(path.join(path.dirname(mainJava), outName), fs.readFileSync(p, 'utf-8').replace(/__PACKAGE__/g, pkg), 'utf-8');
+        console.log('Wrote', outName);
+      }
+    }
   } else {
     console.warn('WARN: MainActivity.java or template not found');
   }

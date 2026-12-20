@@ -228,12 +228,29 @@ textarea.input { min-height: 72px; resize: vertical; line-height: 1.4; }
 .cal-d.sat { color: var(--me); }
 .cal-cell.today .cal-d { background: var(--accent); color: var(--accent-fg); }
 .cal-dots { display: flex; gap: 2px; align-items: center; }
-.dot { width: 5px; height: 5px; border-radius: 50%; display: inline-block; }
-.dot.me { background: var(--me); } .dot.wife { background: var(--wife); } .dot.shared { background: var(--shared); }
-.dot.plan { background: var(--accent); }
+.cal-more { font-size: 8px; line-height: 1; font-weight: 800; color: var(--muted); }
+/* v1.2.1: 달력 셀·아래 목록이 같은 색 변수(--cal-*)를 쓴다 (1:1 매칭) */
+:root { --cal-me: #2563EB; --cal-wife: #BE185D; --cal-shared: #0F766E; --cal-leave: #B45309; --cal-tx: #6B7280; --cal-cycle: #E11D48; --cal-fertile: #059669; --cal-ovul: #7C3AED; --cal-pill: #0284C7; --cal-intimacy: #DB2777; --cal-memory: #EA580C; }
+html[data-theme="dark"] { --cal-me: #60A5FA; --cal-wife: #F472B6; --cal-shared: #5EEAD4; --cal-leave: #FBBF24; --cal-tx: #9CA3AF; --cal-cycle: #FB7185; --cal-fertile: #34D399; --cal-ovul: #A78BFA; --cal-pill: #38BDF8; --cal-intimacy: #F472B6; --cal-memory: #FB923C; }
+.dot { width: 5px; height: 5px; border-radius: 50%; display: inline-block; flex: none; }
+.dot.me { background: var(--cal-me); } .dot.wife { background: var(--cal-wife); } .dot.shared { background: var(--cal-shared); }
+.dot.plan { background: transparent; box-shadow: inset 0 0 0 1.5px var(--accent); }
+.dot.tx { background: var(--cal-tx); }
+.dot.cycle { background: var(--cal-cycle); } .dot.fertile { background: var(--cal-fertile); } .dot.ovul { background: var(--cal-ovul); } .dot.pill { background: var(--cal-pill); border-radius: 2px; } .dot.leave { background: var(--cal-leave); } .dot.intimacy { background: transparent; box-shadow: inset 0 0 0 1.5px var(--cal-intimacy); } .dot.memory { background: var(--cal-memory); }
+.entry-dot { width: 8px; height: 8px; margin-right: 6px; vertical-align: 0; }
+.entry-title > .entry-dot:first-child { vertical-align: 0; }
+.cal-legend { display: flex; align-items: center; gap: 10px; overflow-x: auto; white-space: nowrap; padding: 6px 2px 0; margin-top: 6px; border-top: 1px solid var(--line); font-size: 11px; font-weight: 700; color: var(--muted); scrollbar-width: none; -webkit-overflow-scrolling: touch; -webkit-mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 18px), transparent 100%); mask-image: linear-gradient(90deg, #000 0, #000 calc(100% - 18px), transparent 100%); }
+.cal-legend::-webkit-scrollbar { display: none; }
+.cal-legend-item { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.cal-legend .dot { width: 6px; height: 6px; }
+.acct-head { min-height: 26px; }
+.acct-no { font-variant-numeric: tabular-nums; white-space: nowrap; letter-spacing: -.01em; }
+.acct-eye { width: 44px !important; min-width: 44px; height: 44px; min-height: 44px; padding: 0; color: var(--muted); }
+.acct-head { margin-bottom: -6px; }
+.acct-eye[data-masked="1"] { background: var(--accent-soft); color: var(--accent-text); }
 .cal-events { display: flex; gap: 2px; height: 5px; align-items: center; }
 .ev-bar { height: 4px; flex: 1; border-radius: 2px; min-width: 4px; }
-.ev-bar.me { background: var(--me); } .ev-bar.wife { background: var(--wife); } .ev-bar.shared { background: var(--shared); }
+.ev-bar.me { background: var(--cal-me); } .ev-bar.wife { background: var(--cal-wife); } .ev-bar.shared { background: var(--cal-shared); }
 .ev-mini { font-size: 9px; font-weight: 700; padding: 0 2px; border-radius: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 12px; }
 .ev-mini.me { background: var(--me-bg); color: var(--me); } .ev-mini.wife { background: var(--wife-bg); color: var(--wife); } .ev-mini.shared { background: var(--shared-bg); color: var(--shared); }
 .cal-amt { font-size: 10px; font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; line-height: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -371,15 +388,13 @@ html[data-theme="dark"] .toast .toast-btn { color: #B43F48; }
 .pin-err { color: var(--danger-text); font-weight: 700; font-size: 13px; min-height: 20px; }
 
 /* ── 생리·주기 레이어 & 휴직 배지 ─────────────────────────────── */
-.dot.cycle { background: #E11D48; } .dot.fertile { background: #059669; } .dot.ovul { background: #7C3AED; } .dot.pill { background: #0284C7; } .dot.leave { background: #B45309; } .dot.intimacy { background: #DB2777; }
-.ev-bar.leave { background: #B45309; }
+/* v1.2.1: 주기·휴직 점 색은 위 --cal-* 공통 변수 하나로만 정의한다 */
+.ev-bar.leave { background: var(--cal-leave); }
 .ev-mini.leave { background: rgba(180, 83, 9, .14); color: #92400E; }
 .cal-cell.period-day { background: rgba(225, 29, 72, .09); }
 .cal-cell.predicted-day { background: rgba(225, 29, 72, .045); border-style: dashed; }
 .cal-cell.fertile-day { background: rgba(5, 150, 105, .09); }
 .cal-cell.ovul-day { background: rgba(124, 58, 237, .09); }
-html[data-theme="dark"] .dot.cycle { background: #FB7185; } html[data-theme="dark"] .dot.fertile { background: #34D399; } html[data-theme="dark"] .dot.ovul { background: #A78BFA; } html[data-theme="dark"] .dot.pill { background: #38BDF8; } html[data-theme="dark"] .dot.leave { background: #FBBF24; } html[data-theme="dark"] .dot.intimacy { background: #F472B6; }
-html[data-theme="dark"] .ev-bar.leave { background: #FBBF24; }
 html[data-theme="dark"] .ev-mini.leave { background: rgba(251, 191, 36, .18); color: #FCD34D; }
 html[data-theme="dark"] .cal-cell.period-day { background: rgba(251, 113, 133, .16); }
 html[data-theme="dark"] .cal-cell.predicted-day { background: rgba(251, 113, 133, .07); }
@@ -426,8 +441,7 @@ html[data-theme="dark"] .widget-preview.w-light .widget-chip { color: #B43F48; b
 @media (min-width: 700px) { .couple-hero { height: 176px; } }
 
 /* ── v1.1.0: 달력 추억(폴라로이드) · 메모리 점 ─────────────────────────────── */
-.dot.memory { background: #EA580C; }
-html[data-theme="dark"] .dot.memory { background: #FB923C; }
+.dot.memory { background: var(--cal-memory); }
 .mem-list { display: flex; flex-direction: column; gap: 8px; }
 .mem-card { display: flex; align-items: center; gap: 10px; padding: 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--card2); }
 .mem-card img { width: 62px; height: 62px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); flex: none; display: block; }
@@ -531,3 +545,12 @@ details.set-card[open] > summary { margin-bottom: 2px; }
 .person-row .field label { font-size: 12px; }
 [data-theme="dark"] .seg button.active { background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .06); }
 .sheet { box-shadow: 0 -10px 30px rgba(0, 0, 0, .28); }
+
+/* ── v1.2.1: 설정 알림 항목(간결 토글) ─────────────────────────────── */
+.notify-prefs { display: grid; grid-template-columns: 1fr 1fr; column-gap: 10px; row-gap: 0; margin-top: 4px; border-top: 1px solid var(--line); }
+.notify-pref { display: flex; align-items: center; gap: 6px; min-height: 42px; padding: 3px 0; cursor: pointer; min-width: 0; }
+.notify-pref input { width: 18px; height: 18px; accent-color: var(--accent); flex: none; }
+.notify-pref .np-label { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+.notify-pref .np-name { font-size: 12px; font-weight: 700; white-space: nowrap; line-height: 1.25; }
+.notify-pref .np-hint { font-size: 10.5px; color: var(--muted); font-weight: 600; white-space: nowrap; line-height: 1.2; }
+@media (max-width: 360px) { .notify-pref .np-name { font-size: 11px; } }

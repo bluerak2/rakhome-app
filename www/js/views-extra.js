@@ -11,6 +11,7 @@ import * as Supa from '../lib/supabase-adapter.js';
 import { openRoutineSheet as _openRoutineSheet } from './tabs-care.js';
 import { buildWidgetSnapshot } from './widgets.js';
 import { iconSvg } from './icons.js';
+import { NOTIFY_PREF_META, notifyPrefs, notifyPlatform, notifyPermissionStatus, notifyStatusText, requestNotifyPermission, sendTestNotification, syncReminders, installNotifyHook } from './notify.js';
 
 function store() { return window.__rakhome.store; }
 function rerender() { try { window.__rakhome.store.emit('rerender'); } catch (e) {} }
@@ -546,12 +547,7 @@ export function openMacroSheet() {
 }
 
 // ── 설정 ───────────────────────────────
-function notifyPermText(perm) {
-  if (perm === 'granted') return '알림이 켜져 있어요';
-  if (perm === 'denied') return '알림이 꺼져 있어요 (폰 설정에서 켜 주세요)';
-  if (perm === 'default') return '아직 안 물어봤어요';
-  return '이 기기에서는 알림을 지원하지 않아요';
-}
+function notifyPermText(perm) { return notifyStatusText(perm); }
 function storageUsageText() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY) || '';
@@ -657,8 +653,11 @@ export function openSettingsSheet(ctx) {
       </div>
 
       <div class="card set-card">
-        <div class="set-title">알림</div>
-        <div class="row wrap" style="gap:6px"><button class="btn ghost sq" type="button" data-set-notify>알림 켜기</button><button class="btn ghost sq" type="button" data-set-notify-test>테스트 알림 보내기</button><span class="small muted" id="set-notify-status">${typeof Notification !== 'undefined' ? esc(notifyPermText(Notification.permission)) : '지원 안 함'}</span></div>
+        <div class="row between"><div class="set-title">알림</div><span class="small muted" id="set-notify-status" data-notify-platform="${notifyPlatform()}">${esc(notifyStatusText(notifyPermissionStatus()))}</span></div>
+        <div class="row wrap" style="gap:6px"><button class="btn ghost sq" type="button" data-set-notify>알림 켜기</button><button class="btn ghost sq" type="button" data-set-notify-test>테스트 알림</button></div>
+        <div class="notify-prefs">
+          ${NOTIFY_PREF_META.map(m => `<label class="notify-pref"><input type="checkbox" data-notify-pref="${m.key}" ${notifyPrefs(st)[m.key] ? 'checked' : ''}><span class="np-label"><span class="np-name">${esc(m.label)}</span><span class="np-hint">${esc(m.hint)}</span></span></label>`).join('')}
+        </div>
       </div>
 
       <div class="card set-card">
@@ -697,6 +696,18 @@ export function openSettingsSheet(ctx) {
     onMount(sheet) {
       renderBody(sheet);
       const q = s => sheet.querySelector(s);
+      installNotifyHook((status) => {
+        const el = q('#set-notify-status'); if (el) el.textContent = notifyStatusText(status);
+        if (status === 'granted') { syncReminders(store().state); toast('알림을 켰어요'); }
+      });
+      // 폰 알림 설정 화면에서 돌아왔을 때 상태를 다시 읽어 표시
+      const onNotifyFocus = () => {
+        if (!document.body.contains(sheet)) { window.removeEventListener('focus', onNotifyFocus); return; }
+        const perm = notifyPermissionStatus();
+        const el = q('#set-notify-status'); if (el) el.textContent = notifyStatusText(perm);
+        if (perm === 'granted') syncReminders(store().state);
+      };
+      window.addEventListener('focus', onNotifyFocus);
       const st = () => store();
       sheet.addEventListener('click', async (e) => {
         const t = e.target;
@@ -755,20 +766,16 @@ export function openSettingsSheet(ctx) {
           return;
         }
         if (t.closest('[data-set-notify]')) {
-          if (typeof Notification === 'undefined') { toast('이 브라우저는 알림을 지원하지 않아요'); return; }
-          try {
-            const perm = await Notification.requestPermission();
-            const el = q('#set-notify-status'); if (el) el.textContent = notifyPermText(perm);
-            if (perm === 'granted') { new Notification('락홈 테스트 알림', { body: '아침 요약 알림이 이렇게 도착해요.' }); toast('알림을 켰어요'); }
-            else toast(notifyPermText(perm));
-          } catch (err) { toast('알림 권한 요청에 실패했어요'); }
+          const perm = await requestNotifyPermission();
+          const el = q('#set-notify-status'); if (el) el.textContent = notifyStatusText(perm);
+          if (perm === 'granted') { syncReminders(st().state); sendTestNotification(); toast('알림을 켰어요'); }
+          else if (perm === 'denied') toast('알림이 꺼져 있어요 — 폰 설정에서 켜 주세요');
           return;
         }
         if (t.closest('[data-set-notify-test]')) {
-          if (typeof Notification === 'undefined') { toast('이 브라우저는 알림을 지원하지 않아요'); return; }
-          if (Notification.permission !== 'granted') { toast(notifyPermText(Notification.permission)); return; }
-          new Notification('락홈 테스트 알림', { body: '아침 요약 알림이 이렇게 도착해요.' });
-          toast('테스트 알림을 보냈어요');
+          const perm = notifyPermissionStatus();
+          if (perm !== 'granted') { toast(notifyStatusText(perm)); return; }
+          if (sendTestNotification()) toast('테스트 알림을 보냈어요'); else toast('알림을 보내지 못했어요');
           return;
         }
         if (t.closest('[data-set-export]')) {
@@ -803,6 +810,13 @@ export function openSettingsSheet(ctx) {
       sheet.addEventListener('change', async (e) => {
         const f = e.target;
         if (f.id === 'set-include-sensitive') { includeSensitive = f.checked; return; }
+        if (f.dataset && f.dataset.notifyPref) {
+          const key = f.dataset.notifyPref;
+          st().state.settings.notify_prefs = { ...notifyPrefs(st().state), [key]: !!f.checked };
+          st().save('notify-prefs');
+          syncReminders(st().state);
+          return;
+        }
         if (f.id === 'set-import-file' && f.files && f.files[0]) {
           // 전체 파일 고르기(*/*) — 내용을 먼저 검증하고, 기본은 비파괴 '빈 칸만 채우기'
           const file = f.files[0];

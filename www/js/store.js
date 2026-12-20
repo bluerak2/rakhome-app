@@ -26,6 +26,8 @@ export function freshState() {
       median_override_2p: null, // 2인 가구 기준 중위소득(100%) 수동 수정값
       show_cycle_layer: true,   // 캘린더 생리·주기 레이어 (부부 공유 기본 표시 ON · 화면 토글 가능)
       show_cycle_home: true,    // 홈 생리·주기 요약 기본 표시 ON
+      stock_mask_accounts: false, // v1.2.1: 비공개 앱 화면에서 투자 계좌번호는 기본 전체 표시(false=전체, true=가림)
+      notify_prefs: { care: true, payment: true, fridge: true, schedule: true, evening: false }, // v1.2.1: 항목별 알림 기본값
       onboarded: false,
     },
     profile: {
@@ -138,6 +140,7 @@ export function normalizeState(raw) {
   const out = { ...base, ...raw };
   out.meta = { ...base.meta, ...(raw.meta || {}) };
   out.settings = { ...base.settings, ...(raw.settings || {}) };
+  out.settings.notify_prefs = { ...base.settings.notify_prefs, ...((raw.settings || {}).notify_prefs || {}) };
   out.settings.supabase = { ...base.settings.supabase, ...((raw.settings || {}).supabase || {}) };
   out.profile = { ...base.profile, ...(raw.profile || {}) };
   out.benefit_profile = { ...base.benefit_profile, ...(raw.benefit_profile || {}) };

@@ -142,21 +142,23 @@ function renderCalendarCell(state, date, inMonth, today, data) {
   const cyc = showCycle ? (cycleMap[date] || []) : [];
   const day = sums.byDay[date] || { exp: 0, inc: 0, count: 0 };
   const dots = [];
-  if (memMap && memMap[date] && memMap[date].length) dots.push('<span class="dot memory" aria-label="추억"></span>');
-  if (cyc.some(c => c.type === 'intimacy')) dots.push('<span class="dot intimacy" aria-label="관계일"></span>');
+  // v1.2.1: 같은 종류의 점은 하나로 합친다(색+종류 1개씩) — 아래 일정/내역 목록의 점과 1:1 대응
+  const addDot = (cls, label = '') => { if (!dots.some(d => d.cls === cls)) dots.push({ cls, label }); };
+  if (memMap && memMap[date] && memMap[date].length) addDot('memory', '추억');
+  if (cyc.some(c => c.type === 'intimacy')) addDot('intimacy', '관계일');
   if (filter === 'all' || filter === 'plan') {
-    if (plans.some(p => p.cls === 'plan')) dots.push('<span class="dot plan"></span>');
+    if (plans.some(p => p.cls === 'plan')) addDot('plan');
   }
   if (filter === 'all' || filter === 'event') {
-    evs.forEach(ev => dots.push(`<span class="dot ${OWNER_CLASS[ev.owner] || 'shared'}"></span>`));
-    if (leaves.length) dots.push('<span class="dot leave"></span>');
+    evs.forEach(ev => addDot(OWNER_CLASS[ev.owner] || 'shared'));
+    if (leaves.length) addDot('leave');
   }
-  if (cyc.some(c => c.type === 'period') || cyc.some(c => c.type === 'predicted')) dots.push('<span class="dot cycle"></span>');
-  else if (cyc.some(c => c.type === 'ovulation' || c.type === 'ovulation_confirmed')) dots.push('<span class="dot ovul"></span>');
-  else if (cyc.some(c => c.type === 'fertile')) dots.push('<span class="dot fertile"></span>');
-  if (cyc.some(c => c.type === 'pill_day' || c.type === 'pill_off')) dots.push('<span class="dot pill"></span>');
+  if (cyc.some(c => c.type === 'period') || cyc.some(c => c.type === 'predicted')) addDot('cycle');
+  else if (cyc.some(c => c.type === 'ovulation' || c.type === 'ovulation_confirmed')) addDot('ovul');
+  else if (cyc.some(c => c.type === 'fertile')) addDot('fertile');
+  if (cyc.some(c => c.type === 'pill_day' || c.type === 'pill_off')) addDot('pill');
   // 최대 4개 점 (관계일 하트 점이 우선 포함되도록 상한을 조정)
-  const dotsHTML = dots.length ? `<span class="cal-dots">${dots.slice(0, 4).join('')}</span>` : '';
+  const dotsHTML = dots.length ? `<span class="cal-dots">${dots.slice(0, 4).map(d => `<span class="dot ${d.cls}"${d.label ? ` aria-label="${d.label}"` : ''}></span>`).join('')}${dots.length > 4 ? `<span class="cal-more" aria-label="외 ${dots.length - 4}개">+${dots.length - 4}</span>` : ''}</span>` : '';
   let mid = '';
   if ((filter === 'event') && (evs.length || leaves.length)) {
     const items = [...evs.slice(0, 2).map(ev => `<span class="ev-mini ${OWNER_CLASS[ev.owner] || 'shared'}">${esc(ev.title.slice(0, 4))}</span>`), ...(leaves.some(l => l.isStart || l.isEnd) ? [`<span class="ev-mini leave">${leaves.some(l => l.isStart) ? '휴직시작' : '휴직종료'}</span>`] : [])];
@@ -171,7 +173,7 @@ function renderCalendarCell(state, date, inMonth, today, data) {
     else if (day.inc > 0) amt = `<div class="cal-amt inc">${esc(fmtCellAmount(day.inc))}</div>`;
     else if (day.exp > 0) amt = `<div class="cal-amt exp">${esc(fmtCellAmount(-day.exp))}</div>`;
   } else if (filter === 'plan' && plans.length) {
-    amt = `<div class="cal-amt" style="color:var(--accent-text)">•</div>`;
+    amt = `<div class="cal-amt" style="display:flex;justify-content:flex-end"><span class="dot plan"></span></div>`;
   }
   const dcls = `${hol ? 'hol' : dow === 0 ? 'sun' : dow === 6 ? 'sat' : ''}`;
   const cycCls = cyc.some(c => c.type === 'period') ? ' period-day' : cyc.some(c => c.type === 'predicted') ? ' predicted-day' : cyc.some(c => c.type === 'fertile') ? ' fertile-day' : cyc.some(c => c.type === 'ovulation' || c.type === 'ovulation_confirmed') ? ' ovul-day' : '';
@@ -195,6 +197,10 @@ function renderDetail(state, date, sums) {
   const PROTC_LABEL = { none: '피임 미사용', used: '피임 사용', unknown: '피임 미입력' };
   const intimacyItems = cycItems.filter(c => c.type === 'intimacy');
   const cycleOnlyItems = cycItems.filter(c => c.type !== 'intimacy');
+  // v1.2.1: 달력 셀 점과 같은 색 변수(var(--cal-*))를 쓰는 목록 앞 점
+  const cycDotOf = (t) => (t === 'period' || t === 'predicted') ? 'cycle' : (t === 'ovulation' || t === 'ovulation_confirmed') ? 'ovul' : t === 'fertile' ? 'fertile' : t === 'pill_day' ? 'pill' : '';
+  const cycDots = [...new Set(cycleOnlyItems.map(c => cycDotOf(c.type)).filter(Boolean))];
+  const cycDotsHTML = cycDots.map(cls => `<span class="dot entry-dot ${cls}" aria-hidden="true"></span>`).join('');
   const leaveHTML = leaves.map(l => {
     const endD = l.end_date ? diffDays(today, l.end_date) : null;
     const ml = memberName(state.profile, l.member);
@@ -203,16 +209,16 @@ function renderDetail(state, date, sums) {
     if (l.end_date && l.end_date === date) note = endD != null ? ` · 복직 ${endD === 0 ? '오늘' : 'D-' + endD}${endD < 0 ? ' (종료됨)' : ''}` : '';
     else if (l.start_date === date) note = ' · 시작';
     else note = '';
-    return `<button type="button" class="entry-row tappable" data-act="edit-leave" data-id="${esc(l.id)}" aria-label="${esc(ml)} ${esc(kl)} 기간 수정"><span class="summary-ico">🏖️</span><div class="entry-main"><div class="entry-title">${esc(ml)} ${esc(kl)}</div><div class="entry-sub">${esc(l.start_date || '시작일 미입력')} ~ ${esc(l.end_date || '종료일 미정')}${esc(note)}</div></div><span class="entry-edit-cue">수정 ›</span></button>`;
+    return `<button type="button" class="entry-row tappable" data-act="edit-leave" data-id="${esc(l.id)}" aria-label="${esc(ml)} ${esc(kl)} 기간 수정"><span class="summary-ico">🏖️</span><div class="entry-main"><div class="entry-title"><span class="dot entry-dot leave" aria-hidden="true"></span>${esc(ml)} ${esc(kl)}</div><div class="entry-sub">${esc(l.start_date || '시작일 미입력')} ~ ${esc(l.end_date || '종료일 미정')}${esc(note)}</div></div><span class="entry-edit-cue">수정 ›</span></button>`;
   }).join('');
-  const cycHTML = (cycleOnlyItems.length ? `<div class="entry-row"><span class="summary-ico">🌸</span><div class="entry-main"><div class="entry-title">${cycleOnlyItems.map(c => esc(cycLabel[c.type] || c.label)).filter((v, i, arr) => arr.indexOf(v) === i).join(' · ')}</div><div class="entry-sub">${cycleAn.pill && cycleAn.pill.active ? '피임약 복용 기간' : '추정'} · 참고용</div></div></div>` : '') + (intimacyItems.length ? intimacyItems.map(c => `<div class="entry-row"><span class="summary-ico">💗</span><div class="entry-main"><div class="entry-title">관계일</div><div class="entry-sub">${esc(PROTC_LABEL[c.protection || 'unknown'] || '피임 미입력')}${c.memo ? ' · ' + esc(c.memo) : ''}</div></div></div>`).join('') : '');
+  const cycHTML = (cycleOnlyItems.length ? `<div class="entry-row"><span class="summary-ico">🌸</span><div class="entry-main"><div class="entry-title">${cycDotsHTML}${cycleOnlyItems.map(c => esc(cycLabel[c.type] || c.label)).filter((v, i, arr) => arr.indexOf(v) === i).join(' · ')}</div><div class="entry-sub">${cycleAn.pill && cycleAn.pill.active ? '피임약 복용 기간' : '추정'} · 참고용</div></div></div>` : '') + (intimacyItems.length ? intimacyItems.map(c => `<div class="entry-row"><span class="summary-ico">💗</span><div class="entry-main"><div class="entry-title"><span class="dot entry-dot intimacy" aria-hidden="true"></span>관계일</div><div class="entry-sub">${esc(PROTC_LABEL[c.protection || 'unknown'] || '피임 미입력')}${c.memo ? ' · ' + esc(c.memo) : ''}</div></div></div>`).join('') : '');
   const evHTML = evs.length ? evs.map(ev => {
     const ocls = OWNER_CLASS[ev.owner] || 'shared';
     return `<div class="entry-row drag-item" data-drag-item data-id="${esc(ev.id)}">
       <button type="button" class="drag-handle" data-drag-handle aria-label="끌어서 순서 바꾸기" title="끌어서 순서 바꾸기">⋮⋮</button>
       <button type="button" class="check-circle${ev.done ? ' done' : ''}" data-act="event-toggle" data-id="${esc(ev.id)}" aria-label="완료 확인">${ev.done ? '✓' : ''}</button>
       <div class="entry-main">
-        <div class="entry-title" ${ev.done ? 'style="text-decoration:line-through;color:var(--muted)"' : ''}>${esc(ev.title)}</div>
+        <div class="entry-title" ${ev.done ? 'style="text-decoration:line-through;color:var(--muted)"' : ''}><span class="dot entry-dot ${ocls}" aria-hidden="true"></span>${esc(ev.title)}</div>
         <div class="entry-sub">${ev.time ? esc(ev.time) + ' · ' : ''}${ev.kind === 'todo' ? '할 일' : '일정'} · <span class="badge tone-${ocls}">${esc(ownerName(state, ev.owner))}</span></div>
       </div>
       <button type="button" class="btn icon ghost" data-act="edit-event" data-id="${esc(ev.id)}" aria-label="일정 수정" title="일정 수정">✏️</button>
@@ -225,7 +231,7 @@ function renderDetail(state, date, sums) {
     return `<button type="button" class="entry-row" style="width:100%;border-left:0;border-right:0;border-top:0;background:transparent;text-align:left" data-act="edit-tx" data-id="${esc(t.id)}">
       <span class="summary-ico" aria-hidden="true">${esc(cat ? (cat.icon || '🏷️') : '🏷️')}</span>
       <div class="entry-main">
-        <div class="entry-title">${esc(cat ? cat.sub_name : '분류 미정')}${t.memo ? ' <span class="muted" style="font-weight:500">· ' + esc(t.memo) + '</span>' : ''}</div>
+        <div class="entry-title"><span class="dot entry-dot tx" aria-hidden="true"></span>${esc(cat ? cat.sub_name : '분류 미정')}${t.memo ? ' <span class="muted" style="font-weight:500">· ' + esc(t.memo) + '</span>' : ''}</div>
         <div class="entry-sub">${esc(cat ? cat.group_name : '')} · <span class="badge tone-${ocls}">${esc(ownerName(state, t.member))}</span>${t.payment_method ? ' · ' + esc(t.payment_method) : ''}${t.needs_check ? ' <span class="check-need">확인</span>' : ''}</div>
       </div>
       <span class="entry-amt ${t.kind === 'income' ? 'inc' : t.kind === 'transfer' ? 'trf' : ''}">${sign}${esc(fmtWon(t.amount))}</span>
@@ -234,7 +240,7 @@ function renderDetail(state, date, sums) {
   const memHTML = memories.length ? `<div class="mem-list mt8">${memories.map(m => `<div class="mem-card" data-memory-id="${esc(m.id)}">
       <img src="${esc(m.photo)}" alt="">
       <div class="grow" style="min-width:0">
-        <div class="small bold ellipsis">${esc(m.title || '추억')}</div>
+        <div class="small bold ellipsis"><span class="dot entry-dot memory" aria-hidden="true"></span>${esc(m.title || '추억')}</div>
         ${m.note ? `<div class="tiny muted" style="overflow-wrap:anywhere">${esc(m.note)}</div>` : ''}
         <div class="row mt4" style="gap:4px">
           <button type="button" class="btn ghost sq" style="min-height:44px;padding:0 10px" data-act="memory-polaroid" data-id="${esc(m.id)}">사진 저장</button>
@@ -422,6 +428,28 @@ export function render(state) {
   const data = { sums, evMap, planMap, filter, selected, leaveMap, cycleMap, showCycle, memMap };
   const grid = cells.map(c => renderCalendarCell(state, c.date, c.inMonth, today, data)).join('');
   const selDate = parseDate(selected) ? selected : today;
+  // v1.2.1: 달력 셀 색과 1:1 대웅하는 1줄 색 범례 — 이 달에 실제로 쓰인 색만 보여 준다.
+  const legend = [];
+  const lg = (cls, label) => legend.push(`<span class="cal-legend-item"><span class="dot ${cls}" aria-hidden="true"></span>${esc(label)}</span>`);
+  const evOwnerSeen = { me: false, wife: false, shared: false };
+  Object.values(evMap).forEach(list => list.forEach(ev => { const c = OWNER_CLASS[ev.owner] || 'shared'; if (filter === 'all' || filter === 'event') evOwnerSeen[c] = true; }));
+  if (evOwnerSeen.me) lg('me', memberName(state.profile, 'me'));
+  if (evOwnerSeen.wife) lg('wife', memberName(state.profile, 'wife'));
+  if (evOwnerSeen.shared) lg('shared', '공동');
+  if ((filter === 'all' || filter === 'plan') && Object.values(planMap).some(a => a.some(p => p.cls === 'plan'))) lg('plan', '예정');
+  if (filter === 'all' || filter === 'event') { if (Object.values(leaveMap).some(a => a.length)) lg('leave', '휴직'); }
+  if (showCycle) {
+    const cycAll = Object.values(cycleMap).flat();
+    const has = (types) => cycAll.some(c => types.includes(c.type));
+    if (has(['period', 'predicted'])) lg('cycle', '생리');
+    if (has(['fertile'])) lg('fertile', '가임기');
+    if (has(['ovulation', 'ovulation_confirmed'])) lg('ovul', '배란');
+    if (has(['pill_day', 'pill_off'])) lg('pill', '피임약');
+    if (has(['intimacy'])) lg('intimacy', '관계일');
+  }
+  if (filter === 'all' || filter === 'ledger') { if (Object.values(sums.byDay).some(v => (v.exp || 0) > 0 || (v.inc || 0) > 0)) lg('tx', '결제·내역'); }
+  if (Object.values(memMap).some(a => a.length)) lg('memory', '추억');
+  const legendHTML = legend.length ? `<div class="cal-legend" role="list" aria-label="달력 색 범례">${legend.join('')}</div>` : '';
 
   return `<div class="stack">
     <div class="page-head"><h2 class="page-title">달력</h2><div class="page-sub">${esc(month.replace('-', '년 '))}월</div></div>
@@ -443,6 +471,7 @@ export function render(state) {
         </div>
         <div class="cal-weekdays" data-week-start="${weekStart}">${weekdaysHTML}</div>
         <div class="cal-grid" role="grid" data-week-start="${weekStart}">${grid}</div>
+        ${legendHTML}
       </div>
       ${renderDetail(state, selDate, sums)}
     </div>

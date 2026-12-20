@@ -1,9 +1,9 @@
 {
   "name": "rakhome-app",
-  "version": "1.2.0",
-  "versionCode": 120,
+  "version": "1.2.1",
+  "versionCode": 121,
   "private": true,
-  "description": "락홈(RakHome) v1.2.0 Android APK 빌드 — Capacitor WebView 래퍼(오프라인 웹 자산 www/ 내장, 개인정보 미포함). 웹: https://bluerak2.github.io/rakhome/",
+  "description": "락홈(RakHome) v1.2.1 Android APK 빌드 — Capacitor WebView 래퍼(오프라인 웹 자산 www/ 내장, 개인정보 미포함). 화이트 배경 새 집 아이콘 + Good Lock Glass/모노크롬용 adaptive 3레이어(투명 foreground·monochrome) · Android 네이티브 알림(RakHomeNotify, AlarmManager 예약) · 상태표시줄 테마 동기화. 웹: https://bluerak2.github.io/rakhome/",
   "scripts": {
     "setup:android": "npx cap add android && node scripts/patch-android.mjs && npx cap sync android"
   },

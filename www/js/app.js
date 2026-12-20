@@ -13,6 +13,7 @@ import * as Extra from './views-extra.js';
 import { openScanModal } from './scan.js';
 import { iconSvg } from './icons.js';
 import { installPickers } from './pickers.js';
+import { installNotifyHook, syncReminders } from './notify.js';
 import '../lib/supabase-adapter.js';
 
 const TABS = [
@@ -331,15 +332,24 @@ function showLockIfNeeded(onUnlock = null) {
 // ── 부팅 ───────────────────────────────
 const MACRO_CACHE_KEY = 'rakhome_macro_latest_v1';
 let uiStarted = false;
+let notifySyncTimer = null;
+function queueReminderSync() {
+  // Android 네이티브 앱에서만 예약 알림을 다시 맞춘다(웹은 테스트 알림만).
+  if (!window.RakHomeNotify) return;
+  try { clearTimeout(notifySyncTimer); } catch (e) {}
+  notifySyncTimer = setTimeout(() => { try { syncReminders(store.state); } catch (e) { console.warn('[rakhome] reminder sync failed', e); } }, 800);
+}
+
 function startUI() {
   if (uiStarted) return;
   uiStarted = true;
   renderTopbar();
   renderView();
-  store.subscribe(() => { renderTopbar(); renderView(); });
+  store.subscribe(() => { renderTopbar(); renderView(); queueReminderSync(); });
 }
 async function boot() {
   installPickers();
+  installNotifyHook();
   store.init();
   applyTheme();
   document.getElementById('app').innerHTML = `
@@ -375,6 +385,8 @@ async function boot() {
   if ('serviceWorker' in navigator) {
     try { navigator.serviceWorker.register('./sw.js'); } catch (e) { console.warn('SW register failed', e); }
   }
+  // 앱을 열 때마다 예약 알림을 최신 데이터로 다시 맞춘다(Android 네이티브 · 권한 있을 때만).
+  setTimeout(() => { try { syncReminders(store.state); } catch (e) {} }, 1200);
 
   window.__rakhome = {
     version: APP_VERSION, store, tab: currentTab, applyTheme, refreshThemeFromSettings,

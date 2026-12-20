@@ -1,9 +1,11 @@
 package __PACKAGE__;
 
+import android.Manifest;
 import android.app.Activity;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Color;
 import android.net.Uri;
@@ -25,6 +27,8 @@ import android.webkit.WebView;
 import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.app.ActivityCompat;
+import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.FileProvider;
 import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.Bridge;
@@ -43,12 +47,45 @@ import java.util.concurrent.Executors;
 
 public class MainActivity extends BridgeActivity {
 
+  // v1.2.1: Android 네이티브 알림(POST_NOTIFICATIONS 요청 결과 코드)
+  public static final int REQ_NOTIFY = 7201;
+
   @Override
   public void onCreate(Bundle savedInstanceState) {
     super.onCreate(savedInstanceState);
     // v1.2.0: 차가운 시작 깜빡임 방지 — 라이트 기본 배경으로 상태표시줄·내비게이션 바 초기화.
     // 앱이 준비되면 applyTheme()이 현재 테마 색으로 RakHomeSave.setSystemBars(hex, isLight)를 호출해 갱신한다.
     applySystemBarsColors(this, "#F8F9FB", true);
+    try { RakHomeNotifyReceiver.ensureChannel(this); } catch (Exception e) {}
+  }
+
+  @Override
+  public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+    super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+    if (requestCode == REQ_NOTIFY) notifyJsPermission();
+  }
+
+  // 알림 권한 결과를 웹 쪽 window.onRakHomeNotifyPermission(status)로 돌려준다
+  private void notifyJsPermission() {
+    try {
+      final String status = notifyPermissionStatus(this);
+      if (bridge == null || bridge.getWebView() == null) return;
+      final String js = "window.onRakHomeNotifyPermission && window.onRakHomeNotifyPermission('" + status + "')";
+      bridge.getWebView().post(() -> { try { bridge.getWebView().evaluateJavascript(js, null); } catch (Exception e) {} });
+    } catch (Exception e) {
+      android.util.Log.w("RakHome", "notifyJsPermission failed: " + e.getMessage());
+    }
+  }
+
+  public static String notifyPermissionStatus(Activity act) {
+    if (act == null) return "denied";
+    if (Build.VERSION.SDK_INT >= 33) {
+      if (act.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED) return "granted";
+      boolean asked = false;
+      try { asked = act.getSharedPreferences(RakHomeNotifyReceiver.PREFS, 0).getBoolean("asked", false); } catch (Exception e) {}
+      return asked ? "denied" : "prompt";
+    }
+    try { return NotificationManagerCompat.from(act).areNotificationsEnabled() ? "granted" : "denied"; } catch (Exception e) { return "denied"; }
   }
 
   @Override
@@ -60,6 +97,8 @@ public class MainActivity extends BridgeActivity {
         wv.setWebChromeClient(new RakChromeClient(bridge));
         // 파일 저장 다리: 백업 JSON 내보내기·폴라로이드 PNG 저장을 Downloads/RakHome(또는 공유 시트)로 내보낸다
         wv.addJavascriptInterface(new RakFileBridge(this, bridge), "RakHomeSave");
+        // v1.2.1: 네이티브 알림 다리 — 권한·즉시 알림·예약 알림(AlarmManager setAndAllowWhileIdle)
+        wv.addJavascriptInterface(new RakHomeNotifyBridge(this, bridge), "RakHomeNotify");
         // <a download>/blob 다운로드가 WebView에서 직접 불릴 때도 저장되게 보강
         wv.setDownloadListener(new RakDownloadListener(this, bridge));
       }
@@ -122,6 +161,78 @@ public class MainActivity extends BridgeActivity {
       } catch (Exception e) {
         android.util.Log.w("RakHome", "setSystemBars error: " + e.getMessage());
       }
+    }
+  }
+
+  // ── v1.2.1: Android 네이티브 알림 다리 (window.RakHomeNotify) ──
+  public static class RakHomeNotifyBridge {
+    private final Activity act;
+    private final Bridge b;
+
+    public RakHomeNotifyBridge(Activity act, Bridge b) {
+      this.act = act;
+      this.b = b;
+    }
+
+    @JavascriptInterface
+    public boolean isSupported() { return true; }
+
+    @JavascriptInterface
+    public String getPermissionStatus() {
+      try { return notifyPermissionStatus(act); } catch (Exception e) { return "denied"; }
+    }
+
+    @JavascriptInterface
+    public String requestPermission() {
+      try {
+        String cur = notifyPermissionStatus(act);
+        if ("granted".equals(cur)) return "granted";
+        // 이미 한 번 요청했는데 꺼져 있으면(영구 거절 포함) 앱 알림 설정 화면으로 보낸다
+        if ("denied".equals(cur)) { openNotificationSettings(act); return "denied"; }
+        if (Build.VERSION.SDK_INT >= 33) {
+          act.getSharedPreferences(RakHomeNotifyReceiver.PREFS, 0).edit().putBoolean("asked", true).apply();
+          final Activity a = act;
+          act.runOnUiThread(() -> {
+            try { ActivityCompat.requestPermissions(a, new String[] { Manifest.permission.POST_NOTIFICATIONS }, REQ_NOTIFY); }
+            catch (Exception e) {
+              android.util.Log.w("RakHome", "requestPermissions failed: " + e.getMessage());
+              openNotificationSettings(a);
+            }
+          });
+          return notifyPermissionStatus(act);
+        }
+        openNotificationSettings(act);
+        return notifyPermissionStatus(act);
+      } catch (Exception e) { return "denied"; }
+    }
+
+    private void openNotificationSettings(Activity a) {
+      try {
+        Intent i = new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+        i.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, a.getPackageName());
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        a.runOnUiThread(() -> { try { a.startActivity(i); } catch (Exception ex) {} });
+      } catch (Exception e) {}
+    }
+
+    @JavascriptInterface
+    public void showNow(String title, String body, int id) {
+      try { RakHomeNotifyReceiver.postNotification(act, id == 0 ? 9001 : id, title, body); } catch (Exception e) {}
+    }
+
+    @JavascriptInterface
+    public void schedule(String id, double atMs, String title, String body) {
+      try { RakHomeNotifyReceiver.scheduleAlarm(act, id, (long) atMs, title, body); } catch (Exception e) {}
+    }
+
+    @JavascriptInterface
+    public void cancel(String id) {
+      try { RakHomeNotifyReceiver.cancelAlarm(act, id); } catch (Exception e) {}
+    }
+
+    @JavascriptInterface
+    public void cancelAll() {
+      try { RakHomeNotifyReceiver.cancelAll(act); } catch (Exception e) {}
     }
   }
 
