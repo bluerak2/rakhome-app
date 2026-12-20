@@ -1,5 +1,5 @@
 // ④ 냉장고 · 식자재 — 냉장/냉동/실온 · 소비기한 D-day 정렬 · 다 먹음/폐기 원탭 + 장보기 연동
-import { esc, fmtWon, fmtQty, todayKST, prettyDate, ddayInfo, ddayChip, uid, textOrNull, numOrNull, fridgeEffectiveExpiry, openedShelfDaysFor } from './util.js';
+import { esc, fmtWon, fmtQty, todayKST, prettyDate, ddayInfo, ddayChip, uid, textOrNull, numOrNull, fridgeEffectiveExpiry, openedShelfDaysFor, dateInputHTML } from './util.js';
 import { openSheet, closeSheet, toast } from './ui.js';
 import { openBanchanPlanner } from './banchan.js';
 
@@ -16,9 +16,9 @@ export function openFridgeSheet(state, ctx, itemId = null, prefill = null) {
     <div class="form-grid">
       <div class="field"><label for="fr-loc">위치</label><select class="input" id="fr-loc">${Object.entries(LOC_LABEL).map(([v, l]) => `<option value="${v}"${(it ? it.location : (prefill && prefill.location) || 'fridge') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
       <div class="field"><label for="fr-qty">수량</label><input class="input" id="fr-qty" value="${esc(it ? (it.quantity || '') : (prefill && prefill.quantity || ''))}" placeholder="예: 2개"></div>
-      <div class="field full"><label for="fr-exp">소비기한</label><input class="input" id="fr-exp" type="date" value="${esc(it ? (it.expires_on || '') : (prefill && prefill.expires_on || ''))}"></div>
+      <div class="field full"><label for="fr-exp">소비기한</label>${dateInputHTML('fr-exp', it ? (it.expires_on || '') : (prefill && prefill.expires_on || ''), { label: '소비기한' })}</div>
       <div class="field full"><label for="fr-memo">메모</label><input class="input" id="fr-memo" value="${esc(it && it.memo ? it.memo : '')}" placeholder="선택"></div>
-      <div class="field"><label for="fr-opened">개봉일</label><input class="input" id="fr-opened" type="date" value="${esc(it && it.opened_at ? it.opened_at : '')}"></div>
+      <div class="field"><label for="fr-opened">개봉일</label>${dateInputHTML('fr-opened', it && it.opened_at ? it.opened_at : '', { label: '개봉일' })}</div>
       <div class="field"><label for="fr-shelf">개봉 후 일수</label><input class="input" id="fr-shelf" inputmode="numeric" value="${it && it.opened_shelf_days != null ? it.opened_shelf_days : ''}" placeholder="우유 3"></div>
     </div>
     <div class="tiny muted">개봉 후 기본: 우유 3일 · 요거트 5일 · 통조림 2일 (제품 표시 우선)</div>
@@ -27,7 +27,7 @@ export function openFridgeSheet(state, ctx, itemId = null, prefill = null) {
   const foot = `${it ? '<button class="btn danger auto" type="button" data-del>삭제</button>' : ''}<button class="btn ghost auto" type="button" data-cancel>취소</button><button class="btn primary" type="button" data-save>저장</button>`;
   let mounted = false;
   openSheet({
-    title: it ? '식자재 편집' : '식자재', html, foot, dirty: () => mounted,
+    title: it ? '식품 수정' : '식품 추가', html, foot, dirty: () => mounted,
     onMount(sheet) {
       const q = s => sheet.querySelector(s);
       sheet.addEventListener('input', () => { mounted = true; });
@@ -64,7 +64,7 @@ function mealBadge(state, d) { const n = mealNoteOf(state, d); return n ? (n.kca
 function mealBodyHTML(state, d) {
   const note = mealNoteOf(state, d);
   return `<div class="form-grid">
-      <div class="field"><label for="meal-date">날짜</label><input class="input" id="meal-date" type="date" value="${esc(d)}"></div>
+      <div class="field"><label for="meal-date">날짜</label>${dateInputHTML('meal-date', d, { label: '날짜' })}</div>
       <div class="field"><label for="meal-kcal">칼로리</label><div class="input-wrap"><input class="input" id="meal-kcal" inputmode="numeric" value="${note && note.kcal != null ? esc(String(note.kcal)) : ''}" placeholder="선택"><span class="suffix">kcal</span></div></div>
     </div>
     <div class="field mt4"><label for="meal-text">메모 · 제미나이 붙여넣기</label><textarea class="input" id="meal-text" rows="2" placeholder="식단·칼로리 메모">${esc(note ? (note.text || '') : '')}</textarea></div>
@@ -121,7 +121,7 @@ export function render(state) {
             ${shortened ? `<span class="tiny muted" style="text-decoration:line-through">원래 ${esc(f.expires_on)}</span>` : ''}
             ${opened ? `<span class="badge tone-accent">개봉 ${esc(f.opened_at)}${shelfDays ? ` · ${shelfDays}일` : ''}</span>` : ''}</div>
         </div>
-        <button type="button" class="btn icon ghost" data-act="edit-fridge" data-id="${esc(f.id)}" aria-label="편집">✏️</button>
+        <button type="button" class="btn icon ghost" data-act="edit-fridge" data-id="${esc(f.id)}" aria-label="수정">✏️</button>
       </div>
       <div class="row mt4" style="gap:6px">
         ${opened ? `<button type="button" class="btn ghost sq grow" data-act="fridge-unopen" data-id="${esc(f.id)}">개봉 취소</button>` : `<button type="button" class="btn soft sq grow" data-act="fridge-open" data-id="${esc(f.id)}">개봉${openedShelfDaysFor(f.name) ? ` (${openedShelfDaysFor(f.name)}일)` : ''}</button>`}
@@ -172,7 +172,7 @@ export const actions = {
     f.opened_at = t; if (f.opened_shelf_days == null && days != null) f.opened_shelf_days = days;
     st.save('fridge-open');
     const eff = fridgeEffectiveExpiry(f);
-    toast(days || f.opened_shelf_days ? `${f.name} 개봉 — 소비기한 ${eff}${f.expires_on && eff < f.expires_on ? ' (원래 ' + f.expires_on + ')' : ''}` : `${f.name} 개봉 — 원래 소비기한 유지(편집에서 개봉 후 일수 설정 가능)`);
+    toast(days || f.opened_shelf_days ? `${f.name} 개봉 — 소비기한 ${eff}${f.expires_on && eff < f.expires_on ? ' (원래 ' + f.expires_on + ')' : ''}` : `${f.name} 개봉 — 원래 소비기한 유지(수정에서 개봉 후 일수 설정 가능)`);
   },
   'fridge-unopen': (ds) => {
     const st = store(); const f = st.state.fridge.find(x => x.id === ds.id); if (!f) return;

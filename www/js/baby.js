@@ -1,6 +1,6 @@
 // 🍼 육아수첩 · 육아일기 (준비 단계 기본 접힘 · 홈 보조 서랍에서만 접근 · 부부 공유)
 // 아기 기본 정보(D-day/개월수) · 사진 육아일기(WebP 압축 로컬 저장) · 성장 기록 · 수유/수면/기저귀 빠른 기록 · 예방접종/검진 체크리스트
-import { esc, todayKST, uid, textOrNull, numOrNull, prettyDate, diffDays, processImageSquare, addDays } from './util.js';
+import { esc, todayKST, uid, textOrNull, numOrNull, prettyDate, diffDays, processImageSquare, isLikelyImageFile, photoErrorMessage, addDays, dateInputHTML } from './util.js';
 import { openSheet, closeSheet, toast } from './ui.js';
 
 export const BABY_TAGS = ['일상', '첫 웃음', '뒤집기', '첫 이유식', '첫 걸음', '병원', '예방접종', '외출', '수면', '기념일'];
@@ -77,18 +77,18 @@ export async function openBabyJournalSheet() {
     let body = '';
     if (tab === 'diary') {
       body = `<div class="stack">
-        <div class="row between"><span class="small muted">사진은 기기에 압축 저장(WebP) · 향후 Supabase 비공개 Storage 연동 슬롯</span><button type="button" class="btn primary sq" data-bj-diary-new>+ 육아일기</button></div>
+        <div class="row between"><span class="small muted">사진은 이 기기에만 압축 저장돼요</span><button type="button" class="btn primary sq" data-bj-diary-new>+ 육아일기</button></div>
         ${b.diaries.slice().sort((x, y) => (y.date || '').localeCompare(x.date || '')).map(d => `<div class="card tight">
           ${d.photo ? `<img src="${esc(d.photo)}" alt="육아일기 사진" style="width:100%;max-height:220px;object-fit:cover;border-radius:8px;margin-bottom:6px">` : ''}
           <div class="row between wrap" style="gap:6px"><span class="bold small">${esc(d.title || '육아일기')}</span><span class="tiny muted">${esc(d.date)} ${d.tags && d.tags.length ? '· ' + d.tags.map(t => '#' + esc(t)).join(' ') : ''}</span></div>
           ${d.content ? `<div class="small mt4" style="white-space:pre-wrap">${esc(d.content)}</div>` : ''}
-          <div class="row mt4"><button type="button" class="link-btn" data-bj-del-diary="${esc(d.id)}">삭제</button></div>
+          <div class="row mt4"><button type="button" class="link-btn danger-link" data-bj-del-diary="${esc(d.id)}">삭제</button></div>
         </div>`).join('') || '<div class="empty">아직 육아일기가 없어요 — [+ 육아일기]로 첫 기록을 남겨 보세요</div>'}
       </div>`;
     } else if (tab === 'growth') {
       body = `<div class="stack">
         <div class="form-grid">
-          <div class="field"><label for="bg-date">날짜</label><input class="input" id="bg-date" type="date" value="${today}"></div>
+          <div class="field"><label for="bg-date">날짜</label>${dateInputHTML('bg-date', today, { label: '날짜' })}</div>
           <div class="field"><label for="bg-h">키(cm)</label><input class="input" id="bg-h" inputmode="decimal" placeholder="예: 52.5"></div>
           <div class="field"><label for="bg-w">몸무게(kg)</label><input class="input" id="bg-w" inputmode="decimal" placeholder="예: 3.6"></div>
           <div class="field"><label for="bg-head">머리둘레(cm)</label><input class="input" id="bg-head" inputmode="decimal" placeholder="예: 35"></div>
@@ -138,7 +138,7 @@ export async function openBabyJournalSheet() {
           <div class="card danger-soft tight small"><b>⚠ ${esc(gd.disclaimer || '응급 참고용이며 위급 시 119 또는 의료진 상담 우선.')}</b></div>
           <div class="small bold">🚨 상황별 대처 가이드</div>
           ${gd.situations.map((s, i) => `<details class="card tight" id="baby-sit-${i}"><summary class="small bold" style="cursor:pointer;min-height:44px;display:flex;align-items:center">${esc(s.name)}</summary>
-            <div class="card soft tight mt4 tiny" style="color:var(--danger-text);background:var(--danger-bg)"><b>레드플래그 — 즉시 응급실/119</b>${s.red_flags.map(f => `<div>· ${esc(f)}</div>`).join('')}</div>
+            <div class="card soft tight mt4 tiny" style="color:var(--danger-text);background:var(--danger-bg)"><b>위험 신호 — 바로 응급실/119</b>${s.red_flags.map(f => `<div>· ${esc(f)}</div>`).join('')}</div>
             <ol class="small mt4" style="padding-left:18px;line-height:1.7">${s.steps.map(x => `<li>${esc(x)}</li>`).join('')}</ol>
             <div class="tiny muted mt4">${esc(s.note || '')}</div></details>`).join('')}
           <div class="card tight"><div class="small bold">🔗 공식 확인 링크</div>${gd.official_links.map(l => `<div class="tiny mt4">· <a href="${esc(l.url)}" target="_blank" rel="noopener noreferrer">${esc(l.name)}</a> — ${esc(l.desc)}</div>`).join('')}</div>
@@ -151,8 +151,8 @@ export async function openBabyJournalSheet() {
         <div class="row between wrap" style="gap:6px"><span class="small bold">👶 아기 기본 정보</span><span class="badge tone-accent">${esc(info ? info.label : '')}</span></div>
         <div class="form-grid mt4">
           <div class="field"><label for="bj-name">태명·이름</label><input class="input" id="bj-name" value="${esc(b.baby.name || '')}" placeholder="예: 태명"></div>
-          <div class="field"><label for="bj-due">출생예정일</label><input class="input" id="bj-due" type="date" value="${esc(b.baby.due_date || '')}"></div>
-          <div class="field"><label for="bj-birth">출생일</label><input class="input" id="bj-birth" type="date" value="${esc(b.baby.birth_date || '')}"></div>
+          <div class="field"><label for="bj-due">출생예정일</label>${dateInputHTML('bj-due', b.baby.due_date || '', { label: '출생예정일' })}</div>
+          <div class="field"><label for="bj-birth">출생일</label>${dateInputHTML('bj-birth', b.baby.birth_date || '', { label: '출생일' })}</div>
           <div class="field"><label>&nbsp;</label><button type="button" class="btn soft sq" data-bj-info-save>정보 저장</button></div>
         </div>
       </div>
@@ -167,7 +167,9 @@ export async function openBabyJournalSheet() {
       paint(sheet);
       sheet.addEventListener('change', async (e) => {
         if (e.target.id === 'bj-photo' && e.target.files && e.target.files[0]) {
-          try { newPhoto = await processImageSquare(e.target.files[0], 640, 0.8); const prev = sheet.querySelector('#bj-photo-prev'); if (prev) prev.innerHTML = `<img src="${newPhoto}" alt="첨부 사진" style="width:100%;max-height:180px;object-fit:cover;border-radius:8px">`; } catch (err) { toast('사진 처리 실패'); }
+          const file = e.target.files[0]; e.target.value = '';
+          if (!isLikelyImageFile(file)) { toast('사진 파일만 넣을 수 있어요'); return; }
+          try { newPhoto = await processImageSquare(file, 640, 0.8); const prev = sheet.querySelector('#bj-photo-prev'); if (prev) prev.innerHTML = `<img src="${newPhoto}" alt="첨부 사진" style="width:100%;max-height:180px;object-fit:cover;border-radius:8px">`; } catch (err) { console.warn('[rakhome] baby photo', err); toast(photoErrorMessage(err)); }
         }
         if (e.target.matches && e.target.matches('[data-bj-vac]')) {
           const st = store(); const b = ensureBaby(st.state); const key = e.target.dataset.bjVac;
@@ -206,12 +208,12 @@ export async function openBabyJournalSheet() {
           newPhoto = null;
           const html = `<div class="stack">
             <div class="form-grid">
-              <div class="field"><label for="bd-date">날짜</label><input class="input" id="bd-date" type="date" value="${todayKST()}"></div>
+              <div class="field"><label for="bd-date">날짜</label>${dateInputHTML('bd-date', todayKST(), { label: '날짜' })}</div>
               <div class="field"><label for="bd-title">제목</label><input class="input" id="bd-title" placeholder="예: 첫 뒤집기 성공!"></div>
             </div>
             <div class="chip-row" id="bd-tags">${BABY_TAGS.map(x => `<button type="button" class="chip" data-bd-tag="${x}" style="min-height:44px">${x}</button>`).join('')}</div>
             <div class="field"><label for="bd-content">내용</label><textarea class="input" id="bd-content" rows="4" placeholder="오늘의 육아 이야기"></textarea></div>
-            <div class="field"><label for="bj-photo">사진 첨부 (선택 · 자동 WebP 압축)</label><input class="input" id="bj-photo" type="file" accept="image/*"><div id="bj-photo-prev" class="mt4"></div></div>
+            <div class="field"><label for="bj-photo">사진 첨부 (선택 · 자동 압축)</label><input class="input" id="bj-photo" type="file" accept="image/*"><div id="bj-photo-prev" class="mt4"></div></div>
             <button type="button" class="btn primary sq" data-bd-save>육아일기 저장</button>
           </div>`;
           const sub = openSheet({ title: '육아일기 추가', html, wide: true, id: 'baby-diary-sheet', onMount(s2) {

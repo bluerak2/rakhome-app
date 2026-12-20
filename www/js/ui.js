@@ -18,31 +18,25 @@ export function openSheet({ title = '', html = '', foot = '', onMount = null, wi
       ${foot ? `<div class="sheet-foot">${foot}</div>` : ''}
     </div>`;
   root.appendChild(backdrop);
-  sheetState = { backdrop, dirty, title };
+  sheetState = { backdrop, title };
   document.body.style.overflow = 'hidden';
   backdrop.addEventListener('click', (e) => {
-    if (e.target === backdrop) {
-      if (sheetState && sheetState.dirty && sheetState.dirty()) { toast('입력 중인 내용이 사라져요 — 저장하거나 ✕로 닫아 주세요'); return; }
-      closeSheet();
-    }
+    if (e.target === backdrop) closeSheet();
   });
-  backdrop.querySelector('[data-sheet-close]').addEventListener('click', () => {
-    if (sheetState && sheetState.dirty && sheetState.dirty()) {
-      toast('입력 중인 내용이 사라질 수 있어요', { action: '그냥 닫기', onAction: () => closeSheet(true) });
-      return;
-    }
-    closeSheet();
-  });
+  backdrop.querySelector('[data-sheet-close]').addEventListener('click', () => closeSheet());
   if (onMount) { try { onMount(backdrop.querySelector('.sheet'), backdrop); } catch (e) { console.error(e); } }
   return backdrop;
 }
 
-export function closeSheet(force = false) {
+export function closeSheet() {
+  // 시트는 취소·✕·바깥 터치·Escape 어느 쪽이든 한 번에 바로 닫는다(닫힘 확인 안내 없음).
   if (!sheetState) return;
-  if (!force && sheetState.dirty && sheetState.dirty()) { return; }
   try { sheetState.backdrop.remove(); } catch (e) {}
   sheetState = null;
   document.body.style.overflow = '';
+}
+if (typeof document !== 'undefined') {
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheetState) closeSheet(); });
 }
 
 // 토스트는 항상 최신 1개만 — 연속 액션 시 이전 토스트를 즉시 교체한다.

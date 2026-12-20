@@ -1,7 +1,7 @@
 // ⑤ 집 · 소모품 케어 — 잔량/주기 소모품 · 가전(모델 교체·렌탈 연동·로봇 루틴) · 패브릭 · 청소·게코 · 장보기
 import {
   esc, fmtWon, fmtQty, todayKST, prettyDate, ddayInfo, ddayChip, uid, textOrNull, numOrNull, addDays, monthOf, diffDays,
-  memberName, ownerName,
+  memberName, ownerName, dateInputHTML, enableDragSort, reorderSubset,
 } from './util.js';
 import { getCareSummary, getNextRobotRun, nextDueFrom, monthlyAmount } from './engine.js';
 import { openSheet, closeSheet, toast, confirmSheet } from './ui.js';
@@ -11,6 +11,17 @@ import { computeCycleAnalysis, cycleSummary, CYCLE_DISCLAIMER, CYCLE_DEFAULTS } 
 import { renderSupplementsCard, toggleSupplement, openSupplementInfo, openSupplementsPicker } from './supplements.js';
 
 let careProfiles = null;
+// 끌어서 순서 바꾸기 — 소모품 목록 · 장보기 목록
+enableDragSort('consumables', (ids) => {
+  const st = window.__rakhome && window.__rakhome.store; if (!st) return;
+  st.state.consumables = reorderSubset(st.state.consumables || [], ids);
+  st.save('consumables-order');
+});
+enableDragSort('shopping', (ids) => {
+  const st = window.__rakhome && window.__rakhome.store; if (!st) return;
+  st.state.shopping = reorderSubset(st.state.shopping || [], ids);
+  st.save('shopping-order');
+});
 export async function loadCareProfiles() {
   if (careProfiles) return careProfiles;
   try { const r = await fetch('./data/care_profiles.json', { cache: 'no-cache' }); if (r.ok) careProfiles = await r.json(); } catch (e) { console.warn('care_profiles load failed', e); }
@@ -31,8 +42,8 @@ export function lookupModel(kind, brand, modelName) {
   }
   if (prof) return { source: 'official', tasks: prof.tasks || [], note: prof.note || '', profile_id: prof.id };
   const tmpl = (data.kind_templates || {})[k] || null;
-  if (tmpl) return { source: 'standard', tasks: tmpl, note: '일반 표준 주기 템플릿 — 제품 매뉴얼 확인 권장' };
-  return { source: 'standard', tasks: [], note: '표준 템플릿 없음 — 직접 작업을 추가하세요' };
+  if (tmpl) return { source: 'standard', tasks: tmpl, note: '보통 주기 — 제품 설명서 확인 권장' };
+  return { source: 'standard', tasks: [], note: '기본 주기 없음 — 직접 추가하세요' };
 }
 
 function store() { return window.__rakhome.store; }
@@ -45,7 +56,7 @@ function tasksFromTemplate(list, source, startDate = null) {
     next_due_on: startDate && x.cycle_days ? nextDueFrom(Number(x.cycle_days), x.season_month || null, startDate || t) : null, vendor_memo: null,
   }));
 }
-const SRC_LABEL = { official: '모델 확인 주기', standard: '일반 표준 주기', custom: '수정된 주기' };
+const SRC_LABEL = { official: '제품 기준', standard: '보통 주기', custom: '바꾼 주기' };
 const SRC_TONE = { official: 'ok', standard: 'muted', custom: 'accent' };
 
 // ── 완료 처리 ───────────────────────────────
@@ -119,22 +130,25 @@ function renderStock(state) {
   const stockCard = (c) => {
     const low = c.current_qty != null && c.reorder_threshold != null && c.current_qty <= c.reorder_threshold;
     const est = estimateDepletion(state, c);
-    return `<div class="card item-card">
+    return `<div class="card item-card drag-item" data-drag-item data-id="${esc(c.id)}">
       <div class="item-head">
         <div class="grow">
-          <div class="item-title">${esc(c.name)} ${low ? '<span class="badge tone-danger">잔량 부족</span>' : ''}${c.needs_check ? ' <span class="check-need">확인 필요</span>' : ''}</div>
-          <div class="item-sub">${c.reorder_threshold != null ? `재구매 임계치 ${esc(fmtQty(c.reorder_threshold, c.unit))}` : '<span class="chip-unknown">임계치 미입력</span>'}${c.unit_price_memo ? ' · ' + esc(c.unit_price_memo) : ''}</div>
+          <div class="item-title">${esc(c.name)} ${low ? '<span class="badge tone-danger">부족</span>' : ''}${c.needs_check ? ' <span class="check-need">확인 필요</span>' : ''}</div>
+          <div class="item-sub">${c.reorder_threshold != null ? `${esc(fmtQty(c.reorder_threshold, c.unit))} 남으면 알림` : '<span class="chip-unknown">알림 기준 미입력</span>'}${c.unit_price_memo ? ' · ' + esc(c.unit_price_memo) : ''}</div>
         </div>
-        <div class="right"><div class="qty-big">${c.current_qty != null ? esc(fmtQty(c.current_qty, c.unit)) : '<span class="chip-unknown">미입력</span>'}</div></div>
+        <div class="right row" style="gap:2px;align-items:center;justify-content:flex-end">
+          <div class="qty-big">${c.current_qty != null ? esc(fmtQty(c.current_qty, c.unit)) : '<span class="chip-unknown">미입력</span>'}</div>
+          <button type="button" class="drag-handle" data-drag-handle aria-label="끌어서 순서 바꾸기" title="끌어서 순서 바꾸기">⋮⋮</button>
+        </div>
       </div>
-      <div class="item-line">${est ? (est.ok ? `예상 소진 ${esc(est.date)} <span class="dday tone-${ddayInfo(est.date, today).tone}">${esc(ddayInfo(est.date, today).label)}</span>` : esc(est.note)) : ''}</div>
+      <div class="item-line">${est ? (est.ok ? `다 떨어질 날 ${esc(est.date)} <span class="dday tone-${ddayInfo(est.date, today).tone}">${esc(ddayInfo(est.date, today).label)}</span>` : esc(est.note)) : ''}</div>
       <div class="stock-controls">
-        <button type="button" class="btn ghost" data-act="stock-use" data-id="${esc(c.id)}">−1 사용</button>
-        <button type="button" class="btn soft" data-act="stock-restock" data-id="${esc(c.id)}">+N 구매</button>
+        <button type="button" class="btn ghost" data-act="stock-use" data-id="${esc(c.id)}">−1 쓰기</button>
+        <button type="button" class="btn soft" data-act="stock-restock" data-id="${esc(c.id)}">+ 구매</button>
       </div>
       <div class="row between mt4">
-        <button type="button" class="link-btn" data-act="cons-edit" data-id="${esc(c.id)}">잔량·임계치 편집</button>
-        <button type="button" class="link-btn" data-act="cons-product-change" data-id="${esc(c.id)}">제품/규격 변경</button>
+        <button type="button" class="link-btn" data-act="cons-edit" data-id="${esc(c.id)}">수량·알림 수정</button>
+        <button type="button" class="link-btn" data-act="cons-product-change" data-id="${esc(c.id)}">제품 변경</button>
       </div>
     </div>`;
   };
@@ -148,14 +162,14 @@ function renderStock(state) {
       </div>
       <div class="stock-controls">
         <button type="button" class="btn ok" data-act="cons-cycle-done" data-id="${esc(c.id)}">교체 완료</button>
-        <button type="button" class="btn ghost" data-act="cons-edit" data-id="${esc(c.id)}">편집</button>
+        <button type="button" class="btn ghost" data-act="cons-edit" data-id="${esc(c.id)}">✏️ 수정</button>
       </div>
     </div>`;
   };
   return `<div class="stack">
     <div class="row" style="justify-content:flex-end"><button class="btn primary sq" type="button" data-act="cons-add" data-type="stock">+ 소모품 추가</button></div>
-    ${stocks.length ? `<div class="grid2">${stocks.map(stockCard).join('')}</div>` : '<div class="empty">잔량형 소모품이 없어요 · + 소모품 추가</div>'}
-    <div class="section-head"><h3 class="section-title" style="font-size:14px">주기형 교체 소모품</h3><button class="btn ghost sq" type="button" data-act="cons-add" data-type="cycle">+ 추가</button></div>
+    ${stocks.length ? `<div class="stack" data-drag-sort="consumables">${stocks.map(stockCard).join('')}</div>` : '<div class="empty">수량 관리 소모품이 없어요 · + 소모품 추가</div>'}
+    <div class="section-head"><h3 class="section-title" style="font-size:14px">주기 맞춰 바꾸는 것</h3><button class="btn ghost sq" type="button" data-act="cons-add" data-type="cycle">+ 추가</button></div>
     ${cycles.length ? `<div class="grid2">${cycles.map(cycleCard).join('')}</div>` : ''}
   </div>`;
 }
@@ -179,14 +193,14 @@ function renderAppliances(state) {
         </div>
         <div class="task-actions">
           ${tk.next_due_on ? `<span class="dday tone-${info.tone}">${esc(info.label)}</span>` : ''}
-          <button type="button" class="btn ghost sq" data-act="task-edit" data-ap="${esc(ap.id)}" data-tk="${esc(tk.id)}" aria-label="주기 편집">✏️</button>
+          <button type="button" class="btn ghost sq" data-act="task-edit" data-ap="${esc(ap.id)}" data-tk="${esc(tk.id)}" aria-label="주기 수정">✏️</button>
           ${tk.cycle_days ? `<button type="button" class="btn soft sq" data-act="task-done" data-ap="${esc(ap.id)}" data-tk="${esc(tk.id)}">완료</button>` : `<button type="button" class="btn soft sq" data-act="task-edit" data-ap="${esc(ap.id)}" data-tk="${esc(tk.id)}">주기 설정</button>`}
         </div>
       </div>`;
     }).join('');
     const routineHTML = isRobot ? `<div class="routine-box">
       <div class="row between"><span class="small bold">SmartThings 자동 청소 루틴</span><button class="link-btn" type="button" data-act="routine-add" data-ap="${esc(ap.id)}">+ 루틴 추가</button></div>
-      ${routines.length ? routines.map(rt => `<div class="routine-row"><span class="grow">${esc(rt.routine_name)} · ${(rt.days_of_week || []).map(d => ['일', '월', '화', '수', '목', '금', '토'][d]).join('·')} ${esc(rt.run_time || '')}${rt.zones ? ' · ' + esc(rt.zones) : ''}${rt.mode ? ' · ' + esc(rt.mode) : ''} ${rt.is_active ? '' : '<span class="badge tone-muted">꺼짐</span>'}</span><button type="button" class="btn icon ghost" data-act="routine-edit" data-ap="${esc(ap.id)}" data-id="${esc(rt.id)}" aria-label="루틴 편집">✏️</button></div>`).join('') : '<div class="tiny muted">미입력 — 본체 SmartThings QR/앱의 루틴(요일·시간·구역·모드)을 등록하세요</div>'}
+      ${routines.length ? routines.map(rt => `<div class="routine-row"><span class="grow">${esc(rt.routine_name)} · ${(rt.days_of_week || []).map(d => ['일', '월', '화', '수', '목', '금', '토'][d]).join('·')} ${esc(rt.run_time || '')}${rt.zones ? ' · ' + esc(rt.zones) : ''}${rt.mode ? ' · ' + esc(rt.mode) : ''} ${rt.is_active ? '' : '<span class="badge tone-muted">꺼짐</span>'}</span><button type="button" class="btn icon ghost" data-act="routine-edit" data-ap="${esc(ap.id)}" data-id="${esc(rt.id)}" aria-label="루틴 수정">✏️</button></div>`).join('') : '<div class="tiny muted">미입력 — 본체 SmartThings QR/앱의 루틴(요일·시간·구역·모드)을 등록하세요</div>'}
       ${robot ? `<div class="tiny muted" style="margin-top:4px">다음 자동 청소: ${esc(robot.isToday ? '오늘' : robot.isTomorrow ? '내일' : prettyDate(robot.date, false))} ${esc(robot.time)}${robot.routes || ''}${robot.zones ? ' · ' + esc(robot.zones) : ''}</div>` : ''}
     </div>` : '';
     return `<div class="card item-card">
@@ -207,7 +221,7 @@ function renderAppliances(state) {
     </div>`;
   }).join('');
   return `<div class="stack">
-    <div class="row between"><span class="small muted">모델명이 등록된 가전은 전용 주기, 아니면 일반 표준 주기로 제안해요</span><button class="btn primary sq" type="button" data-act="ap-add">+ 가전 추가</button></div>
+    <div class="row between"><span></span><button class="btn primary sq" type="button" data-act="ap-add">+ 가전 추가</button></div>
     ${active.length ? `<div class="grid2">${cards}</div>` : '<div class="empty">등록된 가전이 없어요</div>'}
   </div>`;
 }
@@ -230,13 +244,13 @@ function renderFabric(state) {
       </div>
       <div class="stock-controls">
         <button type="button" class="btn ok" data-act="fabric-done" data-id="${esc(c.id)}">${isTowel ? '새 수건으로 교체' : '세탁 완료'}</button>
-        <button type="button" class="btn ghost" data-act="fabric-edit" data-id="${esc(c.id)}">편집</button>
+        <button type="button" class="btn ghost" data-act="fabric-edit" data-id="${esc(c.id)}">수정</button>
       </div>
     </div>`;
   }).join('');
   return `<div class="stack">
-    <div class="row between"><span class="small muted">완료 시 오늘 기준으로 다음 세탁일 자동 계산</span><button class="btn primary sq" type="button" data-act="fabric-add">+ 패브릭 추가</button></div>
-    ${list.length ? `<div class="grid2">${cards}</div>` : '<div class="empty">등록된 침구·패브릭이 없어요</div>'}
+    <div class="row" style="justify-content:flex-end"><button class="btn primary sq" type="button" data-act="fabric-add">+ 세탁 추가</button></div>
+    ${list.length ? `<div class="grid2">${cards}</div>` : '<div class="empty">등록된 세탁 항목이 없어요</div>'}
   </div>`;
 }
 
@@ -258,7 +272,7 @@ function renderClean(state) {
           <div class="task-main"><div class="task-name">${esc(hc.name)}</div>
             <div class="task-meta">${hc.cycle_days}일마다 · 마지막 ${hc.last_done_on ? esc(hc.last_done_on) : '미입력'}${hc.assignee ? ' · ' + esc(ownerName(state, hc.assignee)) : ''}</div></div>
           <div class="task-actions">${hc.next_due_on ? `<span class="dday tone-${info.tone}">${esc(info.label)}</span>` : '<span class="chip-unknown">완료일 미입력</span>'}
-            <button type="button" class="btn ghost sq" data-act="hc-edit" data-id="${esc(hc.id)}" aria-label="편집">✏️</button>
+            <button type="button" class="btn ghost sq" data-act="hc-edit" data-id="${esc(hc.id)}" aria-label="수정">✏️</button>
             <button type="button" class="btn soft sq" data-act="hc-done" data-id="${esc(hc.id)}">청소 완료</button></div>
         </div>`;
       }).join('')}
@@ -278,7 +292,6 @@ function renderClean(state) {
     </div>
   </details>` : '';
   return `<div class="stack">
-    <div class="row between"><span class="small muted">마지막 완료일을 입력하면 다음 예정일·D-day가 자동 계산돼요</span></div>
     ${cards || '<div class="empty">등록된 청소·반려동물 케어가 없어요</div>'}
     ${plantGuide}
   </div>`;
@@ -286,16 +299,17 @@ function renderClean(state) {
 
 // ── 렌더: 장보기 ───────────────────────────────
 function renderShopping(state) {
-  const list = [...state.shopping].sort((a, b) => Number(a.checked) - Number(b.checked));
-  const rows = list.map(s => `<div class="shop-row${s.checked ? ' checked' : ''}">
+  const list = [...state.shopping];
+  const rows = list.map(s => `<div class="shop-row drag-item${s.checked ? ' checked' : ''}" data-drag-item data-id="${esc(s.id)}">
+    <button type="button" class="drag-handle" data-drag-handle aria-label="끌어서 순서 바꾸기" title="끌어서 순서 바꾸기">⋮⋮</button>
     <button type="button" class="check-circle${s.checked ? ' done' : ''}" data-act="shop-toggle" data-id="${esc(s.id)}" aria-label="구매 완료">${s.checked ? '✓' : ''}</button>
     <div class="entry-main"><div class="shop-name entry-title">${esc(s.name)}${s.qty ? ' · ' + esc(s.qty) : ''}</div>
-      <div class="entry-sub">${s.auto || s.source_consumable_id ? '<span class="badge tone-accent">자동 추가</span>' : ''}${s.store_hint ? ' ' + esc(s.store_hint) : ''}${s.source_consumable_id ? ' · 구매 완료 시 잔량 반영' : ''}</div></div>
-    <button type="button" class="btn icon ghost" data-act="shop-del" data-id="${esc(s.id)}" aria-label="삭제">🗑️</button>
+      <div class="entry-sub">${s.auto || s.source_consumable_id ? '<span class="badge tone-accent">자동 추가</span>' : ''}${s.store_hint ? ' ' + esc(s.store_hint) : ''}${s.source_consumable_id ? ' · 구매 완료 시 수량 반영' : ''}</div></div>
+    <button type="button" class="btn danger icon" data-act="shop-del" data-id="${esc(s.id)}" aria-label="삭제" title="삭제">🗑️</button>
   </div>`).join('');
   return `<div class="stack">
     <div class="row" style="justify-content:flex-end"><button class="btn primary sq" type="button" data-act="shop-add">+ 장보기 추가</button></div>
-    ${rows ? `<div class="card tight">${rows}</div>` : '<div class="empty">장보기 목록이 비어 있어요</div>'}
+    ${rows ? `<div class="card tight" data-drag-sort="shopping">${rows}</div>` : '<div class="empty">장보기 목록이 비어 있어요</div>'}
   </div>`;
 }
 
@@ -309,8 +323,8 @@ export function render(state) {
   const immin = cs.dueSoon.filter(u => !(u.type === 'care' && u.dday && u.dday.days > 7)).length;
   return `<div class="stack">
     <div class="page-head"><h2 class="page-title">케어</h2><div class="page-sub">부족 ${lowCount} · 임박 ${immin} · 오늘 ${cs.todayCare.length}</div></div>
-    <div class="chip-row" role="tablist">${chip('stock', '소모품')}${chip('appliance', '가전')}${chip('fabric', '패브릭')}${chip('clean', '청소')}${chip('shopping', '장보기')}${chip('health', '건강검진')}${chip('cycle', '주기')}</div>
-    <div class="care-recap">이번 달 완료 ${cs.monthDone}</div>
+    <div class="chip-row care-chips" role="tablist">${chip('stock', '소모품')}${chip('appliance', '가전')}${chip('fabric', '세탁')}${chip('clean', '청소')}${chip('shopping', '장보기')}${chip('health', '검진')}${chip('cycle', '주기')}</div>
+    <div class="care-recap">완료 ${cs.monthDone}</div>
     ${body}
   </div>`;
 }
@@ -323,12 +337,12 @@ function openConsumableSheet(state, ctx, id = null, presetType = 'stock') {
   const html = `<div class="form-stack">
     <div class="form-grid">
       <div class="field full"><label for="cs-name">이름</label><input class="input" id="cs-name" value="${esc(c ? c.name : '')}" placeholder="예: 화장실 휴지"></div>
-      <div class="field"><label for="cs-type">관리 방식</label><select class="input" id="cs-type"><option value="stock"${type === 'stock' ? ' selected' : ''}>잔량형 (−1/+N)</option><option value="cycle"${type === 'cycle' ? ' selected' : ''}>주기형 (교체 완료)</option><option value="fabric"${type === 'fabric' ? ' selected' : ''}>패브릭(세탁)</option></select></div>
+      <div class="field"><label for="cs-type">관리 방식</label><select class="input" id="cs-type"><option value="stock"${type === 'stock' ? ' selected' : ''}>수량 관리</option><option value="cycle"${type === 'cycle' ? ' selected' : ''}>주기 교체</option><option value="fabric"${type === 'fabric' ? ' selected' : ''}>세탁 주기</option></select></div>
       <div class="field"><label for="cs-unit">단위</label><input class="input" id="cs-unit" value="${esc(c && c.unit ? c.unit : '')}" placeholder="예: 롤·팩"></div>
-      <div class="field"><label for="cs-qty">현재 잔량</label><input class="input" id="cs-qty" inputmode="decimal" value="${c && c.current_qty != null ? c.current_qty : ''}" placeholder="모르면 비움"></div>
-      <div class="field"><label for="cs-th">재구매 임계치</label><input class="input" id="cs-th" inputmode="decimal" value="${c && c.reorder_threshold != null ? c.reorder_threshold : ''}" placeholder="예: 2"></div>
+      <div class="field"><label for="cs-qty">남은 수량</label><input class="input" id="cs-qty" inputmode="decimal" value="${c && c.current_qty != null ? c.current_qty : ''}" placeholder="모르면 비움"></div>
+      <div class="field"><label for="cs-th">알림 기준</label><input class="input" id="cs-th" inputmode="decimal" value="${c && c.reorder_threshold != null ? c.reorder_threshold : ''}" placeholder="예: 2"></div>
       <div class="field"><label for="cs-cycle">주기(일)</label><input class="input" id="cs-cycle" inputmode="numeric" value="${c && c.cycle_days ? c.cycle_days : ''}" placeholder="예: 90"></div>
-      <div class="field"><label for="cs-last">마지막 교체/세탁일</label><input class="input" id="cs-last" type="date" value="${esc(c && c.last_replaced_on ? c.last_replaced_on : '')}"></div>
+      <div class="field"><label for="cs-last">마지막 교체/세탁일</label>${dateInputHTML('cs-last', c && c.last_replaced_on ? c.last_replaced_on : '', { label: '마지막 교체/세탁일' })}</div>
       <div class="field"><label for="cs-assignee">담당</label><select class="input" id="cs-assignee">${[['shared', '공동'], ['me', memberName(state.profile, 'me')], ['wife', memberName(state.profile, 'wife')]].map(([v, l]) => `<option value="${v}"${(c ? c.assignee : 'shared') === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
       <div class="field full"><label for="cs-price">단가 메모</label><input class="input" id="cs-price" value="${esc(c && c.unit_price_memo ? c.unit_price_memo : '')}" placeholder="예: 30롤 19,900원 · 쿠팡"></div>
       <div class="field full"><label for="cs-season">계절·상태 메모</label><input class="input" id="cs-season" value="${esc(c && c.season_note ? c.season_note : '')}" placeholder="예: 여름·땀 많을 때 단축"></div>
@@ -338,7 +352,7 @@ function openConsumableSheet(state, ctx, id = null, presetType = 'stock') {
   const foot = `${c ? '<button class="btn danger auto" type="button" data-del>삭제</button>' : ''}<button class="btn ghost auto" type="button" data-cancel>취소</button><button class="btn primary" type="button" data-save>저장</button>`;
   let mounted = false;
   openSheet({
-    title: c ? '소모품 편집' : '소모품 추가', html, foot, dirty: () => mounted, wide: true,
+    title: c ? '소모품 수정' : '소모품 추가', html, foot, dirty: () => mounted, wide: true,
     onMount(sheet) {
       const q = s => sheet.querySelector(s);
       sheet.addEventListener('input', () => { mounted = true; });
@@ -376,12 +390,12 @@ function openRestockSheet(state, ctx, consumableId, prefillQty = null) {
   const c = state.consumables.find(x => x.id === consumableId);
   if (!c) return;
   const html = `<div class="form-stack">
-    <div class="card soft tight"><b>${esc(c.name)}</b> · 현재 잔량 ${c.current_qty != null ? esc(fmtQty(c.current_qty, c.unit)) : '미입력'}${c.reorder_threshold != null ? ` · 임계치 ${esc(fmtQty(c.reorder_threshold, c.unit))}` : ''}</div>
+    <div class="card soft tight"><b>${esc(c.name)}</b> · 남은 수량 ${c.current_qty != null ? esc(fmtQty(c.current_qty, c.unit)) : '미입력'}${c.reorder_threshold != null ? ` · 알림 기준 ${esc(fmtQty(c.reorder_threshold, c.unit))}` : ''}</div>
     <div class="field"><label for="rs-qty">구매 수량 (더할 개수)</label><div class="input-wrap"><input class="input" id="rs-qty" inputmode="decimal" value="${prefillQty != null ? prefillQty : ''}" placeholder="예: 30"><span class="suffix">${esc(c.unit || '')}</span></div></div>
     <div class="field"><label for="rs-price">단가·구매처 메모(선택)</label><input class="input" id="rs-price" value="${esc(c.unit_price_memo || '')}" placeholder="예: 30롤 19,900원 · 쿠팡"></div>
   </div>`;
   openSheet({
-    title: '+N 구매 (잔량 반영)', html, foot: '<button class="btn ghost auto" type="button" data-cancel>취소</button><button class="btn primary" type="button" data-save>반영</button>',
+    title: '+ 구매 (남은 수량 반영)', html, foot: '<button class="btn ghost auto" type="button" data-cancel>취소</button><button class="btn primary" type="button" data-save>반영</button>',
     onMount(sheet) {
       sheet.querySelector('[data-cancel]').addEventListener('click', () => closeSheet(true));
       sheet.querySelector('[data-save]').addEventListener('click', () => {
@@ -405,16 +419,16 @@ function openProductChangeSheet(state, ctx, id) {
   const c = state.consumables.find(x => x.id === id);
   if (!c) return;
   const html = `<div class="form-stack">
-    <div class="card soft tight small">제품을 바꾸면 <b>버전 ${c.product_version || 1} → ${(c.product_version || 1) + 1}</b> 으로 올라가고, 이전 제품의 잔량·단가·소진 통계는 이력으로 분리돼 새 소진 속도를 계산해요.</div>
+    <div class="card soft tight small">제품을 바꾸면 이전 제품은 기록으로 남고, 새 제품 기준으로 남은 수량·가격·다 떨어지는 속도를 다시 계산해요.</div>
     <div class="field"><label for="pc-name">새 제품명</label><input class="input" id="pc-name" value="${esc(c.name)}"></div>
     <div class="form-grid">
       <div class="field"><label for="pc-unit">단위</label><input class="input" id="pc-unit" value="${esc(c.unit || '')}"></div>
-      <div class="field"><label for="pc-qty">새 제품 현재 잔량</label><input class="input" id="pc-qty" inputmode="decimal" placeholder="구매 수량"></div>
+      <div class="field"><label for="pc-qty">새 제품 남은 수량</label><input class="input" id="pc-qty" inputmode="decimal" placeholder="구매 수량"></div>
       <div class="field full"><label for="pc-price">단가 메모</label><input class="input" id="pc-price" value="${esc(c.unit_price_memo || '')}" placeholder="예: 30롤 21,900원 · 쿠팡"></div>
     </div>
   </div>`;
   openSheet({
-    title: '제품/규격 변경', html, foot: '<button class="btn ghost auto" type="button" data-cancel>취소</button><button class="btn primary" type="button" data-save>변경</button>',
+    title: '제품 변경', html, foot: '<button class="btn ghost auto" type="button" data-cancel>취소</button><button class="btn primary" type="button" data-save>바꾸기</button>',
     onMount(sheet) {
       sheet.querySelector('[data-cancel]').addEventListener('click', () => closeSheet(true));
       sheet.querySelector('[data-save]').addEventListener('click', () => {
@@ -433,7 +447,7 @@ function openProductChangeSheet(state, ctx, id) {
         if (c.care_type !== 'stock') { c.last_replaced_on = todayKST(); if (c.cycle_days) c.next_due_on = nextDueFrom(c.cycle_days, null, todayKST()); }
         store().save('product-change');
         closeSheet(true);
-        toast(`제품 변경 · 버전 ${c.product_version}`);
+        toast('제품을 바꿨어요');
       });
     },
   });
@@ -444,17 +458,17 @@ function openTaskCycleSheet(state, ctx, apId, tkId) {
   const tk = ap && (ap.tasks || []).find(t => t.id === tkId);
   if (!tk) return;
   const html = `<div class="form-stack">
-    <div class="card soft tight small"><b>${esc(ap.kind)} · ${esc(tk.name)}</b><br>주기를 바꾸면 출처가 '수정된 주기(custom)'로 기록돼요. 모르면 비워 두세요(주기 미확인).</div>
+    <div class="card soft tight small"><b>${esc(ap.kind)} · ${esc(tk.name)}</b><br>주기를 바꾸면 '바꾼 주기'로 저장돼요. 모르면 비워 둬도 돼요.</div>
     <div class="form-grid">
       <div class="field"><label for="tc-days">주기(일)</label><input class="input" id="tc-days" inputmode="numeric" value="${tk.cycle_days || ''}" placeholder="예: 30"></div>
       <div class="field"><label for="tc-season">계절 작업 권장 월(선택)</label><input class="input" id="tc-season" inputmode="numeric" value="${tk.season_month || ''}" placeholder="예: 4"></div>
-      <div class="field"><label for="tc-last">마지막 완료일(선택)</label><input class="input" id="tc-last" type="date" value="${esc(tk.last_done_on || '')}"></div>
+      <div class="field"><label for="tc-last">마지막 완료일(선택)</label>${dateInputHTML('tc-last', tk.last_done_on || '', { label: '마지막 완료일' })}</div>
     </div>
     <div class="field"><label for="tc-taskname">작업 이름</label><input class="input" id="tc-taskname" value="${esc(tk.name)}"></div>
     <button class="btn danger auto" type="button" data-del>작업 삭제</button>
   </div>`;
   openSheet({
-    title: '케어 작업 주기 편집', html, foot: '<button class="btn ghost auto" type="button" data-cancel>취소</button><button class="btn primary" type="button" data-save>저장</button>',
+    title: '케어 작업 주기 수정', html, foot: '<button class="btn ghost auto" type="button" data-cancel>취소</button><button class="btn primary" type="button" data-save>저장</button>',
     onMount(sheet) {
       const q = s => sheet.querySelector(s);
       q('[data-cancel]').addEventListener('click', () => closeSheet(true));
@@ -500,22 +514,22 @@ function openModelReplaceSheet(state, ctx, apId) {
       const changed = (o && o.cycle_days) !== (n && n.cycle_days);
       return `<div class="row between" style="padding:5px 0;border-bottom:1px solid var(--line);min-height:34px"><span class="small bold">${esc(nm)}${changed ? ' <span class="badge tone-accent">변경</span>' : ''}</span><span class="small num">${fmt(o)} → <b>${fmt(n)}</b></span></div>`;
     }).join('');
-    return `<div class="card soft tight"><div class="small bold">주기 비교 · <span class="badge tone-${SRC_TONE[selectedSource]}">${selectedSource === 'official' ? '모델 확인 주기' : '일반 표준 주기'}</span></div>
+    return `<div class="card soft tight"><div class="small bold">주기 비교 · <span class="badge tone-${SRC_TONE[selectedSource]}">${esc(SRC_LABEL[selectedSource] || '보통 주기')}</span></div>
       <div class="mt4">${rows || '<div class="empty">제안할 작업이 없어요 — 새 가전 등록 후 작업을 직접 추가하세요</div>'}</div>
       <div class="tiny muted mt4">${esc(selectedNote || '')}</div></div>`;
   }
 
   const html = `<div class="form-stack">
-    <div class="card accent tight small">기존 모델은 삭제되지 않고 <b>교체 이력</b>으로 보존돼요. 새 모델의 권장 주기로 다음 예정일을 다시 계산하고, 이전 모델 알림은 자동 제외돼요.</div>
+    <div class="card accent tight small">기존 모델은 삭제되지 않고 <b>교체 이력</b>으로 남아요. 새 모델의 기준 주기로 다음 예정일을 다시 계산하고, 이전 모델 알림은 자동으로 빠져요.</div>
     <div class="form-grid">
       <div class="field"><label for="mr-brand">브랜드</label><input class="input" id="mr-brand" value="${esc(old.brand || '')}"></div>
       <div class="field"><label for="mr-kind">종류</label><input class="input" id="mr-kind" value="${esc(old.kind || '')}"></div>
       <div class="field full"><label for="mr-model">새 모델명 (라벨의 정확한 모델명)</label><input class="input" id="mr-model" value="" placeholder="예: DW30FB305CW0"></div>
       <div class="field"><label for="mr-part">호환 필터 품번(선택)</label><input class="input" id="mr-part" value="${esc(old.filter_part_no || '')}"></div>
-      <div class="field"><label for="mr-installed">설치일</label><input class="input" id="mr-installed" type="date" value="${todayKST()}"></div>
+      <div class="field"><label for="mr-installed">설치일</label>${dateInputHTML('mr-installed', todayKST(), { label: '설치일' })}</div>
     </div>
     <div id="mr-compare">${compareHTML(old.brand, old.model_name || '', old.kind)}</div>
-    <div class="check-need" id="mr-hint">새 모델명을 입력하면 모델별 권장 주기(official) 또는 일반 표준 주기(standard)를 제안해요.</div>
+    <div class="check-need" id="mr-hint">새 모델명을 입력하면 제품 기준 주기나 보통 주기를 제안해요.</div>
   </div>`;
   const foot = '<button class="btn ghost auto" type="button" data-cancel>취소</button><button class="btn primary" type="button" data-save>교체 적용</button>';
   let mounted = false;
@@ -548,7 +562,7 @@ function openModelReplaceSheet(state, ctx, apId) {
         st.state.appliances.push(newAp);
         st.save('model-replace');
         closeSheet(true);
-        toast(`모델 교체 완료 · ${brand} ${model} (${res.source === 'official' ? '모델 확인 주기' : '일반 표준 주기'})`);
+        toast(`모델 교체 완료 · ${brand} ${model} (${esc(SRC_LABEL[res.source] || '보통 주기')})`);
       });
     },
   });
@@ -582,7 +596,7 @@ function openRoutineSheet(state, ctx, apId, routineId = null) {
   </div>`;
   const foot = `${rt ? '<button class="btn danger auto" type="button" data-del>삭제</button>' : ''}<button class="btn ghost auto" type="button" data-cancel>취소</button><button class="btn primary" type="button" data-save>저장</button>`;
   openSheet({
-    title: rt ? '자동 청소 루틴 편집' : '자동 청소 루틴 추가', html, foot,
+    title: rt ? '자동 청소 루틴 수정' : '자동 청소 루틴 추가', html, foot,
     onMount(sheet) {
       const q = s => sheet.querySelector(s);
       q('#rt-days').addEventListener('click', (e) => {
@@ -632,7 +646,7 @@ function openApplianceSheet(state, ctx) {
         if (!kind) return;
         const r = lookupModel(kind, brand, model);
         tasksPreview = r.tasks; src = r.source;
-        q('#ap-preview').innerHTML = `<b>${r.source === 'official' ? '모델 확인 주기' : '일반 표준 주기'}</b><br>${(r.tasks || []).map(t => esc(t.name) + ' ' + (t.cycle_days ? t.cycle_days + '일' : '주기 미확인')).join(' · ') || '작업 없음'}`;
+        q('#ap-preview').innerHTML = `<b>${r.source === 'official' ? '제품 기준 주기' : '보통 주기'}</b><br>${(r.tasks || []).map(t => esc(t.name) + ' ' + (t.cycle_days ? t.cycle_days + '일' : '주기 미확인')).join(' · ') || '작업 없음'}`;
       };
       ['#ap-kind', '#ap-brand', '#ap-model'].forEach(s => q(s).addEventListener('input', refresh));
       q('[data-cancel]').addEventListener('click', () => closeSheet(true));
@@ -658,18 +672,18 @@ function openHomeCareSheet(state, ctx, id = null, presetGroup = null) {
   const hc = id ? state.home_care.find(x => x.id === id) : null;
   const html = `<div class="form-stack">
     <div class="form-grid">
-      <div class="field full"><label for="hcg-name">그룹 이름</label><input class="input" id="hcg-name" value="${esc(hc ? hc.group_name : (presetGroup || ''))}" placeholder="예: 크레스티드 게코 사육장 · 화장실"></div>
-      <div class="field full"><label for="hcn-name">작업 이름</label><input class="input" id="hcn-name" value="${esc(hc ? hc.name : '')}" placeholder="예: 먹이·물그릇 교체/세척"></div>
+      <div class="field full"><label for="hcg-name">어디</label><input class="input" id="hcg-name" value="${esc(hc ? hc.group_name : (presetGroup || ''))}" placeholder="예: 화장실 · 게코 사육장"></div>
+      <div class="field full"><label for="hcn-name">무엇</label><input class="input" id="hcn-name" value="${esc(hc ? hc.name : '')}" placeholder="예: 간단 청소"></div>
       <div class="field"><label for="hcc-days">주기(일)</label><input class="input" id="hcc-days" inputmode="numeric" value="${hc ? hc.cycle_days : ''}" placeholder="예: 3"></div>
       <div class="field"><label for="hca">담당</label><select class="input" id="hca">${[['shared', '공동'], ['me', memberName(state.profile, 'me')], ['wife', memberName(state.profile, 'wife')]].map(([v, l]) => `<option value="${v}"${(hc ? hc.assignee : 'shared') === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
-      <div class="field"><label for="hcl">마지막 완료일(선택)</label><input class="input" id="hcl" type="date" value="${esc(hc && hc.last_done_on ? hc.last_done_on : '')}"></div>
+      <div class="field"><label for="hcl">마지막 완료일</label>${dateInputHTML('hcl', hc && hc.last_done_on ? hc.last_done_on : '', { label: '마지막 완료일' })}</div>
     </div>
     <div class="field"><label for="hcm">메모</label><input class="input" id="hcm" value="${esc(hc && hc.memo ? hc.memo : '')}" placeholder="비워도 돼요"></div>
   </div>`;
   const foot = `${hc ? '<button class="btn danger auto" type="button" data-del>삭제</button>' : ''}<button class="btn ghost auto" type="button" data-cancel>취소</button><button class="btn primary" type="button" data-save>저장</button>`;
   let mounted = false;
   openSheet({
-    title: hc ? '청소·케어 편집' : '청소·케어 추가', html, foot, dirty: () => mounted,
+    title: hc ? '청소·케어 수정' : '청소·케어 추가', html, foot, dirty: () => mounted,
     onMount(sheet) {
       const q = s => sheet.querySelector(s);
       sheet.addEventListener('input', () => { mounted = true; });
@@ -677,7 +691,7 @@ function openHomeCareSheet(state, ctx, id = null, presetGroup = null) {
       q('[data-save]').addEventListener('click', () => {
         const g = textOrNull(q('#hcg-name').value), n = textOrNull(q('#hcn-name').value);
         const days = numOrNull(q('#hcc-days').value);
-        if (!g || !n) { toast('그룹 이름과 작업 이름을 입력해 주세요'); return; }
+        if (!g || !n) { toast('어디·무엇을 입력해 주세요'); return; }
         if (!days || days <= 0) { toast('주기를 입력해 주세요'); return; }
         const last = textOrNull(q('#hcl').value);
         const payload = { category: g.includes('게코') ? 'pet' : g.includes('화장실') ? 'bathroom' : 'other', group_name: g, name: n, cycle_days: Math.round(days), cycle_source: hc && hc.cycle_days !== Math.round(days) ? 'custom' : (hc ? hc.cycle_source : 'standard'), assignee: q('#hca').value, last_done_on: last, next_due_on: last ? nextDueFrom(Math.round(days), null, last) : null, memo: textOrNull(q('#hcm').value) };
@@ -742,7 +756,7 @@ function renderHealth(state) {
       return `<div class="card soft tight mt8">
         <div class="row between"><span class="bold small">🩺 ${esc(r.date)}${r.overall ? ` · ${esc(r.overall)}` : ''}</span><button type="button" class="link-btn" data-act="health-edit-record" data-member="${m.member}" data-id="${esc(r.id)}">수정</button></div>
         ${prev ? `<div class="tiny muted">직전 검진(${esc(prev.date)}) 대비 변화 표시</div>` : '<div class="tiny muted">직전 검진 기록 없음 — 첫 분석</div>'}
-        <div class="mt4">${rows || '<div class="empty">저장된 지표가 없어요</div>'}</div>
+        <div class="mt4">${rows || '<div class="empty">저장된 검사 수치가 없어요</div>'}</div>
         ${tips.length ? `<div class="small mt8"><b>생활 관리 팁</b><br>${tips.map(t2 => `· ${esc(t2)}`).join('<br>')}</div>` : ''}
         <div class="tiny muted mt8">${esc(HEALTH_DISCLAIMER)}</div>
       </div>`;
@@ -764,7 +778,7 @@ function renderHealth(state) {
     </div>`;
   };
   return `<div class="stack">
-    <div class="small muted">국가건강검진 일반 기준 안내입니다. 정확한 대상·주기는 <a href="${HEALTH_OFFICIAL_URL}" target="_blank" rel="noopener noreferrer">The건강보험·nhis.or.kr</a>에서 확인하세요. ${esc(HEALTH_DISCLAIMER)}</div>
+    <div class="small muted">국가건강검진 일반 기준 안내예요. 정확한 대상·주기는 <a href="${HEALTH_OFFICIAL_URL}" target="_blank" rel="noopener noreferrer">The건강보험·nhis.or.kr</a>에서 확인하세요. ${esc(HEALTH_DISCLAIMER)}</div>
     ${renderSupplementsCard(state, todayKST())}
     <div class="grid2">${card(rec.me)}${card(rec.wife)}</div>
   </div>`;
@@ -782,14 +796,14 @@ function renderCycle(state) {
   const dstr = (d) => d ? `${esc(d)}` : '—';
   let summary = '';
   if (a.recordCount === 0) {
-    summary = `<div class="empty">생리 기록이 없어요 — 아래 [생리 시작 (오늘)]를 눌러 첫 기록을 남기면 다음 예정일·가임기를 계산해요. (기록 전 기본값: 주기 ${CYCLE_DEFAULTS.cycle}일 · 생리 ${CYCLE_DEFAULTS.period}일 · 황체기 ${CYCLE_DEFAULTS.luteal}일)</div>`;
+    summary = `<div class="empty">생리 기록이 없어요 — [생리 시작 (오늘)]을 누르면 다음 예정일·가임기를 계산해요.</div>`;
   } else {
     const dd = a.nextStart ? ddayInfo(a.nextStart, today) : null;
     summary = `
       <div class="row wrap" style="gap:6px">
         <span class="badge tone-accent">평균 주기 ${a.avgCycle}일</span>
         <span class="badge tone-muted">평균 생리기간 ${a.avgPeriod}일</span>
-        <span class="badge tone-muted">변동 폭 ±${a.variability.range}일 (표준편차 ${a.variability.sd})</span>
+        <span class="badge tone-muted">변동 ±${a.variability.range}일</span>
         ${a.irregular ? '<span class="badge tone-warn">변동이 커요 — 산부인과 상담 권장</span>' : ''}
       </div>
       <div class="kv-row"><div class="kv-k">다음 생리 예정일<small>${a.overdueDays != null ? `${a.overdueDays}일 지연 중` : `생리 예정 기간 ${a.nextStart} ~ ${a.nextEnd}`}</small></div><div class="kv-v">${a.nextStart ? `${dstr(a.nextStart)} ${dd ? `<span class="dday tone-${dd.tone}">${esc(dd.label)}</span>` : ''}` : '—'}</div></div>
@@ -799,14 +813,14 @@ function renderCycle(state) {
       <div class="kv-row"><div class="kv-k">배란일<small>${a.ovulationSource === 'confirmed' ? '확인된 배란일(LH/초음파) 최우선 반영' : '예상 — 다음 생리 시작일 − 황체기 ' + a.adjustedLuteal + '일'}</small></div><div class="kv-v">${dstr(a.ovulationDate)} ${a.ovulationDate ? ddayChip(a.ovulationDate, today) : ''}</div></div>
       <div class="kv-row"><div class="kv-k">가임기<small>배란일 −5일 ~ +1일 (정자 생존 5일 + 난자 생존 24시간 기준)${a.irregular ? ' · 변동 폭이 커 예측이 어려울 수 있어요' : ''}</small></div><div class="kv-v">${a.fertileStart ? `${esc(a.fertileStart)} ~ ${esc(a.fertileEnd)}` : '—'}</div></div>`}
       ${a.lutealNote ? `<div class="tiny muted">${esc(a.lutealNote)}</div>` : ''}
-      ${a.cycles.length ? `<div class="tiny muted mt4">실측 주기: ${a.cycles.map(x => `${esc(x.from)}→${esc(x.to)} ${x.length}일${x.excluded ? ` <span class="check-need">이상치 제외(${esc(x.reason)})</span>` : ''}`).join(' · ')}</div>` : ''}
+      ${a.cycles.length ? `<div class="tiny muted mt4">실제 주기: ${a.cycles.map(x => `${esc(x.from)}→${esc(x.to)} ${x.length}일${x.excluded ? ` <span class="check-need">빼고 계산(${esc(x.reason)})</span>` : ''}`).join(' · ')}</div>` : ''}
     `;
   }
   const periodRows = periodsSorted.map(p => `<div class="card tight">
     <div class="row between"><span class="bold small">${esc(p.start)} ~ ${p.end ? esc(p.end) : '<span class="badge tone-warn">진행 중</span>'}</span><button type="button" class="link-btn" data-act="cycle-period-edit" data-id="${esc(p.id)}">수정</button></div>
     <div class="tiny muted mt4">출혈량 ${flowLabel(p.flow)} · 통증 ${p.pain != null && p.pain !== '' ? painLabel(p.pain) + ' (' + p.pain + ')' : '미입력'}${(p.symptoms || []).length ? ' · ' + p.symptoms.map(esc).join(', ') : ''}${p.memo ? ' · ' + esc(p.memo) : ''}</div>
   </div>`).join('');
-  const ovulRows = (c.ovulations || []).slice().sort((x, y) => (y.date || '').localeCompare(x.date || '')).map(o => `<div class="card tight"><div class="row between"><span class="bold small">${esc(o.date)} · ${o.source === 'ultrasound' ? '초음파 확인' : '배란 테스트기(LH) 양성'}</span><button type="button" class="btn icon ghost" data-act="cycle-ovul-del" data-id="${esc(o.id)}" aria-label="삭제">🗑️</button></div>${o.note ? `<div class="tiny muted mt4">${esc(o.note)}</div>` : ''}</div>`).join('');
+  const ovulRows = (c.ovulations || []).slice().sort((x, y) => (y.date || '').localeCompare(x.date || '')).map(o => `<div class="card tight"><div class="row between"><span class="bold small">${esc(o.date)} · ${o.source === 'ultrasound' ? '초음파 확인' : '배란 테스트기(LH) 양성'}</span><button type="button" class="btn danger icon" data-act="cycle-ovul-del" data-id="${esc(o.id)}" aria-label="삭제" title="삭제">🗑️</button></div>${o.note ? `<div class="tiny muted mt4">${esc(o.note)}</div>` : ''}</div>`).join('');
   const pillRows = (c.pills || []).slice().sort((x, y) => (y.start || '').localeCompare(x.start || '')).map(p => {
     const st = pillStatusOne(p, today);
     const takenToday = Array.isArray(p.taken_dates) && p.taken_dates.includes(today);
@@ -815,7 +829,7 @@ function renderCycle(state) {
     </div>`;
   }).join('');
   const intimacyRows = intercourseSorted.map(x => `<div class="card tight">
-    <div class="row between"><span class="bold small">💗 ${esc(x.date)} · ${esc(PROT_LABEL[x.protection || 'unknown'] || '피임 미입력')}</span><span class="row" style="gap:4px"><button type="button" class="link-btn" data-act="cycle-intimacy-edit" data-id="${esc(x.id)}">수정</button><button type="button" class="btn icon ghost" data-act="cycle-intimacy-del" data-id="${esc(x.id)}" aria-label="삭제">🗑️</button></span></div>
+    <div class="row between"><span class="bold small">💗 ${esc(x.date)} · ${esc(PROT_LABEL[x.protection || 'unknown'] || '피임 미입력')}</span><span class="row" style="gap:4px"><button type="button" class="link-btn" data-act="cycle-intimacy-edit" data-id="${esc(x.id)}">수정</button><button type="button" class="btn danger icon" data-act="cycle-intimacy-del" data-id="${esc(x.id)}" aria-label="삭제" title="삭제">🗑️</button></span></div>
     ${x.memo ? `<div class="tiny muted mt4">${esc(x.memo)}</div>` : ''}
   </div>`).join('');
   return `<div class="stack">
@@ -866,7 +880,7 @@ export const actions = {
   'cons-product-change': (ds, el, e, ctx) => openProductChangeSheet(store().state, ctx, ds.id),
   'stock-use': (ds) => {
     const st = store(); const c = st.state.consumables.find(x => x.id === ds.id); if (!c) return;
-    if (c.current_qty == null) { toast('현재 잔량을 먼저 입력해 주세요'); openConsumableSheet(st.state, {}, c.id); return; }
+    if (c.current_qty == null) { toast('남은 수량을 먼저 입력해 주세요'); openConsumableSheet(st.state, {}, c.id); return; }
     const prevQty = c.current_qty;
     c.current_qty = Math.max(0, Number(c.current_qty) - 1);
     c.product_version = c.product_version || 1;
@@ -981,7 +995,7 @@ export const actions = {
     st.save('intimacy-del'); toast('관계일 기록을 삭제했어요');
   },
   // ── 매일 영양제 ──
-  'supp-take': (ds) => { const st = store(); const r = toggleSupplement(st.state, ds.id, ds.member); if (r) { st.save('supp-take'); toast(r.taken ? `오늘 ${r.taken ? '복용 체크' : ''} 완료${r.stock_left != null ? ` · 잔량 ${r.stock_left}` : ''}` : '복용 체크 해제'); } },
+  'supp-take': (ds) => { const st = store(); const r = toggleSupplement(st.state, ds.id, ds.member); if (r) { st.save('supp-take'); toast(r.taken ? `오늘 복용 체크 완료${r.stock_left != null ? ` · 남은 개수 ${r.stock_left}` : ''}` : '복용 체크 해제'); } },
   'supp-add': (ds) => openSupplementsPicker(store().state, ds.member || 'me'),
   'supp-info': (ds) => openSupplementInfo(ds.db),
 };
@@ -994,14 +1008,14 @@ function openHealthProfileSheet(state, member) {
   const html = `<div class="form-stack">
     <div class="tiny muted">앱에만 저장 · 외부 전송 없음</div>
     <div class="form-grid">
-      <div class="field"><label for="hp-birth">생년월일</label><input class="input" id="hp-birth" type="date" value="${esc(cp.birth_date || (m === 'me' ? state.profile.me_birth_date : state.profile.wife_birth_date) || '')}"></div>
+      <div class="field"><label for="hp-birth">생년월일</label>${dateInputHTML('hp-birth', cp.birth_date || (m === 'me' ? state.profile.me_birth_date : state.profile.wife_birth_date) || '', { label: '생년월일' })}</div>
       <div class="field"><label for="hp-sex">성별</label><select class="input" id="hp-sex"><option value="male"${cp.sex === 'male' ? ' selected' : ''}>남성</option><option value="female"${cp.sex === 'female' ? ' selected' : ''}>여성</option></select></div>
       <div class="field"><label for="hp-work">근무형태</label><select class="input" id="hp-work"><option value=""${!cp.work_type ? ' selected' : ''}>미확인</option><option value="office"${cp.work_type === 'office' ? ' selected' : ''}>사무직 (2년 주기)</option><option value="field"${cp.work_type === 'field' ? ' selected' : ''}>비사무직 (매년)</option></select></div>
-      <div class="field"><label for="hp-general">마지막 일반검진일</label><input class="input" id="hp-general" type="date" value="${esc(cp.last_general_date || '')}"></div>
-      <div class="field"><label for="hp-dental">마지막 치과 스케일링</label><input class="input" id="hp-dental" type="date" value="${esc(cp.last_dental_date || '')}"></div>
+      <div class="field"><label for="hp-general">마지막 일반검진일</label>${dateInputHTML('hp-general', cp.last_general_date || '', { label: '마지막 일반검진일' })}</div>
+      <div class="field"><label for="hp-dental">마지막 치과 스케일링</label>${dateInputHTML('hp-dental', cp.last_dental_date || '', { label: '마지막 치과 스케일링' })}</div>
     </div>
-    <div class="field"><label>관심 건강 상태 태그 (여러 개 선택 가능)</label><div class="chip-row" id="hp-tags">${HEALTH_TAGS.map(tg => `<button type="button" class="chip${tags.has(tg) ? ' active' : ''}" data-tag="${esc(tg)}">${esc(tg)}</button>`).join('')}</div></div>
-    <div class="tiny muted">태그를 고르면 권장 추적 주기 메모(예: 6~12개월 추적 검사)가 카드에 표시돼요. 진료 점은 의료진과 상의하세요.</div>
+    <div class="field"><label>관심 건강 상태 (여러 개 선택)</label><div class="chip-row" id="hp-tags">${HEALTH_TAGS.map(tg => `<button type="button" class="chip${tags.has(tg) ? ' active' : ''}" data-tag="${esc(tg)}">${esc(tg)}</button>`).join('')}</div></div>
+    <div class="tiny muted">고른 항목에 맞춰 확인할 주기 메모가 카드에 표시돼요. 진료 판단은 의료진과 상의하세요.</div>
   </div>`;
   openSheet({
     title: `${memberName(state.profile, m)} 검진`, html, wide: true, foot: '<button class="btn ghost auto" type="button" data-cancel>취소</button><button class="btn primary" type="button" data-save>저장</button>',
@@ -1029,7 +1043,7 @@ function openCheckupRecordSheet(state, member, recordId) {
   const html = `<div class="form-stack">
     <div class="form-grid">
       <div class="field"><label for="cr-member">대상</label><select class="input" id="cr-member"><option value="me"${mem === 'me' ? ' selected' : ''}>${esc(memberName(state.profile, 'me'))}</option><option value="wife"${mem === 'wife' ? ' selected' : ''}>${esc(memberName(state.profile, 'wife'))}</option></select></div>
-      <div class="field"><label for="cr-date">검진일</label><input class="input" id="cr-date" type="date" value="${esc(rec ? rec.date : todayKST())}"></div>
+      <div class="field"><label for="cr-date">검진일</label>${dateInputHTML('cr-date', rec ? rec.date : todayKST(), { label: '검진일' })}</div>
       <div class="field"><label for="cr-overall">종합판정</label><input class="input" id="cr-overall" value="${esc(rec && rec.overall ? rec.overall : '')}" placeholder="정상A · 정상B · 질환의심"></div>
     </div>
     <div class="form-grid">${fields.map(([k, label, im]) => `<div class="field"><label for="cr-${k}">${label}</label><input class="input" id="cr-${k}" inputmode="${im}" value="${met[k] != null ? met[k] : ''}" placeholder="모르면 비움"></div>`).join('')}</div>
@@ -1063,8 +1077,8 @@ function openPeriodSheet(state, id, prefill = null) {
   const painOpts = [['', '미입력'], ['0', '없음 (0)'], ['3', '약 (3)'], ['6', '중 (6)'], ['9', '강 (9)']];
   const html = `<div class="form-stack">
     <div class="form-grid">
-      <div class="field"><label for="pd-start">시작일</label><input class="input" id="pd-start" type="date" value="${esc(p ? p.start : (prefill && prefill.start) || todayKST())}"></div>
-      <div class="field"><label for="pd-end">종료일 (진행 중이면 비움)</label><input class="input" id="pd-end" type="date" value="${p && p.end ? esc(p.end) : ''}"></div>
+      <div class="field"><label for="pd-start">시작일</label>${dateInputHTML('pd-start', p ? p.start : (prefill && prefill.start) || todayKST(), { label: '시작일' })}</div>
+      <div class="field"><label for="pd-end">종료일 (진행 중이면 비움)</label>${dateInputHTML('pd-end', p && p.end ? p.end : '', { label: '종료일' })}</div>
       <div class="field"><label for="pd-flow">출혈량</label><select class="input" id="pd-flow"><option value=""${!p || !p.flow ? ' selected' : ''}>미입력</option><option value="light"${p && p.flow === 'light' ? ' selected' : ''}>적음</option><option value="medium"${p && p.flow === 'medium' ? ' selected' : ''}>보통</option><option value="heavy"${p && p.flow === 'heavy' ? ' selected' : ''}>많음</option></select></div>
       <div class="field"><label for="pd-pain">통증 정도</label><select class="input" id="pd-pain">${painOpts.map(([v, l]) => `<option value="${v}"${String(p && p.pain != null ? p.pain : '') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
     </div>
@@ -1097,7 +1111,7 @@ function openOvulationSheet(state) {
   const html = `<div class="form-stack">
     <div class="small muted">배란 테스트기(LH) 양성일이나 병원 초음파로 확인한 배란일을 입력하면 추정 배란일보다 최우선 반영돼요.</div>
     <div class="form-grid">
-      <div class="field"><label for="ov-date">확인 배란일</label><input class="input" id="ov-date" type="date" value="${todayKST()}"></div>
+      <div class="field"><label for="ov-date">확인 배란일</label>${dateInputHTML('ov-date', todayKST(), { label: '확인 배란일' })}</div>
       <div class="field"><label for="ov-src">확인 방법</label><select class="input" id="ov-src"><option value="LH">배란 테스트기(LH) 양성</option><option value="ultrasound">병원 초음파 확인</option></select></div>
     </div>
     <div class="field"><label for="ov-note">메모(선택)</label><input class="input" id="ov-note" placeholder="예: 오전 양성 · 난포 18mm"></div>
@@ -1122,7 +1136,7 @@ function openIntimacySheet(state, id) {
   const html = `<div class="form-stack">
     <div class="small muted">관계일은 부부 공유 기록이며 캘린더 [생리·주기 ON]에 💗 점으로 표시됩니다. 홈 메인에는 표시하지 않아요.</div>
     <div class="form-grid">
-      <div class="field"><label for="ic-date">날짜</label><input class="input" id="ic-date" type="date" value="${esc(rec ? rec.date : todayKST())}"></div>
+      <div class="field"><label for="ic-date">날짜</label>${dateInputHTML('ic-date', rec ? rec.date : todayKST(), { label: '날짜' })}</div>
       <div class="field"><label for="ic-prot">피임 여부 (선택)</label><select class="input" id="ic-prot"><option value=""${prot === '' ? ' selected' : ''}>미입력</option><option value="none"${prot === 'none' ? ' selected' : ''}>미사용</option><option value="used"${prot === 'used' ? ' selected' : ''}>사용</option></select></div>
     </div>
     <div class="field"><label for="ic-memo">메모 1줄 (선택)</label><input class="input" id="ic-memo" maxlength="80" value="${esc(rec && rec.memo ? rec.memo : '')}" placeholder="예: 가임기 · 컨디션 메모"></div>
@@ -1156,12 +1170,12 @@ function openPillSheet(state, id) {
   const p = id ? state.cycles.pills.find(x => x.id === id) : null;
   const ongoing = p ? !p.end : true;
   const html = `<div class="form-stack">
-    <div class="small muted">복용 기간에는 자연 배란일·가임기 추정을 숨기고 복용일/휴약기/다음 팩 예정일을 보여줘요.</div>
+    <div class="small muted">복용 기간에는 배란일·가임기 예측 대신 복용일·휴약기·다음 팩 예정일을 보여줘요.</div>
     <div class="form-grid">
-      <div class="field"><label for="pl-start">복용 시작일</label><input class="input" id="pl-start" type="date" value="${esc(p ? p.start : todayKST())}"></div>
+      <div class="field"><label for="pl-start">복용 시작일</label>${dateInputHTML('pl-start', p ? p.start : todayKST(), { label: '복용 시작일' })}</div>
       <div class="field"><label for="pl-pattern">복용 패턴</label><select class="input" id="pl-pattern">${[['21+7', '21+7 (21일 복용·7일 휴약)'], ['24+4', '24+4 (24일 복용·4일 휴약)'], ['continuous', '연속 복용 (휴약 없음)']].map(([v, l]) => `<option value="${v}"${(p ? p.pattern : '21+7') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
       <div class="field"><label for="pl-ongoing">진행 중</label><select class="input" id="pl-ongoing"><option value="true"${ongoing ? ' selected' : ''}>진행 중 (종료일 없음)</option><option value="false"${!ongoing ? ' selected' : ''}>종료됨</option></select></div>
-      <div class="field"><label for="pl-end">종료일</label><input class="input" id="pl-end" type="date" value="${p && p.end ? esc(p.end) : ''}" ${ongoing ? 'disabled' : ''}></div>
+      <div class="field"><label for="pl-end">종료일</label>${dateInputHTML('pl-end', p && p.end ? p.end : '', { label: '종료일', extra: ongoing ? 'disabled' : '' })}</div>
     </div>
     <div class="field"><label for="pl-note">메모(선택 · 과배란·난임 시술 중 약물 주기 메모 등)</label><input class="input" id="pl-note" value="${esc(p && p.note ? p.note : '')}"></div>
   </div>`;
@@ -1169,7 +1183,7 @@ function openPillSheet(state, id) {
     title: p ? '피임약 복용 기록 수정' : '피임약 복용 기간 추가', html, wide: true, foot: `${p ? '<button class="btn danger auto" type="button" data-del>삭제</button>' : ''}<button class="btn ghost auto" type="button" data-cancel>취소</button><button class="btn primary" type="button" data-save>저장</button>`,
     onMount(sheet) {
       const q = s => sheet.querySelector(s);
-      q('#pl-ongoing').addEventListener('change', () => { q('#pl-end').disabled = q('#pl-ongoing').value === 'true'; if (q('#pl-end').disabled) q('#pl-end').value = ''; });
+      q('#pl-ongoing').addEventListener('change', () => { const dis = q('#pl-ongoing').value === 'true'; q('#pl-end').disabled = dis; const nat = q('.date-native[data-date-native="pl-end"]'); if (nat) nat.disabled = dis; if (dis) { q('#pl-end').value = ''; if (nat) nat.value = ''; } });
       q('[data-cancel]').addEventListener('click', () => closeSheet(true));
       q('[data-save]').addEventListener('click', () => {
         const start = textOrNull(q('#pl-start').value);
@@ -1191,7 +1205,7 @@ function openPillSheet(state, id) {
 function openLutealSheet(state) {
   const cur = Number(state.cycles.luteal) || 14;
   openSheet({
-    title: '황체기 일수 변경', html: `<div class="form-stack"><div class="small muted">배란일 다음부터 생리 시작 전까지의 평균 일수예요. 일반 11~17일 범위에서 조정할 수 있고, 확인 배란일 실측이 있으면 그 값으로 자동 보정돼요.</div><div class="field"><label for="lt-days">황체기 (일)</label><select class="input" id="lt-days">${[11, 12, 13, 14, 15, 16, 17].map(n => `<option value="${n}"${n === cur ? ' selected' : ''}>${n}일</option>`).join('')}</select></div></div>`,
+    title: '황체기 일수 변경', html: `<div class="form-stack"><div class="small muted">배란일 다음부터 생리 시작 전까지의 평균 일수예요. 확인한 배란일이 있으면 그 값으로 자동 맞춰져요.</div><div class="field"><label for="lt-days">황체기 (일)</label><select class="input" id="lt-days">${[11, 12, 13, 14, 15, 16, 17].map(n => `<option value="${n}"${n === cur ? ' selected' : ''}>${n}일</option>`).join('')}</select></div></div>`,
     foot: '<button class="btn ghost auto" type="button" data-cancel>취소</button><button class="btn primary" type="button" data-save>저장</button>',
     onMount(sheet) {
       sheet.querySelector('[data-cancel]').addEventListener('click', () => closeSheet(true));

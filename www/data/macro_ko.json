@@ -3,12 +3,40 @@
   "fetched_at": null,
   "fetch_status": "manual",
   "indicators": {
-    "base_rate": { "value": null, "prev": null, "unit": "%", "source": "한국은행 기준금리", "as_of": null },
-    "cpi_yoy": { "value": null, "prev": null, "unit": "%", "source": "통계청 소비자물가 상승률", "as_of": null },
-    "deposit_rate": { "value": null, "prev": null, "unit": "%", "source": "예금·파킹 금리", "as_of": null },
-    "usd_krw": { "value": null, "prev": null, "unit": "원", "source": "원/달러 환율", "as_of": null }
+    "base_rate": {
+      "value": null,
+      "prev": null,
+      "unit": "%",
+      "source": "한국은행 기준금리",
+      "as_of": null
+    },
+    "cpi_yoy": {
+      "value": null,
+      "prev": null,
+      "unit": "%",
+      "source": "통계청 소비자물가 상승률",
+      "as_of": null
+    },
+    "deposit_rate": {
+      "value": null,
+      "prev": null,
+      "unit": "%",
+      "source": "예금·파킹 금리",
+      "as_of": null
+    },
+    "usd_krw": {
+      "value": null,
+      "prev": null,
+      "unit": "원",
+      "source": "원/달러 환율",
+      "as_of": null
+    }
   },
   "benefits": [],
-  "thresholds": { "tight_cpi": 3.0, "tight_base_rate": 3.5, "easing_cpi": 2.5 },
-  "notes": "초기값은 비어 있습니다. 설정 → 경제지표에서 수동 입력하거나, GitHub Actions macro-update 워크플로로 갱신하세요. 지표가 없으면 배분 문구에서 생략합니다."
+  "thresholds": {
+    "tight_cpi": 3.0,
+    "tight_base_rate": 3.5,
+    "easing_cpi": 2.5
+  },
+  "notes": "초기값은 비어 있어요. 설정 → 금리·물가에서 직접 넣거나, GitHub Actions 자동 갱신으로 채울 수 있어요. 값이 없으면 안내 문구에서 빠져요."
 }

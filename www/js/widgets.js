@@ -45,7 +45,7 @@ export function buildWidgetSnapshot(state) {
     app: '락홈',
     generated_at: new Date(Date.now() + 9 * 3600e3).toISOString().replace('T', ' ').slice(0, 16),
     theme: { mode: state.settings.theme || 'light', accent: state.settings.accent === 'emerald' ? 'emerald' : 'coral', styles: ['transparent', 'light', 'dark'] },
-    privacy_note: '이 스냅샷은 기기에서 생성되며, 공유·내보내기를 누를 때만 파일로 저장됩니다.',
+    privacy_note: '이 파일은 기기에서 만들어지며, 내보내기를 누를 때만 저장돼요.',
     widgets: {
       upcoming_4x2: {
         size: '4x2', title: '락홈 · 다가오는 4일', days,

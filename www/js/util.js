@@ -1,5 +1,5 @@
 // 공통 유틸 — 날짜(KST 기준), 금액 포맷, DOM/파일 도우미
-export const APP_VERSION = '1.1.0';
+export const APP_VERSION = '1.1.1';
 
 // ── 대칭 호칭 — 고정 '본인/아내' 없이 설정한 표시 이름을 모든 화면에서 사용 ──
 export const DEFAULT_MEMBER_NAMES = { me: 'A', wife: 'B', shared: '공동' };
@@ -179,54 +179,153 @@ export function readFileText(file) {
 }
 export function readFileDataURL(file) {
   return new Promise((resolve, reject) => {
-    const r = new FileReader();
-    r.onload = () => resolve(String(r.result || ''));
-    r.onerror = () => reject(r.error);
-    r.readAsDataURL(file);
+    try {
+      const r = new FileReader();
+      r.onload = () => resolve(String(r.result || ''));
+      r.onerror = () => reject(r.error || new Error('파일을 읽지 못했어요'));
+      r.onabort = () => reject(r.error || new Error('파일 읽기가 취소됐어요'));
+      r.readAsDataURL(file);
+    } catch (e) { reject(e); }
   });
 }
-// 프로필 사진: 정사각 중앙 크롭 → 512px → WebP q80 (Canvas 재인코딩으로 EXIF 자동 제거)
-export async function processImageSquare(file, size = 512, quality = 0.8) {
-  const dataUrl = await readFileDataURL(file);
-  const img = await new Promise((res, rej) => {
+
+// ── 사진 처리(Android WebView 대응) ───────────────────────────────
+// 기기 사진 고르개(content://)는 파일 타입이 비어 있거나, 이미지 해독·WebP 변환 중 한 단계가
+// 실패할 수 있다. 타입이 비어 있으면 앞 16바이트만으로 형식을 확인해 Blob에 형식을 입히고,
+// ① blob URL → ② createImageBitmap → ③ data URL(작은 파일만) 순으로 넘어간다.
+// Base64 변환은 메모리를 크게 쓰므로 큰 사진에는 쓰지 않는다(OOM 방지).
+const PHOTO_MAX_BYTES = 40 * 1024 * 1024;
+const PHOTO_BASE64_MAX = 12 * 1024 * 1024;
+function photoError(code) { const e = new Error(code); e.code = code; return e; }
+export function photoErrorMessage(err) {
+  const code = err && err.code;
+  if (code === 'too_large') return '사진 용량이 너무 커요 — 다른 사진이나 JPG로 줄여서 다시 시도해 주세요';
+  if (code === 'unsupported') return '이 사진 형식은 열 수 없어요 — JPG·PNG로 저장해서 골라 주세요';
+  if (code === 'encode_failed') return '사진을 저장할 수 있게 변환하지 못했어요 — 다른 사진으로 시도해 주세요';
+  return '사진을 처리하지 못했어요 — 다른 사진으로 시도해 주세요';
+}
+export function isLikelyImageFile(file) {
+  if (!file) return false;
+  const t = String(file.type || '').toLowerCase();
+  if (t.indexOf('image/') === 0) return true;
+  const n = String(file.name || '').toLowerCase();
+  if (/\.(jpe?g|png|webp|gif|bmp|avif|heic|heif)$/.test(n)) return true;
+  return t === '' || t === 'application/octet-stream'; // Android 사진 고르개는 type이 빈 문자열·octet-stream일 때가 있어 일단 시도한다
+}
+function sniffImageMime(b) {
+  if (!b || b.length < 12) return '';
+  if (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return 'image/jpeg';
+  if (b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4E && b[3] === 0x47) return 'image/png';
+  if (b[0] === 0x47 && b[1] === 0x49 && b[2] === 0x46) return 'image/gif';
+  if (b[0] === 0x52 && b[1] === 0x49 && b[2] === 0x46 && b[3] === 0x46 && b[8] === 0x57 && b[9] === 0x45 && b[10] === 0x42 && b[11] === 0x50) return 'image/webp';
+  if (b[0] === 0x42 && b[1] === 0x4D) return 'image/bmp';
+  let head = '';
+  for (let i = 4; i < 12 && i < b.length; i++) head += String.fromCharCode(b[i]);
+  if (head.indexOf('ftypavif') === 0) return 'image/avif';
+  if (head.indexOf('ftypheic') === 0 || head.indexOf('ftypheix') === 0 || head.indexOf('ftyphevc') === 0 || head.indexOf('ftypmif1') === 0 || head.indexOf('ftypmsf1') === 0) return 'image/heic';
+  return '';
+}
+async function sniffFileMime(file) {
+  try {
+    if (!file || typeof file.slice !== 'function' || typeof file.arrayBuffer !== 'function') return '';
+    const b = new Uint8Array(await file.slice(0, 16).arrayBuffer());
+    return sniffImageMime(b);
+  } catch (e) { return ''; }
+}
+async function fileBytesToDataURL(file, mimeOverride) {
+  if (!file || typeof file.arrayBuffer !== 'function') throw new Error('arrayBuffer 없음');
+  const buf = new Uint8Array(await file.arrayBuffer());
+  let bin = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < buf.length; i += chunk) bin += String.fromCharCode.apply(null, buf.subarray(i, i + chunk));
+  const mime0 = String(mimeOverride || file.type || '').toLowerCase();
+  const mime = (mime0 && mime0 !== 'application/octet-stream') ? (mimeOverride || file.type) : (sniffImageMime(buf) || mimeOverride || file.type || 'application/octet-stream');
+  return `data:${mime};base64,${btoa(bin)}`;
+}
+function loadImageSrc(src) {
+  return new Promise((res, rej) => {
     const im = new Image();
     im.onload = () => res(im);
-    im.onerror = rej;
-    im.src = dataUrl;
+    im.onerror = () => rej(new Error('이미지를 읽지 못했어요'));
+    im.src = src;
   });
-  const side = Math.min(img.width, img.height);
-  const canvas = document.createElement('canvas');
-  canvas.width = size; canvas.height = size;
-  const ctx = canvas.getContext('2d');
-  ctx.drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+}
+async function decodeImageFile(file) {
+  if (!file) throw photoError('unsupported');
+  if (file.size && file.size > PHOTO_MAX_BYTES) throw photoError('too_large');
+  const t0 = String(file.type || '').toLowerCase();
+  const weakType = !t0 || t0 === 'application/octet-stream';
+  // 타입이 비어 있으면 앞 16바이트만 읽어 진짜 그림 형식을 확인하고, 그 형식으로 Blob을 다시 감싼다.
+  const realType = weakType ? await sniffFileMime(file) : t0;
+  let srcBlob = file;
+  if (weakType && realType) { try { srcBlob = new Blob([file], { type: realType }); } catch (e) { srcBlob = file; } }
+  // 1차: blob URL — 메모리 효율이 좋아 큰 사진도 base64를 만들지 않는다
   try {
-    return canvas.toDataURL('image/webp', quality);
-  } catch (e) {
-    return canvas.toDataURL('image/jpeg', quality);
+    const objUrl = URL.createObjectURL(srcBlob);
+    try { return await loadImageSrc(objUrl); }
+    finally { setTimeout(() => { try { URL.revokeObjectURL(objUrl); } catch (e) {} }, 1500); }
+  } catch (e) {}
+  // 2차: createImageBitmap (EXIF 방향 반영 시도 → 기본)
+  if (typeof createImageBitmap === 'function') {
+    try { return await createImageBitmap(srcBlob, { imageOrientation: 'from-image' }); } catch (e) {}
+    try { return await createImageBitmap(srcBlob); } catch (e) {}
   }
+  // 3차: data URL — 작은 파일만 시도(OOM 방지)
+  if (file.size && file.size > PHOTO_BASE64_MAX) throw photoError('too_large');
+  let dataUrl = null;
+  if (!weakType) { try { dataUrl = await readFileDataURL(file); } catch (e) {} }
+  if (!dataUrl) { try { dataUrl = await fileBytesToDataURL(file, realType); } catch (e) {} }
+  if (dataUrl) { try { return await loadImageSrc(dataUrl); } catch (e) {} }
+  throw photoError('unsupported');
+}
+function imgSize(img) {
+  const w = Number(img && (img.naturalWidth || img.width)) || 0;
+  const h = Number(img && (img.naturalHeight || img.height)) || 0;
+  return { w, h };
+}
+function canvasDataUrl(canvas, quality) {
+  const tries = [['image/webp', quality], ['image/jpeg', quality], ['image/png', null]];
+  for (const [mime, q] of tries) {
+    try {
+      const url = q != null ? canvas.toDataURL(mime, q) : canvas.toDataURL(mime);
+      if (url && url.indexOf('data:image/') === 0) return url;
+    } catch (e) {}
+  }
+  throw photoError('encode_failed');
+}
+function releaseImg(img) { if (img && typeof img.close === 'function') { try { img.close(); } catch (e) {} } }
+
+// 프로필 사진: 정사각 중앙 크롭 → size px → WebP q80 (Canvas 재인코딩으로 EXIF 자동 제거)
+export async function processImageSquare(file, size = 512, quality = 0.8) {
+  const img = await decodeImageFile(file);
+  const { w, h } = imgSize(img);
+  if (!w || !h) { releaseImg(img); throw photoError('unsupported'); }
+  const side = Math.min(w, h);
+  const out = Math.max(16, Math.round(Number(size) || 512));
+  const canvas = document.createElement('canvas');
+  canvas.width = out; canvas.height = out;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) { releaseImg(img); throw photoError('encode_failed'); }
+  ctx.drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, out, out);
+  releaseImg(img);
+  return canvasDataUrl(canvas, quality);
 }
 
 // 히어로(커버) 사진: 비율 유지 → 최대 720px → WebP q82 (로컬 저장 전용 · 외부 업로드 없음)
 export async function processImageCover(file, maxW = 720, maxH = 720, quality = 0.82) {
-  const dataUrl = await readFileDataURL(file);
-  const img = await new Promise((res, rej) => {
-    const im = new Image();
-    im.onload = () => res(im);
-    im.onerror = () => rej(new Error('이미지를 읽지 못했어요'));
-    im.src = dataUrl;
-  });
-  const ratio = Math.min(1, maxW / img.width, maxH / img.height);
-  const w = Math.max(1, Math.round(img.width * ratio));
-  const h = Math.max(1, Math.round(img.height * ratio));
+  const img = await decodeImageFile(file);
+  const { w: iw, h: ih } = imgSize(img);
+  if (!iw || !ih) { releaseImg(img); throw photoError('unsupported'); }
+  const ratio = Math.min(1, maxW / iw, maxH / ih);
+  const w = Math.max(1, Math.round(iw * ratio));
+  const h = Math.max(1, Math.round(ih * ratio));
   const canvas = document.createElement('canvas');
   canvas.width = w; canvas.height = h;
   const ctx = canvas.getContext('2d');
+  if (!ctx) { releaseImg(img); throw photoError('encode_failed'); }
   ctx.drawImage(img, 0, 0, w, h);
-  try {
-    return canvas.toDataURL('image/webp', quality);
-  } catch (e) {
-    return canvas.toDataURL('image/jpeg', quality);
-  }
+  releaseImg(img);
+  return canvasDataUrl(canvas, quality);
 }
 
 export function clamp(n, min, max) { return Math.max(min, Math.min(max, n)); }
@@ -255,7 +354,316 @@ export function numOrNull(v) {
   const n = Number(String(v).replace(/[^0-9.\-]/g, ''));
   return isNaN(n) ? null : n;
 }
+
+// ── 쉬운 날짜·금액 입력 ───────────────────────────────────────────
+// 휴대폰 기본 날짜 고르개는 먼 날(생년월일 등)을 고르기 어려워서, 숫자만 쳐도 YYYY-MM-DD로
+// 자동 포맷되는 입력칸(+작은 📅 달력 버튼)을 모든 날짜 칸에 쓴다. 저장 형식은 기존 ISO 그대로.
+export function fmtDateDigits(raw, mode = 'date') {
+  const digits = String(raw == null ? '' : raw).replace(/\D/g, '');
+  if (mode === 'month') {
+    const d = digits.slice(0, 6);
+    return d.length <= 4 ? d : `${d.slice(0, 4)}-${d.slice(4)}`;
+  }
+  const d = digits.slice(0, 8);
+  if (d.length <= 4) return d;
+  if (d.length <= 6) return `${d.slice(0, 4)}-${d.slice(4)}`;
+  return `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}`;
+}
+export function isValidDateStr(s, mode = 'date') {
+  if (!s) return false;
+  if (mode === 'month') {
+    const mm = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(s);
+    if (!mm) return false;
+    const y = +mm[1];
+    return y >= 1900 && y <= 2100;
+  }
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (!m) return false;
+  const y = +m[1], mo = +m[2], d = +m[3];
+  if (y < 1900 || y > 2100 || mo < 1 || mo > 12 || d < 1) return false;
+  return d <= new Date(Date.UTC(y, mo, 0)).getUTCDate();
+}
+export function fmtMoneyDigits(raw) {
+  const s = String(raw == null ? '' : raw).trim();
+  const neg = s.startsWith('-');
+  const digits = s.replace(/[^\d]/g, '');
+  if (!digits) return neg ? '-' : '';
+  return (neg ? '-' : '') + digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+}
+export function dateInputHTML(id, value = '', opts = {}) {
+  const mode = opts.mode === 'month' ? 'month' : 'date';
+  const v = value == null ? '' : String(value);
+  const label = esc(opts.label || (mode === 'month' ? '연월' : '날짜'));
+  const ph = mode === 'month' ? 'YYYY-MM' : 'YYYY-MM-DD';
+  const max = mode === 'month' ? 7 : 10;
+  const extra = opts.extra ? ' ' + opts.extra : '';
+  return `<div class="date-input" data-date-wrap="${esc(id)}">
+    <div class="date-row">
+      <input class="input date-text${opts.cls ? ' ' + opts.cls : ''}" id="${esc(id)}" data-date-input="${mode}" value="${esc(v)}" inputmode="numeric" maxlength="${max}" placeholder="${ph}" autocomplete="off" aria-label="${label}" aria-describedby="${esc(id)}-warn"${extra}>
+      <span class="date-pick" aria-hidden="true">📅</span>
+      <input type="${mode}" class="date-native" data-date-native="${esc(id)}" value="${esc(v)}" tabindex="-1" aria-label="${label} 달력에서 고르기">
+    </div>
+    <span class="date-warn" id="${esc(id)}-warn">${mode === 'month' ? 'YYYY-MM 형식으로 입력해 주세요' : '날짜를 확인해 주세요 (예: 1990-01-31)'}</span>
+  </div>`;
+}
+
+function _dateMode(inp) { return (inp && inp.dataset && inp.dataset.dateInput) === 'month' ? 'month' : 'date'; }
+function _dateFull(mode) { return mode === 'month' ? 7 : 10; }
+function _setDateState(inp) {
+  const mode = _dateMode(inp);
+  const v = inp.value || '';
+  const full = _dateFull(mode);
+  const valid = isValidDateStr(v, mode);
+  const bad = !!v && (v.length === full ? !valid : inp.dataset.touched === '1');
+  inp.classList.toggle('invalid', bad);
+  if (bad) inp.setAttribute('aria-invalid', 'true'); else inp.removeAttribute('aria-invalid');
+  const wrap = inp.closest ? inp.closest('.date-input') : null;
+  if (wrap) wrap.classList.toggle('bad', bad);
+  return { v, full, valid, bad };
+}
+
+function _caretAfterDigits(s, n) {
+  if (n <= 0) return 0;
+  let c = 0;
+  for (let i = 0; i < s.length; i++) {
+    if (/\d/.test(s[i])) c++;
+    if (c === n) return i + 1;
+  }
+  return s.length;
+}
+if (typeof document !== 'undefined') {
+  // 하이픈 바로 뒤에서 백스페이스를 누르면 숫자 하나까지 지운다(포맷이 하이픈을 다시 붙여 멈추는 문제 방지)
+  document.addEventListener('keydown', (e) => {
+    const t = e.target;
+    if (!t || !t.matches || !t.matches('[data-date-input]')) return;
+    if (e.key !== 'Backspace' || e.isComposing) return;
+    const pos = t.selectionStart;
+    if (pos == null || pos !== t.selectionEnd || pos <= 0 || t.value.charAt(pos - 1) !== '-') return;
+    e.preventDefault();
+    const beforeDigits = t.value.slice(0, Math.max(0, pos - 2)).replace(/\D/g, '').length;
+    const next = fmtDateDigits(t.value.slice(0, pos - 2) + t.value.slice(pos), _dateMode(t));
+    t.value = next;
+    try { const np = _caretAfterDigits(next, beforeDigits); t.setSelectionRange(np, np); } catch (_) {}
+    t.dispatchEvent(new Event('input', { bubbles: true }));
+  }, true);
+  // 날짜: 숫자 입력을 YYYY-MM-DD / YYYY-MM로 즉시 포맷 (캡처 단계라 다른 입력 핸들러보다 먼저 값이 정리된다)
+  document.addEventListener('input', (e) => {
+    const t = e.target;
+    if (!t || !t.matches) return;
+    if (t.matches('[data-date-input]')) {
+      const mode = _dateMode(t);
+      const raw = t.value;
+      const pos = (typeof t.selectionStart === 'number') ? t.selectionStart : raw.length;
+      const digitsBefore = raw.slice(0, pos).replace(/\D/g, '').length;
+      const fmt = fmtDateDigits(raw, mode);
+      if (fmt !== raw) {
+        t.value = fmt;
+        try { const np = _caretAfterDigits(fmt, digitsBefore); t.setSelectionRange(np, np); } catch (_) {}
+      }
+      const st = _setDateState(t);
+      const wrap = t.closest('.date-input');
+      const nat = wrap && wrap.querySelector('.date-native');
+      if (nat) {
+        nat.value = st.valid ? st.v : '';
+        nat.dataset.lastVal = st.valid ? st.v : '';
+      }
+      if (st.valid) {
+        if (t.dataset.lastGood !== st.v) {
+          t.dataset.lastGood = st.v;
+          // 달력 선택과 같은 '날짜 확정' 알림 (식단 날짜 전환·폴라로이드 미리보기 등)
+          t.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+      } else if (!st.v) {
+        t.dataset.lastGood = '';
+      }
+      return;
+    }
+    if (t.matches('.date-native')) {
+      const id = t.dataset.dateNative;
+      const text = id ? document.getElementById(id) : null;
+      if (!text) return;
+      const v = t.value || '';
+      if (t.dataset.lastVal === v) return;
+      t.dataset.lastVal = v;
+      text.value = v;
+      text.dataset.touched = '1';
+      text.dataset.lastGood = isValidDateStr(v, _dateMode(text)) ? v : '';
+      _setDateState(text);
+      text.dispatchEvent(new Event('change', { bubbles: true }));
+      text.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
+    if (t.matches('[data-money]')) {
+      const fmt = fmtMoneyDigits(t.value);
+      if (fmt !== t.value) t.value = fmt;
+      return;
+    }
+  }, true);
+  document.addEventListener('focusout', (e) => {
+    const t = e.target;
+    if (t && t.matches && t.matches('[data-date-input]')) {
+      t.dataset.touched = '1';
+      _setDateState(t);
+    }
+  }, true);
+  // 저장 버튼을 누를 때 비어 있지 않은 날짜 칸이 잘못됐으면 저장을 막고 빨간 표시로 알린다.
+  document.addEventListener('click', (e) => {
+    const t = e.target;
+    const btn = t && t.closest ? t.closest('button') : null;
+    if (!btn) return;
+    const isSave = btn.matches('[data-save],[data-sl-add],[data-set-save-profile],[data-set-save-budget],[data-bd-save],[data-bj-info-save],[data-bj-growth-save],[data-bj-quick-save],[data-md-save],[data-act="meal-save"],[data-save-nhis],[data-save-pay]') || (!!btn.closest('.sheet-foot') && btn.classList.contains('primary'));
+    if (!isSave) return;
+    const scope = btn.closest('.sheet') || document.getElementById('view') || document.querySelector('.sheet') || document;
+    const inputs = [...scope.querySelectorAll('[data-date-input]')].filter(i => (i.value || '').trim());
+    if (!inputs.length) return;
+    const bad = [];
+    for (const inp of inputs) {
+      const mode = _dateMode(inp);
+      const v = inp.value.trim();
+      if (v.length !== _dateFull(mode) || !isValidDateStr(v, mode)) {
+        inp.dataset.touched = '1';
+        _setDateState(inp);
+        bad.push(inp);
+      }
+    }
+    if (bad.length) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      e.stopPropagation();
+      try { window.dispatchEvent(new CustomEvent('rakhome-date-invalid')); } catch (_) {}
+      try { bad[0].focus(); } catch (_) {}
+    }
+  }, true);
+}
 export function textOrNull(v) {
   const s = String(v == null ? '' : v).trim();
   return s === '' ? null : s;
+}
+
+// ── 손가락으로 순서 바꾸기(드래그 정렬) ───────────────────────────────────
+// 락핏 루틴 카드처럼: 핸들(⋮⋮)을 누른 채 손가락을 따라 카드가 뜨고(살짝 확대+그림자),
+// 자리 표시자 사이를 넘기면 그 자리로 들어간다. 핸들에만 touch-action:none을 줘서
+// 목록 나머지 부분은 평소처럼 스크롤된다. 순서는 저장 후 해당 목록만 다시 그린다.
+const _dragHandlers = {};
+export function enableDragSort(name, handler) {
+  if (name && typeof handler === 'function') _dragHandlers[name] = handler;
+}
+// 전체 배열에서 orderedIds에 있는 항목들만 그 순서로 다시 꽂는다(필터된 목록의 순서 변경용).
+export function reorderSubset(list, orderedIds) {
+  const arr = Array.isArray(list) ? list : [];
+  const ids = new Set((orderedIds || []).filter(Boolean));
+  if (!ids.size) return arr.slice();
+  const byId = new Map();
+  arr.forEach(x => { if (x && ids.has(x.id)) byId.set(x.id, x); });
+  const seq = (orderedIds || []).map(id => byId.get(id)).filter(Boolean);
+  let k = 0;
+  return arr.map(x => (x && ids.has(x.id)) ? seq[k++] : x);
+}
+if (typeof document !== 'undefined' && typeof window !== 'undefined') {
+  let _ds = null;
+  const _dsItems = (c) => [...c.children].filter(el => el.matches && el.matches('[data-drag-item]'));
+  const _dsReposition = (st) => {
+    const centerY = st.rect.top + st.dy + st.rect.height / 2;
+    const others = [...st.container.children].filter(c => c !== st.ph && c.matches && c.matches('[data-drag-item]'));
+    let idx = others.length;
+    for (let i = 0; i < others.length; i++) {
+      const b = others[i].getBoundingClientRect();
+      if (centerY < b.top + b.height / 2) { idx = i; break; }
+    }
+    if (idx < others.length) {
+      if (st.ph.nextElementSibling !== others[idx]) st.container.insertBefore(st.ph, others[idx]);
+    } else if (others.length) {
+      const last = others[others.length - 1];
+      if (st.ph.previousElementSibling !== last) st.container.insertBefore(st.ph, last.nextSibling);
+    }
+  };
+  const _dsMove = (ev) => {
+    const st = _ds; if (!st) return;
+    if (st.pid != null && ev.pointerId != null && ev.pointerId !== st.pid) return;
+    if (ev.cancelable) ev.preventDefault();
+    st.dy = ev.clientY - st.startY;
+    if (!st.moved && (Math.abs(st.dy) >= 5 || Math.abs(ev.clientX - st.startX) >= 5)) st.moved = true;
+    st.item.style.transform = `translate3d(0, ${st.dy}px, 0) scale(1.03)`;
+    _dsReposition(st);
+  };
+  const _dsScroll = () => {
+    const st = _ds; if (!st) return;
+    const edge = 60, maxS = 18;
+    const y = st.startY + st.dy;
+    const scroller = st.container.closest ? st.container.closest('.sheet-body') : null;
+    const scRect = scroller ? scroller.getBoundingClientRect() : null;
+    const top = scRect ? scRect.top : 0;
+    const bottom = scRect ? scRect.bottom : window.innerHeight;
+    let v = 0;
+    if (y < top + edge) v = -Math.min(maxS, Math.max(1, Math.round((top + edge - y) / 2.5)));
+    else if (y > bottom - edge) v = Math.min(maxS, Math.max(1, Math.round((y - (bottom - edge)) / 2.5)));
+    if (v) {
+      if (scroller) scroller.scrollTop += v; else window.scrollBy(0, v);
+      _dsReposition(st);
+    }
+    st.raf = requestAnimationFrame(_dsScroll);
+  };
+  const _dsEnd = () => {
+    const st = _ds; if (!st) return;
+    _ds = null;
+    try { if (st.raf) cancelAnimationFrame(st.raf); } catch (_) {}
+    window.removeEventListener('pointermove', _dsMove);
+    window.removeEventListener('pointerup', _dsEnd);
+    window.removeEventListener('pointercancel', _dsEnd);
+    try {
+      st.item.classList.remove('drag-lifted');
+      st.item.style.position = ''; st.item.style.left = ''; st.item.style.top = '';
+      st.item.style.width = ''; st.item.style.height = ''; st.item.style.margin = '';
+      st.item.style.zIndex = ''; st.item.style.pointerEvents = ''; st.item.style.transform = '';
+      if (!st.ph.parentNode) throw new Error('placeholder detached');
+      st.container.insertBefore(st.item, st.ph);
+      st.ph.remove();
+    } catch (_) {
+      // 드래그 중 다시 그리기로 자리 표시자가 사라진 경우: 화면에 뜬 카드가 남지 않게 정리한다.
+      try { if (st.ph && st.ph.parentNode) st.ph.remove(); } catch (_) {}
+      try { if (st.item && st.item.parentNode === document.body) st.item.remove(); } catch (_) {}
+      return;
+    }
+    try {
+      const items = _dsItems(st.container);
+      const toIdx = items.indexOf(st.item);
+      if (st.moved && toIdx >= 0 && toIdx !== st.fromIdx) {
+        const ids = items.map(c => c.dataset.id).filter(Boolean);
+        const h = _dragHandlers[st.sort];
+        if (h) h(ids, { from: st.fromIdx, to: toIdx });
+      }
+    } catch (_) {}
+  };
+  document.addEventListener('pointerdown', (ev) => {
+    const t = ev.target;
+    const handle = t && t.closest ? t.closest('[data-drag-handle]') : null;
+    if (!handle || _ds) return;
+    const container = handle.closest('[data-drag-sort]');
+    const item = handle.closest('[data-drag-item]');
+    if (!container || !item || !container.contains(item)) return;
+    if (typeof ev.button === 'number' && ev.button !== 0) return;
+    if (ev.isPrimary === false) return;
+    const items = _dsItems(container);
+    const fromIdx = items.indexOf(item);
+    if (fromIdx < 0 || items.length < 2) return;
+    if (ev.cancelable) ev.preventDefault();
+    if (ev.stopPropagation) ev.stopPropagation();
+    const rect = item.getBoundingClientRect();
+    const ph = document.createElement('div');
+    ph.className = 'drag-placeholder';
+    ph.style.height = rect.height + 'px';
+    container.insertBefore(ph, item);
+    document.body.appendChild(item);
+    item.classList.add('drag-lifted');
+    item.style.position = 'fixed'; item.style.left = rect.left + 'px'; item.style.top = rect.top + 'px';
+    item.style.width = rect.width + 'px'; item.style.height = rect.height + 'px';
+    item.style.margin = '0'; item.style.zIndex = '999'; item.style.pointerEvents = 'none';
+    item.style.transform = 'translate3d(0, 0, 0) scale(1.03)';
+    try { if (handle.setPointerCapture && ev.pointerId != null) handle.setPointerCapture(ev.pointerId); } catch (_) {}
+    _ds = { container, item, ph, handle, fromIdx, id: item.dataset.id, rect, startY: ev.clientY, startX: ev.clientX, dy: 0, pid: ev.pointerId, raf: 0, moved: false, sort: container.dataset.dragSort };
+    window.addEventListener('pointermove', _dsMove, { passive: false });
+    window.addEventListener('pointerup', _dsEnd);
+    window.addEventListener('pointercancel', _dsEnd);
+    _dsScroll();
+  }, true);
 }

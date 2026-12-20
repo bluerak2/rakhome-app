@@ -67,7 +67,7 @@ export function renderSupplementsCard(state, today) {
         <div class="row between" style="gap:8px;align-items:flex-start">
           <div class="grow">
             <div class="small bold">${esc(s.name)} ${low ? '<span class="badge tone-warn">리필 필요</span>' : ''}</div>
-            <div class="tiny muted">${esc([s.dose, s.timing].filter(Boolean).join(' · ') || '복용법 미입력')}${s.stock_left != null ? ` · 잔량 ${esc(String(s.stock_left))}${esc(s.stock_unit || '')}` : ''}</div>
+            <div class="tiny muted">${esc([s.dose, s.timing].filter(Boolean).join(' · ') || '복용법 미입력')}${s.stock_left != null ? ` · 남은 개수 ${esc(String(s.stock_left))}${esc(s.stock_unit || '')}` : ''}</div>
             <div class="tiny muted mt4">주간 ${wk.taken}/7일 (${wk.pct}%) ${Array.from({ length: 7 }, (_, i) => { const d = addDays(today, -(6 - i)); const on = (s.taken_dates || []).includes(d); return `<span title="${d}" style="display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 1px;background:${on ? 'var(--accent)' : 'var(--line)'}"></span>`; }).join('')}</div>
           </div>
           <button type="button" class="btn sq ${taken ? 'ok' : 'soft'}" data-act="supp-take" data-id="${esc(s.id)}" data-member="${member}" style="flex:none">${taken ? '오늘 먹음 ✓' : '오늘 먹음'}</button>
@@ -151,7 +151,7 @@ export function openSupplementsPicker(state, member, ctx) {
           <div class="field full"><label for="sp-name">제품명</label><input class="input" id="sp-name" value="${esc(it.name)}"></div>
           <div class="field"><label for="sp-dose">복용량</label><input class="input" id="sp-dose" placeholder="예: 1일 1정/1캡슐"></div>
           <div class="field"><label for="sp-timing">복용 시각</label><input class="input" id="sp-timing" value="${esc(it.best_timing)}"></div>
-          <div class="field"><label for="sp-stock">잔량(선택)</label><input class="input" id="sp-stock" inputmode="numeric" placeholder="예: 60"></div>
+          <div class="field"><label for="sp-stock">남은 개수(선택)</label><input class="input" id="sp-stock" inputmode="numeric" placeholder="예: 60"></div>
           <div class="field"><label for="sp-threshold">리필 알림 기준(선택)</label><input class="input" id="sp-threshold" inputmode="numeric" placeholder="예: 10"></div>
           <div class="field"><label for="sp-unit">단위</label><input class="input" id="sp-unit" placeholder="정/캡슐/포" value="정"></div>
         </div>

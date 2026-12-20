@@ -1,7 +1,7 @@
 // 보조 서랍(집 관리 수첩·경조사·혜택·계절·만기·합의 보드·진료 메모·목표) · 설정 · 혜택 매칭 · 경제지표 · PIN
 import {
   esc, fmtWon, fmtMan, todayKST, currentMonthKST, prettyDate, ddayInfo, ddayChip, uid, textOrNull, numOrNull,
-  sha256Hex, downloadText, readFileText, processImageSquare, APP_VERSION, memberName, memberInitial,
+  sha256Hex, downloadText, readFileText, processImageSquare, processImageCover, isLikelyImageFile, photoErrorMessage, dateInputHTML, APP_VERSION, memberName, memberInitial,
 } from './util.js';
 import { computeAllocation, getFixedSummary, applyAllocation, getMacro, regimeOf, REGIME_LABEL, STAGE_LABEL, WORK_LABEL, HOUSING_LABEL } from './engine.js';
 import { openSheet, closeSheet, toast, confirmSheet } from './ui.js';
@@ -22,24 +22,24 @@ export function openDrawerSheet(ctx) {
   const s = store().state;
   const count = (fn) => fn();
   const items = [
-    ['open-benefits', '🎁', '받을 수 있는 혜택', '가구원·지역·소득·생애주기 맞춤 정책 + 신청 방법'],
-    ['open-widgets', '📱', '홈 위젯 미리보기 & 구성', '위젯 3종(4×2 일정 · 2×2 예산 · 2×2 D-day) + widget-snapshot.json'],
-    ['open-media-diary', '📚', '문화·게임·일기장', `${count(() => (s.media_diary || []).length)}건 · 게임·책·드라마·영화·콘텐츠·일기 · 별점·후기·취향 분석`],
-    ['open-baby-journal', '🍼', '육아수첩 · 육아일기', '출생 전 준비 단계 — 아기 정보·사진 육아일기·성장·수유/수면/기저귀·예방접종·초보 부모 가이드(접힘)'],
+    ['open-benefits', '🎁', '받을 수 있는 혜택', '식구·지역·소득·가족 단계에 맞는 정책 + 신청 방법'],
+    ['open-widgets', '📱', '홈 위젯 미리보기', '일정·예산·D-day 위젯 미리보기'],
+    ['open-media-diary', '📚', '문화·게임·일기장', `${count(() => (s.media_diary || []).length)}건 · 게임·책·드라마·영화·콘텐츠·일기 · 별점·후기·취향 요약`],
+    ['open-baby-journal', '🍼', '육아수첩 · 육아일기', '출생 전 준비·육아일기·성장·수유/수면/기저귀·예방접종·초보 부모 가이드'],
     ['drawer-notes', '📒', '집 관리 수첩 · 비상 연락처', `${count(() => s.notes.filter(n => n.category !== 'clinic').length)}개 메모 · 보일러·밸브·배출 요일·AS·응급 병원`],
-    ['drawer-gifts', '🎀', '경조사 · 선물 기록장', `${count(() => s.gifts.length)}건 · 인물별 합계 검색`],
-    ['drawer-benefitlist', '✅', '혜택 체크리스트(직접 관리)', `${count(() => s.reminders.filter(r => r.kind === 'benefit').length)}개 항목 · 공식 링크 + 신청 완료 체크`],
+    ['drawer-gifts', '🎀', '경조사 · 선물 기록장', `${count(() => s.gifts.length)}건 · 인물별 합계`],
+    ['drawer-benefitlist', '✅', '혜택 체크리스트', `${count(() => s.reminders.filter(r => r.kind === 'benefit').length)}개 항목 · 공식 링크 + 신청 완료 체크`],
     ['drawer-season', '🍂', '계절 점검 체크리스트', `${count(() => s.reminders.filter(r => r.kind === 'season').length)}개 항목 · 봄·여름·가을·겨울`],
-    ['drawer-reminders', '⏳', '만기 · 행정 · 해지 D-day', `${count(() => s.reminders.filter(r => r.kind !== 'benefit' && r.kind !== 'season' && !r.done).length)}건 예정`],
-    ['drawer-decisions', '🤝', '공동 구매 · 결정 합의 보드', `${count(() => s.decisions.length)}건 · 상의 중/보류/확정`],
-    ['drawer-clinic', '🏥', '진료 · 복약 메모', `${count(() => s.notes.filter(n => n.category === 'clinic').length)}개 메모 · 다음 진료일은 캘린더 일정으로`],
+    ['drawer-reminders', '⏳', '만기 · 행정 · 해지일', `${count(() => s.reminders.filter(r => r.kind !== 'benefit' && r.kind !== 'season' && !r.done).length)}건 예정`],
+    ['drawer-decisions', '🤝', '함께 살 것 · 정하기', `${count(() => s.decisions.length)}건 · 상의 중/보류/확정`],
+    ['drawer-clinic', '🏥', '진료 · 복약 메모', `${count(() => s.notes.filter(n => n.category === 'clinic').length)}개 메모 · 다음 진료일은 달력 일정으로`],
     ['drawer-shopping', '🛒', '공유 장보기 목록', `${count(() => s.shopping.filter(x => !x.checked).length)}개 남음`],
     ['drawer-goals', '🎯', '공동 목표 저축 · 기념일', `${count(() => s.goals.length)}개 목표`],
   ];
-  const html = `<div class="stack">${items.map(([act, icon, title, sub]) => `<button type="button" class="card tight" style="display:flex;align-items:center;gap:10px;text-align:left;width:100%;min-height:56px" data-act="${act}">
+  const html = `<div class="stack">${items.map(([act, icon, title, sub]) => `<button type="button" class="card tight" style="display:flex;align-items:center;gap:10px;text-align:left;width:100%;min-height:52px" data-act="${act}">
     <span class="summary-ico" aria-hidden="true">${icon}</span><span class="grow"><span class="bold" style="font-size:14px">${esc(title)}</span><br><span class="tiny muted">${esc(sub)}</span></span><span class="summary-arrow">›</span>
   </button>`).join('')}</div>`;
-  openSheet({ title: '보조 서랍', html, wide: true });
+  openSheet({ title: '더보기', html, wide: true });
 }
 
 // ── 혜택 매칭 ───────────────────────────────
@@ -65,26 +65,26 @@ export async function openBenefitsSheet(state, ctx) {
     const med = medianIncome(data, st, Number(bp.households || 2));
     const html = `<div class="stack">
       <div class="row between wrap">
-        <div><span class="badge tone-accent">정책 데이터 기준일: ${esc(data.updated_at || '미확인')}</span> ${st.settings.benefits_override ? '<span class="badge tone-ok">최신본 적용됨</span>' : '<span class="badge tone-muted">기본 내장본</span>'}</div>
+        <div><span class="badge tone-accent">자료 기준일: ${esc(data.updated_at || '미확인')}</span> ${st.settings.benefits_override ? '<span class="badge tone-ok">최신 자료</span>' : '<span class="badge tone-muted">기본 자료</span>'}</div>
         <div class="row" style="gap:6px">
           <button class="btn ghost sq" type="button" data-bn="guide">❓ 조회하는 법</button>
-          <button class="btn soft sq" type="button" data-bn="load-json">JSON 최신본 불러오기</button>
+          <button class="btn soft sq" type="button" data-bn="load-json">최신 자료 불러오기</button>
           <input type="file" id="bn-json-file" accept=".json,application/json" class="hidden">
         </div>
       </div>
       <div class="card">
         <div class="small bold" style="margin-bottom:6px">내 조건 (앱에만 저장 · 외부 전송 없음)</div>
         <div class="form-grid">
-          <div class="field"><label for="bn-households">가구원 수</label><select class="input" id="bn-households">${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}"${Number(bp.households) === n ? ' selected' : ''}>${n}인</option>`).join('')}</select></div>
+          <div class="field"><label for="bn-households">식구 수</label><select class="input" id="bn-households">${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}"${Number(bp.households) === n ? ' selected' : ''}>${n}인</option>`).join('')}</select></div>
           <div class="field"><label for="bn-region">거주 지역</label><select class="input" id="bn-region"><option value="">지역 선택</option>${regionOpts}</select></div>
-          <div class="field"><label for="bn-stage">생애주기 단계</label><input class="input" id="bn-stage" value="${esc(stageFromProfile(st.profile).label)}" readonly></div>
+          <div class="field"><label for="bn-stage">가족 단계</label><input class="input" id="bn-stage" value="${esc(stageFromProfile(st.profile).label)}" readonly></div>
           <div class="field"><label for="bn-bracket">중위소득 구간</label><select class="input" id="bn-bracket">
             <option value=""${bracketAuto ? ' selected' : ''}>자동 추정 (소득 입력 기준)</option>
             ${[60, 100, 120, 150, 180, 200].map(p => `<option value="${p}"${bp.bracket_pct != null && Number(bp.bracket_pct) === p ? ' selected' : ''}>약 ${p}% 이하</option>`).join('')}
             <option value="999"${bp.bracket_pct != null && Number(bp.bracket_pct) >= 999 ? ' selected' : ''}>200% 초과</option>
           </select></div>
-          <div class="field"><label for="bn-income-type">월 가구소득 기준</label><select class="input" id="bn-income-type"><option value="net"${incomeType === 'net' ? ' selected' : ''}>세후(실수령)</option><option value="gross"${incomeType === 'gross' ? ' selected' : ''}>세전</option></select></div>
-          <div class="field"><label for="bn-income">월 가구소득 (${incomeType === 'net' ? '세후' : '세전'})</label><div class="input-wrap"><input class="input" id="bn-income" inputmode="numeric" value="${incomeVal != null ? Number(incomeVal).toLocaleString('ko-KR') : ''}" placeholder="모르면 비워 두세요"><span class="suffix">원</span></div></div>
+          <div class="field"><label for="bn-income-type">월 소득 기준</label><select class="input" id="bn-income-type"><option value="net"${incomeType === 'net' ? ' selected' : ''}>세후(실수령)</option><option value="gross"${incomeType === 'gross' ? ' selected' : ''}>세전</option></select></div>
+          <div class="field"><label for="bn-income">월 소득 (${incomeType === 'net' ? '세후' : '세전'})</label><div class="input-wrap"><input class="input" id="bn-income" inputmode="numeric" data-money value="${incomeVal != null ? Number(incomeVal).toLocaleString('ko-KR') : ''}" placeholder="모르면 비워 두세요"><span class="suffix">원</span></div></div>
           <div class="field"><label for="bn-nhis-type">건강보험료 유형</label><select class="input" id="bn-nhis-type"><option value="">선택 안 함</option><option value="work"${bp.nhis_type === 'work' ? ' selected' : ''}>직장가입자</option><option value="region"${bp.nhis_type === 'region' ? ' selected' : ''}>지역가입자</option></select></div>
           <div class="field"><label for="bn-nhis">건강보험료 본인부담금 (장기요양 제외)</label><div class="input-wrap"><input class="input" id="bn-nhis" inputmode="numeric" value="${bp.nhis_premium != null ? Number(bp.nhis_premium).toLocaleString('ko-KR') : ''}" placeholder="미확인 — 조회하는 법 참고"><span class="suffix">원</span></div></div>
         </div>
@@ -95,7 +95,7 @@ export async function openBenefitsSheet(state, ctx) {
         </div>
         ${isHoliday ? '<div class="check-need mt8">휴직 중에는 실수령액과 건강보험료 부과 기준(보수월액)이 다를 수 있어요 — 최종 신청 전 실제 건강보험료 본인부담금 확인 권장</div>' : ''}
         <div class="row wrap mt8" style="gap:6px">
-          <button class="btn primary sq" type="button" data-bn="match">이 조건으로 다시 매칭</button>
+          <button class="btn primary sq" type="button" data-bn="match">이 조건으로 다시 찾기</button>
           <span class="small muted">해당 가능 <b>${m.counts.eligible}</b> · 확인 필요 <b>${m.counts.check}</b> · 해당 없음 <b>${m.counts.none}</b></span>
         </div>
       </div>
@@ -110,7 +110,7 @@ export async function openBenefitsSheet(state, ctx) {
         ${!list.length ? '<div class="empty">조건에 맞는 혜택이 없어요 — 지역·소득을 입력해 보세요</div>' : ''}
         ${m.counts.none > 0 ? `<button class="btn ghost block" type="button" data-bn="toggle-none">${noneOpen ? '해당 없음 접기' : `해당 없음 ${m.counts.none}건 보기`}</button>` : ''}
       </div>
-      <div class="tiny muted">※ 금액·요건은 연도·지자체별로 바뀔 수 있어요. 신청 전 공식 사이트 확인. 정책 JSON만 갱신하면 앱 코드 재빌드 없이 최신 정책이 반영돼요.</div>
+      <div class="tiny muted">※ 금액·조건은 해·지역마다 바뀔 수 있어요. 신청 전 공식 사이트에서 확인하세요. 자료 파일만 바꾸면 앱을 다시 만들지 않아도 최신 정책이 반영돼요.</div>
     </div>`;
     sheet.querySelector('.sheet-body').innerHTML = html;
   };
@@ -147,7 +147,7 @@ export async function openBenefitsSheet(state, ctx) {
             st.state.settings.benefits_override = json;
             st.save('benefits-json');
             if (sheet.isConnected) paint(sheet);
-            toast(`정책 최신본 적용 · 기준일 ${json.updated_at || '미확인'}`);
+            toast(`최신 자료 적용 · 기준일 ${json.updated_at || '미확인'}`);
           } catch (err) { toast('JSON을 읽지 못했어요: ' + (err.message || '')); }
           return;
         }
@@ -162,7 +162,7 @@ export async function openBenefitsSheet(state, ctx) {
         const btn = e.target.closest('[data-bn]');
         if (btn) {
           const act = btn.dataset.bn;
-          if (act === 'match') { collect(); paint(sheet); toast('조건을 저장하고 다시 매칭했어요'); }
+          if (act === 'match') { collect(); paint(sheet); toast('조건을 저장하고 다시 찾았어요'); }
           else if (act === 'toggle-none') { collect(); noneOpen = !noneOpen; paint(sheet); }
           else if (act === 'guide') { openBenefitsGuideSheet(); }
           else if (act === 'load-json') { sheet.querySelector('#bn-json-file').click(); }
@@ -263,7 +263,7 @@ function openNotesSheet(category = 'home') {
   const isClinic = category === 'clinic';
   const renderList = () => {
     const list = store().state.notes.filter(n => isClinic ? n.category === 'clinic' : n.category !== 'clinic');
-    return list.length ? list.map(n => `<div class="card tight"><div class="row between"><span class="bold small">${esc(n.title)}</span><button type="button" class="btn icon ghost" data-sl-del="${esc(n.id)}" aria-label="삭제">🗑️</button></div>${n.content ? `<div class="small muted mt4" style="white-space:pre-line">${esc(n.content)}</div>` : ''}${n.phone ? `<div class="small mt4">📞 <a href="tel:${esc(n.phone.replace(/[^0-9+]/g, ''))}">${esc(n.phone)}</a></div>` : ''}</div>`).join('') : '<div class="empty">메모가 없어요</div>';
+    return list.length ? list.map(n => `<div class="card tight"><div class="row between"><span class="bold small">${esc(n.title)}</span><button type="button" class="btn danger icon" data-sl-del="${esc(n.id)}" aria-label="삭제" title="삭제">🗑️</button></div>${n.content ? `<div class="small muted mt4" style="white-space:pre-line">${esc(n.content)}</div>` : ''}${n.phone ? `<div class="small mt4">📞 <a href="tel:${esc(n.phone.replace(/[^0-9+]/g, ''))}">${esc(n.phone)}</a></div>` : ''}</div>`).join('') : '<div class="empty">메모가 없어요</div>';
   };
   const form = `<div class="form-stack">
     <div class="form-grid">
@@ -276,7 +276,7 @@ function openNotesSheet(category = 'home') {
   </div>`;
   simpleListSheet({
     title: isClinic ? '🏥 진료 · 복약 메모' : '📒 집 관리 수첩 · 비상 연락처',
-    note: isClinic ? '다음 진료일은 캘린더 일정으로도 등록해 두세요. 민감한 의료 내용은 내보내기에서 기본 제외돼요.' : '상세 주소·동호수·비밀번호는 저장하지 않아요. 비상·야간 진료와 특수동물(게코) 응급 병원을 상단에 적어 두세요.',
+    note: isClinic ? '다음 진료일은 달력 일정으로도 등록해 두세요. 비공개로 둘 의료 내용은 백업 파일에서 빠져요.' : '상세 주소·동호수·비밀번호는 저장하지 않아요. 비상·야간 진료와 특수동물(게코) 응급 병원을 상단에 적어 두세요.',
     addForm: form, items: renderList(),
     onAdd(sheet) {
       const title = textOrNull(sheet.querySelector('#nt-title').value);
@@ -301,15 +301,15 @@ function openGiftsSheet() {
     const totals = {};
     for (const g of list) { const t = totals[g.person] = totals[g.person] || { received: 0, given: 0 }; t[g.direction] += Number(g.amount || 0); }
     return `<div class="card tight"><div class="small bold">인물별 합계</div>${Object.entries(totals).map(([p, t]) => `<div class="row between small" style="padding:3px 0"><span>${esc(p)}</span><span class="num">받음 ${esc(fmtWon(t.received))} · 줌 ${esc(fmtWon(t.given))}</span></div>`).join('')}</div>` +
-      list.map(g => `<div class="card tight"><div class="row between"><span class="bold small">${esc(g.person)} · ${g.direction === 'received' ? '받음' : '줌'} ${g.occasion ? '· ' + esc(g.occasion) : ''}</span><button type="button" class="btn icon ghost" data-sl-del="${esc(g.id)}" aria-label="삭제">🗑️</button></div><div class="tiny muted mt4">${esc(g.given_on || '날짜 미입력')}${g.kind ? ' · ' + esc(g.kind) : ''}${g.amount != null ? ' · ' + esc(fmtWon(g.amount)) : ''}${g.memo ? ' · ' + esc(g.memo) : ''}</div></div>`).join('');
+      list.map(g => `<div class="card tight"><div class="row between"><span class="bold small">${esc(g.person)} · ${g.direction === 'received' ? '받음' : '줌'} ${g.occasion ? '· ' + esc(g.occasion) : ''}</span><button type="button" class="btn danger icon" data-sl-del="${esc(g.id)}" aria-label="삭제" title="삭제">🗑️</button></div><div class="tiny muted mt4">${esc(g.given_on || '날짜 미입력')}${g.kind ? ' · ' + esc(g.kind) : ''}${g.amount != null ? ' · ' + esc(fmtWon(g.amount)) : ''}${g.memo ? ' · ' + esc(g.memo) : ''}</div></div>`).join('');
   };
   const form = `<div class="form-grid">
     <div class="field"><label for="gf-person">인물</label><input class="input" id="gf-person" placeholder="예: 친구 이름"></div>
     <div class="field"><label for="gf-dir">받음/줌</label><select class="input" id="gf-dir"><option value="received">받음</option><option value="given">줌</option></select></div>
-    <div class="field"><label for="gf-occ">경사/조사/생일/명절</label><input class="input" id="gf-occ" placeholder="예: 결혼·생일"></div>
+    <div class="field"><label for="gf-occ">어떤 일</label><input class="input" id="gf-occ" placeholder="예: 결혼·생일"></div>
     <div class="field"><label for="gf-kind">품목</label><input class="input" id="gf-kind" placeholder="예: 현금·선물"></div>
     <div class="field"><label for="gf-amount">금액</label><input class="input" id="gf-amount" inputmode="numeric" placeholder="원"></div>
-    <div class="field"><label for="gf-date">날짜</label><input class="input" id="gf-date" type="date" value="${todayKST()}"></div>
+    <div class="field"><label for="gf-date">날짜</label>${dateInputHTML('gf-date', todayKST(), { label: '날짜' })}</div>
     <div class="field full"><label for="gf-memo">메모</label><input class="input" id="gf-memo" placeholder="비워도 돼요"></div>
   </div><button class="btn soft block mt8" type="button" data-sl-add>+ 기록 추가</button>`;
   simpleListSheet({
@@ -340,12 +340,12 @@ function openRemindersSheet(kindFilter) {
       <div class="grow"><div class="bold small" ${r.done ? 'style="text-decoration:line-through;color:var(--muted)"' : ''}>${esc(r.title)}</div>
         <div class="tiny muted">${r.due_date ? esc(r.due_date) + ' ' + (ddayInfo(r.due_date) ? `<span class="dday tone-${ddayInfo(r.due_date).tone}">${esc(ddayInfo(r.due_date).label)}</span>` : '') : ''}${r.repeat_rule ? ' · ' + esc(r.repeat_rule) : ''}${r.memo ? ' · ' + esc(r.memo) : ''}</div>
         ${r.link ? `<a class="tiny" href="${esc(r.link)}" target="_blank" rel="noopener noreferrer">공식 확인 링크 ↗</a>` : ''}</div>
-      <button type="button" class="btn icon ghost" data-sl-del="${esc(r.id)}" aria-label="삭제">🗑️</button>
+      <button type="button" class="btn danger icon" data-sl-del="${esc(r.id)}" aria-label="삭제" title="삭제">🗑️</button>
     </div></div>`).join('');
   };
   const form = `<div class="form-grid">
     <div class="field full"><label for="rm-title">항목</label><input class="input" id="rm-title" placeholder="${kindFilter === 'benefit' ? '예: 산후조리비 지원 신청' : kindFilter === 'season' ? '예: 에어컨 가동 전 전문 청소' : '예: 자동차 보험 만기'}"></div>
-    <div class="field"><label for="rm-date">날짜(선택)</label><input class="input" id="rm-date" type="date"></div>
+    <div class="field"><label for="rm-date">날짜(선택)</label>${dateInputHTML('rm-date', '', { label: '날짜' })}</div>
     <div class="field"><label for="rm-repeat">반복/분류(선택)</label><input class="input" id="rm-repeat" placeholder="${kindFilter === 'season' ? '예: 봄·장마·겨울' : '예: 전월세 갱신청구권 D-90'}"></div>
     <div class="field full"><label for="rm-link">공식 링크(선택)</label><input class="input" id="rm-link" inputmode="url" placeholder="https://..."></div>
     <div class="field full"><label for="rm-memo">메모</label><input class="input" id="rm-memo" placeholder="비워도 돼요"></div>
@@ -374,7 +374,7 @@ function openDecisionsSheet() {
     if (!list.length) return '<div class="empty">합의 중인 항목이 없어요</div>';
     const tone = { discussing: 'warn', hold: 'muted', decided: 'ok' };
     const label = { discussing: '상의 중', hold: '보류', decided: '확정' };
-    return list.map(d => `<div class="card tight"><div class="row between"><span class="bold small">${esc(d.title)}</span><span class="row" style="gap:4px"><span class="badge tone-${tone[d.status]}">${label[d.status]}</span><button type="button" class="btn icon ghost" data-sl-del="${esc(d.id)}" aria-label="삭제">🗑️</button></span></div>
+    return list.map(d => `<div class="card tight"><div class="row between"><span class="bold small">${esc(d.title)}</span><span class="row" style="gap:4px"><span class="badge tone-${tone[d.status]}">${label[d.status]}</span><button type="button" class="btn danger icon" data-sl-del="${esc(d.id)}" aria-label="삭제" title="삭제">🗑️</button></span></div>
       <div class="tiny muted mt4">${d.est_price != null ? '예상가 ' + esc(fmtWon(d.est_price)) : '예상가 미입력'}${d.memo ? ' · ' + esc(d.memo) : ''}</div>
       <div class="chip-row mt4">${Object.entries(label).map(([k, l]) => `<button type="button" class="chip${d.status === k ? ' active' : ''}" style="min-height:44px;font-size:12px" data-sl-status="${esc(d.id)}" data-status="${k}">${l}</button>`).join('')}</div></div>`).join('');
   };
@@ -384,8 +384,8 @@ function openDecisionsSheet() {
     <div class="field"><label for="dc-memo">메모</label><input class="input" id="dc-memo" placeholder="비워도 돼요"></div>
   </div><button class="btn soft block mt8" type="button" data-sl-add>+ 항목 추가</button>`;
   openSheet({
-    title: '🤝 공동 구매 · 결정 합의 보드', wide: true,
-    html: `<div class="stack"><div class="small muted">가전·출산용품·이사 조건 등 중·고가 항목을 상태 칩으로 함께 정해요.</div><div class="card">${form}</div><div id="simple-list">${listHTML()}</div></div>`,
+    title: '🤝 함께 살 것 · 정하기', wide: true,
+    html: `<div class="stack"><div class="small muted">가전·출산용품·이사 조건처럼 큰 항목을 상태 칩으로 같이 정해요.</div><div class="card">${form}</div><div id="simple-list">${listHTML()}</div></div>`,
     onMount(sheet) {
       const repaint = () => { const l = sheet.querySelector('#simple-list'); if (l) l.innerHTML = listHTML(); };
       sheet.addEventListener('click', (e) => {
@@ -412,7 +412,7 @@ function openGoalsSheet() {
     if (!list.length) return '<div class="empty">목표가 없어요</div>';
     return list.map(g => {
       const pct = g.target_amount > 0 ? Math.min(100, Math.round((g.saved_amount || 0) / g.target_amount * 100)) : 0;
-      return `<div class="card tight"><div class="row between"><span class="bold small">${esc(g.name)}</span><button type="button" class="btn icon ghost" data-sl-del="${esc(g.id)}" aria-label="삭제">🗑️</button></div>
+      return `<div class="card tight"><div class="row between"><span class="bold small">${esc(g.name)}</span><button type="button" class="btn danger icon" data-sl-del="${esc(g.id)}" aria-label="삭제" title="삭제">🗑️</button></div>
         <div class="tiny muted mt4">${esc(fmtWon(g.saved_amount || 0))} / ${esc(fmtWon(g.target_amount))}${g.due_date ? ' · ' + esc(g.due_date) + ' ' + ddayChip(g.due_date) : ''}</div>
         <div class="progress mt4"><i style="width:${pct}%"></i></div></div>`;
     }).join('');
@@ -421,7 +421,7 @@ function openGoalsSheet() {
     <div class="field full"><label for="gl-name">목표 이름</label><input class="input" id="gl-name" placeholder="예: 비상금 · 출산 준비 · 여행"></div>
     <div class="field"><label for="gl-target">목표액</label><input class="input" id="gl-target" inputmode="numeric" placeholder="원"></div>
     <div class="field"><label for="gl-saved">현재 적립</label><input class="input" id="gl-saved" inputmode="numeric" placeholder="원"></div>
-    <div class="field"><label for="gl-date">D-day(선택)</label><input class="input" id="gl-date" type="date"></div>
+    <div class="field"><label for="gl-date">목표일(선택)</label>${dateInputHTML('gl-date', '', { label: '목표일' })}</div>
   </div><button class="btn soft block mt8" type="button" data-sl-add>+ 목표 추가</button>`;
   openSheet({
     title: '🎯 공동 목표 저축 · 기념일', wide: true,
@@ -445,28 +445,28 @@ function openGoalsSheet() {
   });
 }
 
-// ── 경제지표 (수동 입력) ───────────────────────────────
+// ── 금리 · 물가 (직접 입력) ───────────────────────────────
 export function openMacroSheet() {
   const m = getMacro(store().state);
   const ind = m.indicators || {};
   const num = (k) => ind[k] && ind[k].value != null ? ind[k].value : '';
   const html = `<div class="stack">
-    <div class="card soft tight small">기준금리·CPI·예금금리·환율은 추천 시점에 공식 출처로 갱신하는 값이에요. 여기서는 수동으로 입력하거나 초기화할 수 있어요. 비워 두면 문구에서 생략돼요(수치 지어내지 않음).</div>
+    <div class="card soft tight small">기준금리·물가·예금금리·환율은 필요할 때 직접 넣는 값이에요. 비워 두면 계산 안내에서 빠져요.</div>
     <div class="form-grid">
-      <div class="field"><label for="mc-asof">기준일</label><input class="input" id="mc-asof" type="date" value="${esc(m.as_of || '')}"></div>
-      <div class="field"><label for="mc-status">상태</label><select class="input" id="mc-status"><option value="manual"${(m.fetch_status || 'manual') === 'manual' ? ' selected' : ''}>수동 입력</option><option value="ok"${m.fetch_status === 'ok' ? ' selected' : ''}>자동 갱신됨</option><option value="stale"${m.fetch_status === 'stale' ? ' selected' : ''}>이전 값(갱신 실패)</option></select></div>
+      <div class="field"><label for="mc-asof">기준일</label>${dateInputHTML('mc-asof', m.as_of || '', { label: '기준일' })}</div>
+      <div class="field"><label for="mc-status">상태</label><select class="input" id="mc-status"><option value="manual"${(m.fetch_status || 'manual') === 'manual' ? ' selected' : ''}>직접 입력</option><option value="ok"${m.fetch_status === 'ok' ? ' selected' : ''}>자동 갱신</option><option value="stale"${m.fetch_status === 'stale' ? ' selected' : ''}>예전 값</option></select></div>
       <div class="field"><label for="mc-base">기준금리 (%)</label><input class="input" id="mc-base" inputmode="decimal" value="${esc(num('base_rate'))}" placeholder="미입력"></div>
-      <div class="field"><label for="mc-cpi">소비자물가 상승률 (%)</label><input class="input" id="mc-cpi" inputmode="decimal" value="${esc(num('cpi_yoy'))}" placeholder="미입력"></div>
-      <div class="field"><label for="mc-dep">예금·파킹 금리 (%)</label><input class="input" id="mc-dep" inputmode="decimal" value="${esc(num('deposit_rate'))}" placeholder="미입력"></div>
+      <div class="field"><label for="mc-cpi">물가 상승률 (%)</label><input class="input" id="mc-cpi" inputmode="decimal" value="${esc(num('cpi_yoy'))}" placeholder="미입력"></div>
+      <div class="field"><label for="mc-dep">예금 금리 (%)</label><input class="input" id="mc-dep" inputmode="decimal" value="${esc(num('deposit_rate'))}" placeholder="미입력"></div>
       <div class="field"><label for="mc-fx">원/달러 환율 (원)</label><input class="input" id="mc-fx" inputmode="decimal" value="${esc(num('usd_krw'))}" placeholder="미입력"></div>
     </div>
-    <div class="field"><label for="mc-note">메모(선택)</label><input class="input" id="mc-note" value="${esc(m.notes || '')}" placeholder="예: 출처·확인 메모"></div>
+    <div class="field"><label for="mc-note">메모(선택)</label><input class="input" id="mc-note" value="${esc(m.notes || '')}" placeholder="예: 확인한 곳"></div>
   </div>`;
   openSheet({
-    title: '📈 경제지표 입력', html, foot: '<button class="btn ghost auto" type="button" data-reset>초기화</button><button class="btn ghost auto" type="button" data-cancel>취소</button><button class="btn primary" type="button" data-save>저장</button>',
+    title: '📈 금리 · 물가', html, foot: '<button class="btn ghost auto" type="button" data-reset>초기화</button><button class="btn ghost auto" type="button" data-cancel>취소</button><button class="btn primary" type="button" data-save>저장</button>',
     onMount(sheet) {
       sheet.querySelector('[data-cancel]').addEventListener('click', () => closeSheet(true));
-      sheet.querySelector('[data-reset]').addEventListener('click', () => { const st = store(); st.state.settings.macro = null; st.save('macro-reset'); closeSheet(true); toast('경제지표를 초기화했어요'); });
+      sheet.querySelector('[data-reset]').addEventListener('click', () => { const st = store(); st.state.settings.macro = null; st.save('macro-reset'); closeSheet(true); toast('금리·물가를 초기화했어요'); });
       sheet.querySelector('[data-save]').addEventListener('click', () => {
         const q = s => sheet.querySelector(s);
         const mk = (k, prev) => ({ value: numOrNull(q(k).value), prev: prev != null ? prev : null, unit: '', source: '', as_of: q('#mc-asof').value || null });
@@ -484,7 +484,7 @@ export function openMacroSheet() {
         };
         const st = store(); st.state.settings.macro = macro; st.save('macro');
         closeSheet(true);
-        toast(`경제지표 저장 · 국면 ${REGIME_LABEL[regimeOf(macro)]}`);
+        toast(`금리·물가 저장 · ${REGIME_LABEL[regimeOf(macro)]}`);
       });
     },
   });
@@ -498,108 +498,111 @@ export function openSettingsSheet(ctx) {
     const s = st.settings, p = st.profile;
     const sel = (v, cur) => String(cur) === String(v) ? ' selected' : '';
     const html = `<div class="stack">
-      <div class="card">
-        <div class="section-title" style="font-size:15px">테마 · 포인트 색</div>
-        <div class="seg mt8" role="group" aria-label="테마">
+      <div class="card set-card">
+        <div class="set-title">테마 · 색</div>
+        <div class="seg" role="group" aria-label="테마">
           <button type="button" class="${s.theme === 'light' ? 'active' : ''}" data-set-theme="light">☀️ 라이트</button>
           <button type="button" class="${s.theme === 'dark' ? 'active' : ''}" data-set-theme="dark">🌙 다크</button>
           <button type="button" class="${s.theme === 'system' ? 'active' : ''}" data-set-theme="system">🖥️ 시스템</button>
         </div>
-        <div class="seg mt8" role="group" aria-label="포인트 색">
+        <div class="seg" role="group" aria-label="포인트 색">
           <button type="button" class="${s.accent !== 'emerald' ? 'active' : ''}" data-set-accent="coral">코랄</button>
           <button type="button" class="${s.accent === 'emerald' ? 'active' : ''}" data-set-accent="emerald">에메랄드</button>
         </div>
-        <div class="small bold mt12" style="margin-bottom:6px">달력 시작</div>
-        <div class="seg" role="group" aria-label="달력 시작 요일">
-          <button type="button" class="${s.week_start !== 'mon' ? 'active' : ''}" data-set-week-start="sun">일요일</button>
-          <button type="button" class="${s.week_start === 'mon' ? 'active' : ''}" data-set-week-start="mon">월요일</button>
+        <div class="set-row"><span class="small bold">달력 시작</span>
+          <div class="seg" style="flex:0 0 150px" role="group" aria-label="달력 시작 요일">
+            <button type="button" class="${s.week_start !== 'mon' ? 'active' : ''}" data-set-week-start="sun">일요일</button>
+            <button type="button" class="${s.week_start === 'mon' ? 'active' : ''}" data-set-week-start="mon">월요일</button>
+          </div>
         </div>
       </div>
 
-      <div class="card">
-        <div class="section-title" style="font-size:15px">이름 · 사진</div>
-        <div class="row wrap mt8" style="gap:10px">
+      <div class="card set-card">
+        <div class="set-title">이름 · 사진</div>
+        <div class="row wrap" style="gap:8px">
           <div class="center"><div class="avatar lg">${p.me_photo ? `<img src="${esc(p.me_photo)}" alt="">` : esc(memberInitial(p, 'me'))}</div><button class="btn ghost sq mt4" type="button" data-set-pick="me">사진 1</button></div>
           <div class="center"><div class="avatar lg">${p.wife_photo ? `<img src="${esc(p.wife_photo)}" alt="">` : esc(memberInitial(p, 'wife'))}</div><button class="btn ghost sq mt4" type="button" data-set-pick="wife">사진 2</button></div>
           <div class="grow"><div class="field"><label for="set-name-me">이름 1</label><input class="input" id="set-name-me" value="${esc(p.display_name_me || '')}" placeholder="예: 이름"></div>
             <div class="field mt4"><label for="set-name-wife">이름 2</label><input class="input" id="set-name-wife" value="${esc(p.display_name_wife || '')}" placeholder="예: 이름"></div></div>
         </div>
         <input type="file" id="set-file-me" accept="image/*" class="hidden"><input type="file" id="set-file-wife" accept="image/*" class="hidden"><input type="file" id="set-file-cover" accept="image/*" class="hidden">
-        <div class="row mt8"><button class="btn ghost sq" type="button" data-set-pick="cover">커버 사진 ${p.cover_photo ? '변경' : '추가'}</button>${p.cover_photo ? '<button class="btn ghost sq" type="button" data-set-clear="cover">제거</button>' : ''}<span class="tiny muted">기기에만 저장</span></div>
+        <div class="row mt4" style="gap:6px"><button class="btn ghost sq" type="button" data-set-pick="cover">커버 사진 ${p.cover_photo ? '변경' : '추가'}</button>${p.cover_photo ? '<button class="btn ghost sq" type="button" data-set-clear="cover">제거</button>' : ''}<span class="tiny muted">이 기기에만</span></div>
       </div>
 
-      <div class="card">
-        <div class="section-title" style="font-size:15px">생애주기 · 거주 · 프로필</div>
-        <div class="form-grid mt8">
-          <div class="field"><label for="set-stage">자녀 단계</label><select class="input" id="set-stage">${Object.entries(STAGE_LABEL).map(([v, l]) => `<option value="${v}"${sel(v, p.child_stage)}>${l}</option>`).join('')}</select></div>
-          <div class="field"><label for="set-edd">출산예정일(임신 중일 때)</label><input class="input" id="set-edd" type="date" value="${esc(p.expected_due_date || '')}"></div>
-          <div class="field"><label for="set-me-birth">${esc(memberName(p, 'me'))} 생년월일</label><input class="input" id="set-me-birth" type="date" value="${esc(p.me_birth_date || '')}"></div>
-          <div class="field"><label for="set-wife-birth">${esc(memberName(p, 'wife'))} 생년월일</label><input class="input" id="set-wife-birth" type="date" value="${esc(p.wife_birth_date || '')}"></div>
+      <div class="card set-card">
+        <div class="set-title">기본 정보</div>
+        <div class="form-grid">
+          <div class="field"><label for="set-stage">자녀 계획</label><select class="input" id="set-stage">${Object.entries(STAGE_LABEL).map(([v, l]) => `<option value="${v}"${sel(v, p.child_stage)}>${l}</option>`).join('')}</select></div>
+          <div class="field"><label for="set-edd">출산예정일</label>${dateInputHTML('set-edd', p.expected_due_date || '', { label: '출산예정일' })}</div>
+          <div class="field"><label for="set-me-birth">${esc(memberName(p, 'me'))} 생년월일</label>${dateInputHTML('set-me-birth', p.me_birth_date || '', { label: memberName(p, 'me') + ' 생년월일' })}</div>
+          <div class="field"><label for="set-wife-birth">${esc(memberName(p, 'wife'))} 생년월일</label>${dateInputHTML('set-wife-birth', p.wife_birth_date || '', { label: memberName(p, 'wife') + ' 생년월일' })}</div>
           <div class="field"><label for="set-work-me">${esc(memberName(p, 'me'))} 근무</label><select class="input" id="set-work-me">${Object.entries(WORK_LABEL).map(([v, l]) => `<option value="${v}"${sel(v, p.work_status_me)}>${l}</option>`).join('')}</select></div>
           <div class="field"><label for="set-work-wife">${esc(memberName(p, 'wife'))} 근무</label><select class="input" id="set-work-wife">${Object.entries(WORK_LABEL).map(([v, l]) => `<option value="${v}"${sel(v, p.work_status_wife)}>${l}</option>`).join('')}</select></div>
-          <div class="field"><label for="set-housing">거주 형태</label><select class="input" id="set-housing">${Object.entries(HOUSING_LABEL).map(([v, l]) => `<option value="${v}"${sel(v, p.housing_type)}>${l}</option>`).join('')}</select></div>
-          <div class="field"><label for="set-hplan">향후 거주 계획</label><select class="input" id="set-hplan"><option value=""${!p.housing_plan ? ' selected' : ''}>미정</option><option value="stay"${p.housing_plan === 'stay' ? ' selected' : ''}>현 거주 유지</option><option value="independent"${p.housing_plan === 'independent' ? ' selected' : ''}>독립·분가</option><option value="jeonse_move"${p.housing_plan === 'jeonse_move' ? ' selected' : ''}>전세 이사</option><option value="purchase"${p.housing_plan === 'purchase' ? ' selected' : ''}>매매</option></select></div>
-          <div class="field"><label for="set-hreserve">주거 전환 예비비 월 목표(선택)</label><input class="input" id="set-hreserve" inputmode="numeric" value="${p.transition_reserve_monthly != null ? p.transition_reserve_monthly : ''}" placeholder="비워 두면 비활성"></div>
-          <div class="field"><label for="set-btarget">출산 준비 목표액(임신 중, 선택)</label><input class="input" id="set-btarget" inputmode="numeric" value="${p.birth_reserve_target != null ? p.birth_reserve_target : ''}" placeholder="예: 산전검사·용품·조리원"></div>
-          <div class="field"><label for="set-bsaved">출산 준비 현재 적립</label><input class="input" id="set-bsaved" inputmode="numeric" value="${p.birth_reserve_saved != null ? p.birth_reserve_saved : ''}" placeholder="원"></div>
-          <div class="field"><label for="set-region">거주 지역(혜택 매칭용)</label><input class="input" id="set-region" value="${esc(p.region || '')}" placeholder="예: 경기도 ○○시"></div>
-          <div class="field"><label for="set-gecko">게코 사육장 형태</label><select class="input" id="set-gecko"><option value="paper"${sel('paper', p.gecko_enclosure_type)}>일반(키친타올)</option><option value="bioactive"${sel('bioactive', p.gecko_enclosure_type)}>바이오액티브</option></select></div>
+          <div class="field"><label for="set-housing">사는 집</label><select class="input" id="set-housing">${Object.entries(HOUSING_LABEL).map(([v, l]) => `<option value="${v}"${sel(v, p.housing_type)}>${l}</option>`).join('')}</select></div>
+          <div class="field"><label for="set-hplan">이사 계획</label><select class="input" id="set-hplan"><option value=""${!p.housing_plan ? ' selected' : ''}>미정</option><option value="stay"${p.housing_plan === 'stay' ? ' selected' : ''}>지금 집 유지</option><option value="independent"${p.housing_plan === 'independent' ? ' selected' : ''}>독립·분가</option><option value="jeonse_move"${p.housing_plan === 'jeonse_move' ? ' selected' : ''}>전세 이사</option><option value="purchase"${p.housing_plan === 'purchase' ? ' selected' : ''}>매매</option></select></div>
+          <div class="field"><label for="set-hreserve">이사 예비비 (월)</label><input class="input" id="set-hreserve" inputmode="numeric" data-money value="${p.transition_reserve_monthly != null ? Number(p.transition_reserve_monthly).toLocaleString('ko-KR') : ''}" placeholder="비워 두면 안 씀"></div>
+          <div class="field"><label for="set-btarget">출산 준비 목표</label><input class="input" id="set-btarget" inputmode="numeric" data-money value="${p.birth_reserve_target != null ? Number(p.birth_reserve_target).toLocaleString('ko-KR') : ''}" placeholder="예: 검사·용품·조리원"></div>
+          <div class="field"><label for="set-bsaved">출산 준비 모은 돈</label><input class="input" id="set-bsaved" inputmode="numeric" data-money value="${p.birth_reserve_saved != null ? Number(p.birth_reserve_saved).toLocaleString('ko-KR') : ''}" placeholder="원"></div>
+          <div class="field"><label for="set-region">거주 지역</label><input class="input" id="set-region" value="${esc(p.region || '')}" placeholder="예: 경기도 ○○시"></div>
+          <div class="field"><label for="set-gecko">게코 사육장</label><select class="input" id="set-gecko"><option value="paper"${sel('paper', p.gecko_enclosure_type)}>일반(키친타올)</option><option value="bioactive"${sel('bioactive', p.gecko_enclosure_type)}>자연형(바이오액티브)</option></select></div>
+          <div class="field full"><label for="set-family-note">비공개 메모</label><input class="input" id="set-family-note" value="${esc(p.family_note || '')}" placeholder="집 관련 참고 메모"></div>
         </div>
-        <div class="field mt8"><label for="set-family-note">민감 메모(내보내기 기본 제외 · 메모리에 저장하지 마세요)</label><input class="input" id="set-family-note" value="${esc(p.family_note || '')}" placeholder="거주 관련 참고 메모"></div>
-        <button class="btn primary block mt8" type="button" data-set-save-profile>프로필 저장</button>
+        <div class="row" style="justify-content:flex-end"><button class="btn primary sq" type="button" data-set-save-profile>저장</button></div>
       </div>
 
-      <div class="card">
-        <div class="section-title" style="font-size:15px">생활비 · 버퍼 기준</div>
-        <div class="form-grid mt8">
-          <div class="field"><label for="set-living">생활비 기준(월)</label><input class="input" id="set-living" inputmode="numeric" value="${s.living_budget != null ? s.living_budget : ''}"></div>
-          <div class="field"><label for="set-hbudget">관리비 예산(월, 생활비 내)</label><input class="input" id="set-hbudget" inputmode="numeric" value="${s.housing_budget != null ? s.housing_budget : ''}" placeholder="미설정"></div>
-          <div class="field"><label for="set-buffer">의료비 버퍼 월 목표</label><input class="input" id="set-buffer" inputmode="numeric" value="${s.buffer_target != null ? s.buffer_target : ''}"></div>
+      <div class="card set-card">
+        <div class="set-title">생활비 · 예비비</div>
+        <div class="form-grid">
+          <div class="field"><label for="set-living">생활비 (월)</label><input class="input" id="set-living" inputmode="numeric" data-money value="${s.living_budget != null ? Number(s.living_budget).toLocaleString('ko-KR') : ''}"></div>
+          <div class="field"><label for="set-hbudget">관리비 예산 (월)</label><input class="input" id="set-hbudget" inputmode="numeric" data-money value="${s.housing_budget != null ? Number(s.housing_budget).toLocaleString('ko-KR') : ''}" placeholder="미설정"></div>
+          <div class="field"><label for="set-buffer">의료비 예비비 (월)</label><input class="input" id="set-buffer" inputmode="numeric" data-money value="${s.buffer_target != null ? Number(s.buffer_target).toLocaleString('ko-KR') : ''}"></div>
         </div>
-        <button class="btn primary block mt8" type="button" data-set-save-budget>기준 저장</button>
+        <div class="row" style="justify-content:flex-end"><button class="btn primary sq" type="button" data-set-save-budget>저장</button></div>
       </div>
 
-      <div class="card">
-        <div class="row between"><div><div class="section-title" style="font-size:15px">경제지표</div><div class="tiny muted">${esc(getMacro(st).as_of || '미입력')} · 국면 ${esc(REGIME_LABEL[regimeOf(getMacro(st))])}</div></div><button class="btn ghost sq" type="button" data-act="open-macro">입력 · 수정</button></div>
+      <div class="card tight set-card">
+        <div class="row between">
+          <div><div class="set-title">금리 · 물가</div><div class="tiny muted">${esc(getMacro(st).as_of || '미입력')} · ${esc(REGIME_LABEL[regimeOf(getMacro(st))])}</div></div>
+          <button class="btn ghost sq" type="button" data-act="open-macro">입력</button>
+        </div>
       </div>
 
-      <div class="card">
-        <div class="section-title" style="font-size:15px">앱 잠금 (4자리 PIN · 선택)</div>
-        <div class="small muted mt4">${s.pin_hash ? 'PIN 잠금이 설정되어 있어요 (SHA-256 해시로만 저장).' : '잠금 꺼짐 — 켜면 앱을 열 때 PIN을 물어요.'}</div>
-        <div class="row mt8" style="gap:6px"><input class="input grow" id="set-pin" inputmode="numeric" maxlength="4" placeholder="4자리 숫자" type="password" autocomplete="off"><button class="btn soft sq" type="button" data-set-pin>${s.pin_hash ? 'PIN 변경' : '잠금 켜기'}</button>${s.pin_hash ? '<button class="btn ghost sq" type="button" data-set-pin-off>잠금 끄기</button>' : ''}</div>
+      <div class="card set-card">
+        <div class="row between"><div class="set-title">앱 잠금</div><span class="badge ${s.pin_hash ? 'tone-ok' : 'tone-muted'}">${s.pin_hash ? '잠금 켜짐' : '잠금 꺼짐'}</span></div>
+        <div class="row" style="gap:6px"><input class="input grow" id="set-pin" inputmode="numeric" maxlength="4" placeholder="4자리 숫자" type="password" autocomplete="off"><button class="btn soft sq" type="button" data-set-pin>${s.pin_hash ? '변경' : '켜기'}</button>${s.pin_hash ? '<button class="btn ghost sq" type="button" data-set-pin-off>끄기</button>' : ''}</div>
       </div>
 
-      <div class="card">
-        <div class="section-title" style="font-size:15px">알림</div>
-        <div class="small muted mt4">Web Push(VAPID)는 Supabase 연결 후 활성화돼요. 지금은 브라우저 알림 권한과 테스트 알림만 확인할 수 있어요.</div>
-        <div class="row mt8" style="gap:6px"><button class="btn ghost sq" type="button" data-set-notify>알림 권한 요청 · 테스트</button><span class="small muted" id="set-notify-status">${typeof Notification !== 'undefined' ? '권한: ' + Notification.permission : '지원 안 함'}</span></div>
+      <div class="card set-card">
+        <div class="set-title">알림</div>
+        <div class="row wrap" style="gap:6px"><button class="btn ghost sq" type="button" data-set-notify>알림 권한 · 테스트</button><span class="small muted" id="set-notify-status">${typeof Notification !== 'undefined' ? '권한: ' + Notification.permission : '지원 안 함'}</span></div>
       </div>
 
-      <div class="card">
-        <div class="section-title" style="font-size:15px">데이터 백업 · 초기 시드 불러오기</div>
-        <label class="row small bold mt8" style="gap:6px;min-height:44px"><input type="checkbox" id="set-include-sensitive" ${includeSensitive ? 'checked' : ''} style="width:20px;height:20px"> 민감 메모 포함해서 내보내기(clinic·family_note)</label>
-        <button class="btn soft block" type="button" data-set-export>백업 JSON 내보내기</button>
-        <hr class="divider">
-        <div class="small bold">백업 / 초기 시드 JSON 불러오기</div>
-        <div class="tiny muted mt4">공개 앱에는 빈 템플릿만 들어 있어요. 비공개 초기 시드 JSON을 고르면 두 분의 실제 초기값이 한 번에 채워져요.</div>
-        <div class="row mt8" style="gap:6px"><select class="input grow" id="set-import-mode"><option value="replace">전체 교체(초기 시드·백업)</option><option value="merge">빈 항목만 병합</option></select><button class="btn primary sq" type="button" data-set-import>JSON 고르기</button></div>
+      <div class="card set-card">
+        <div class="set-title">백업 · 불러오기</div>
+        <label class="row small bold" style="gap:6px;min-height:44px"><input type="checkbox" id="set-include-sensitive" ${includeSensitive ? 'checked' : ''} style="width:20px;height:20px"> 비공개 메모 포함해서 내보내기</label>
+        <div class="row wrap" style="gap:6px">
+          <button class="btn soft sq" type="button" data-set-export>백업 파일 내보내기</button>
+          <select class="input grow" id="set-import-mode" style="min-width:110px"><option value="replace">전체 바꾸기</option><option value="merge">빈 칸만 채우기</option></select>
+          <button class="btn primary sq" type="button" data-set-import>파일 고르기</button>
+        </div>
+        <div class="tiny muted">처음에 받은 데이터 파일(JSON)을 고르면 초기값이 한 번에 채워져요.</div>
         <input type="file" id="set-import-file" accept=".json,application/json" class="hidden">
         <hr class="divider">
-        <button class="btn danger block" type="button" data-set-reset>빈 템플릿으로 초기화</button>
+        <button class="btn danger sq" type="button" data-set-reset>빈 화면으로 초기화</button>
       </div>
 
-      <div class="card">
-        <div class="section-title" style="font-size:15px">Supabase 2인 실시간 동기화 (선택)</div>
-        <div class="small muted mt4">지금은 <b>로컬 저장 모드</b>로 이 기기에 바로 저장돼요. Supabase 무료 프로젝트를 만들고 아래 주소·anon 키를 넣으면 2인 실시간 동기화·Storage 사진·Web Push로 전환할 수 있어요. (schema.sql·Edge Function 키트는 저장소 supabase/ 폴더)</div>
-        <div class="row between mt8"><span class="small bold">연결 상태</span><span class="badge ${s.supabase.connected ? 'tone-ok' : 'tone-muted'}" id="supa-status">${s.supabase.connected ? '연결됨' : '로컬 모드 (미연결)'}</span></div>
-        <div class="form-grid mt8">
-          <div class="field full"><label for="set-supa-url">Supabase URL</label><input class="input" id="set-supa-url" value="${esc(s.supabase.url || '')}" placeholder="https://xxxx.supabase.co"></div>
-          <div class="field full"><label for="set-supa-key">anon public key</label><input class="input" id="set-supa-key" value="${esc(s.supabase.anon_key || '')}" placeholder="eyJhbGciOi..."></div>
+      <details class="card tight set-card" id="set-supa-card">
+        <summary class="set-title" style="cursor:pointer;min-height:44px;display:flex;align-items:center">Supabase 둘 다 같이 쓰기 (선택)</summary>
+        <div class="small muted">지금은 이 기기에만 저장돼요. Supabase 무료 프로젝트를 만들고 주소와 공개 키를 넣으면 둘 다 같은 내용으로 자동 저장되고 사진 보관·알림을 쓸 수 있어요.</div>
+        <div class="row between"><span class="small bold">연결 상태</span><span class="badge ${s.supabase.connected ? 'tone-ok' : 'tone-muted'}" id="supa-status">${s.supabase.connected ? '연결됨' : '연결 안 함'}</span></div>
+        <div class="form-grid">
+          <div class="field full"><label for="set-supa-url">Supabase 주소</label><input class="input" id="set-supa-url" value="${esc(s.supabase.url || '')}" placeholder="https://xxxx.supabase.co"></div>
+          <div class="field full"><label for="set-supa-key">공개 키</label><input class="input" id="set-supa-key" value="${esc(s.supabase.anon_key || '')}" placeholder="eyJhbGciOi..."></div>
         </div>
-        <div class="row mt8" style="gap:6px"><button class="btn ghost sq" type="button" data-supa-test>연결 테스트</button><button class="btn soft sq" type="button" data-supa-save>저장</button><span class="small muted" id="supa-test-msg"></span></div>
-      </div>
+        <div class="row" style="gap:6px"><button class="btn ghost sq" type="button" data-supa-test>연결 확인</button><button class="btn soft sq" type="button" data-supa-save>저장</button><span class="small muted" id="supa-test-msg"></span></div>
+      </details>
 
-      <div class="card tight center small muted">락홈 (RakHome) v${esc(APP_VERSION)} · 로컬 저장 모드 · 검색 차단(noindex) · 비밀번호·카드번호 저장 안 함</div>
+      <div class="card tight center tiny muted">락홈 v${esc(APP_VERSION)} · 이 기기에만 저장 · 비밀번호·카드번호 저장 안 함</div>
     </div>`;
     sheet.querySelector('.sheet-body').innerHTML = html;
   };
@@ -679,14 +682,14 @@ export function openSettingsSheet(ctx) {
         if (t.closest('[data-set-export]')) {
           const payload = st().exportPayload({ includeSensitive });
           downloadText(`rakhome_backup_${todayKST()}.json`, JSON.stringify(payload, null, 2));
-          toast('백업 JSON을 내보냈어요');
+          toast('백업 파일을 내보냈어요');
           return;
         }
         if (t.closest('[data-set-import]')) { q('#set-import-file').click(); return; }
         const testBtn = t.closest('[data-supa-test]');
         if (testBtn) {
           const url = q('#set-supa-url').value.trim(), key = q('#set-supa-key').value.trim();
-          if (!url || !key) { toast('URL과 anon 키를 입력해 주세요'); return; }
+          if (!url || !key) { toast('주소와 공개 키를 입력해 주세요'); return; }
           const msg = q('#supa-test-msg'); msg.textContent = '확인 중…';
           const res = await Supa.testConnection(url, key);
           msg.textContent = res.ok ? '연결 성공' : `실패: ${res.message || res.status}`;
@@ -697,11 +700,11 @@ export function openSettingsSheet(ctx) {
         if (t.closest('[data-supa-save]')) {
           const s = st().state.settings;
           s.supabase = { ...s.supabase, url: q('#set-supa-url').value.trim(), anon_key: q('#set-supa-key').value.trim() };
-          st().save('supabase'); toast('Supabase 설정을 저장했어요 (연결 테스트로 확인하세요)');
+          st().save('supabase'); toast('Supabase 설정을 저장했어요');
           return;
         }
         if (t.closest('[data-set-reset]')) {
-          confirmSheet({ title: '빈 템플릿으로 초기화', lines: ['이 기기의 모든 락홈 데이터가 지워져요. 되돌릴 수 없어요.'], confirmText: '초기화', tone: 'danger', onConfirm: () => { st().reset(); window.__rakhome.applyTheme(); closeSheet(true); toast('초기화했어요'); } });
+          confirmSheet({ title: '빈 화면으로 초기화', lines: ['이 기기의 모든 락홈 데이터가 지워져요. 되돌릴 수 없어요.'], confirmText: '초기화', tone: 'danger', onConfirm: () => { st().reset(); window.__rakhome.applyTheme(); closeSheet(true); toast('초기화했어요'); } });
         }
       });
       sheet.addEventListener('change', async (e) => {
@@ -715,21 +718,25 @@ export function openSettingsSheet(ctx) {
             st().importPayload(obj, { mode });
             window.__rakhome.applyTheme(); window.__rakhome.refreshThemeFromSettings();
             closeSheet(true);
-            toast(mode === 'replace' ? 'JSON을 불러왔어요' : '빈 항목을 병합했어요');
+            toast(mode === 'replace' ? '파일을 불러왔어요' : '빈 칸을 채웠어요');
           } catch (err) { toast('JSON을 읽지 못했어요: ' + (err.message || '')); }
           return;
         }
         if (f.id === 'set-file-me' || f.id === 'set-file-wife' || f.id === 'set-file-cover') {
           if (!f.files || !f.files[0]) return;
+          const file = f.files[0];
+          f.value = '';
+          if (!isLikelyImageFile(file)) { toast('사진 파일만 넣을 수 있어요'); return; }
           try {
-            const size = f.id === 'set-file-cover' ? 1200 : 512;
-            const dataUrl = await processImageSquare(f.files[0], size, 0.8);
+            const dataUrl = f.id === 'set-file-cover'
+              ? await processImageCover(file, 720, 720, 0.82)
+              : await processImageSquare(file, 512, 0.8);
             const s = st().state;
             if (f.id === 'set-file-me') s.profile.me_photo = dataUrl;
             else if (f.id === 'set-file-wife') s.profile.wife_photo = dataUrl;
             else s.profile.cover_photo = dataUrl;
             st().save('photo'); window.__rakhome.refreshThemeFromSettings(); renderBody(sheet); toast('사진을 저장했어요');
-          } catch (err) { toast('사진을 처리하지 못했어요'); }
+          } catch (err) { console.warn('[rakhome] photo', err); toast(photoErrorMessage(err)); }
         }
       });
     },
@@ -746,8 +753,8 @@ export function openWidgetsSheet(ctx) {
     const wcls = `widget-preview w-${style}`;
     const w = (extra = '') => style === 'dark' ? wcls : style === 'light' ? wcls : wcls;
     return `<div class="stack">
-      <div class="card soft tight small">실제 지금 데이터로 미리 보여줘요. 웹 PWA 단독으로는 OS 홈 화면 위젯을 만들 수 없어요. <b>안드로이드</b>는 추후 Capacitor APK로 래핌할 때 위젯을 추가합니다(저장소 <b>android-widget-spec.md</b>). <b>iOS</b>는 Safari PWA 위젯 미지원 → 단축어/Scriptable에서 이 JSON을 받아 표시하는 대안이 있어요.</div>
-      <div class="row wrap between" style="gap:6px"><div class="seg" style="max-width:300px;width:100%"><button type="button" class="${style === 'transparent' ? 'active' : ''}" data-wg-style="transparent">투명</button><button type="button" class="${style === 'light' ? 'active' : ''}" data-wg-style="light">라이트</button><button type="button" class="${style === 'dark' ? 'active' : ''}" data-wg-style="dark">다크</button></div><button class="btn primary sq" type="button" data-wg-export>widget-snapshot.json 내보내기</button></div>
+      <div class="card soft tight small">지금 데이터로 미리 보여줘요. 웹 앱만으로는 홈 화면 위젯을 만들 수 없어요. 안드로이드 앱은 추후 위젯을 더할 예정이고, 아이폰은 단축어 앱에서 이 파일을 받아 표시할 수 있어요.</div>
+      <div class="row wrap between" style="gap:6px"><div class="seg" style="max-width:300px;width:100%"><button type="button" class="${style === 'transparent' ? 'active' : ''}" data-wg-style="transparent">투명</button><button type="button" class="${style === 'light' ? 'active' : ''}" data-wg-style="light">라이트</button><button type="button" class="${style === 'dark' ? 'active' : ''}" data-wg-style="dark">다크</button></div><button class="btn primary sq" type="button" data-wg-export>위젯 파일 내보내기</button></div>
       <div class="small bold muted">① 4×2 다가오는 4일 일정 + 오늘 지출·남은 생활비 + 빠른 입력</div>
       <div class="${w()}" data-widget="upcoming_4x2">
         <div class="row between"><b style="font-size:13.5px">${esc(up.title)}</b><span class="widget-sub">4×2</span></div>
@@ -767,7 +774,7 @@ export function openWidgetsSheet(ctx) {
             <div class="widget-sub">${esc(s.generated_at)} 기준</div>
           </div></div>
       </div>
-      <div class="tiny muted">테마 토글은 위 미리보기 배경만 바꿔요. 위젯 색은 앱의 테마·포인트 색(코랄/에메랄드)을 따릅니다.</div>
+      <div class="tiny muted">테마는 위 미리보기 배경만 바꿔요. 위젯 색은 앱의 테마·포인트 색(코랄/에메랄드)을 따릅니다.</div>
     </div>`;
   };
   openSheet({
@@ -780,7 +787,7 @@ export function openWidgetsSheet(ctx) {
         if (sb) { style = sb.dataset.wgStyle; paint(); return; }
         if (e.target.closest('[data-wg-export]')) {
           downloadText('widget-snapshot.json', JSON.stringify(snap(), null, 2));
-          toast('widget-snapshot.json 을 내보냈어요');
+          toast('위젯 파일을 내보냈어요');
         }
       });
     },
@@ -912,8 +919,8 @@ function openMediaSheet(id) {
         <div class="field full"><label for="md-title">${isDiary ? '제목 (일기 제목)' : '제목'}</label><input class="input" id="md-title" value="${esc(draft.title || '')}" placeholder="${isDiary ? '예: 12월 20일 일기' : '예: 제목'}"></div>
         <div class="field"><label for="md-owner">기록자</label><select class="input" id="md-owner">${MEDIA_OWNERS.map(([v, l]) => `<option value="${v}"${draft.owner === v ? ' selected' : ''}>${esc(v === 'shared' ? l : memberName(store().state.profile, v))}</option>`).join('')}</select></div>
         <div class="field"><label for="md-prog">진행 메모</label><input class="input" id="md-prog" value="${esc(draft.progress_note || '')}" placeholder="예: 5화 / 120쪽 / 플레이 12시간"></div>
-        <div class="field"><label for="md-start">시작일</label><input class="input" id="md-start" type="date" value="${esc(draft.start_date || '')}"></div>
-        <div class="field"><label for="md-end">종료일</label><input class="input" id="md-end" type="date" value="${esc(draft.end_date || '')}"></div>
+        <div class="field"><label for="md-start">시작일</label>${dateInputHTML('md-start', draft.start_date || '', { label: '시작일' })}</div>
+        <div class="field"><label for="md-end">종료일</label>${dateInputHTML('md-end', draft.end_date || '', { label: '종료일' })}</div>
       </div>
       <div class="card tight">
         <div class="small bold">별점 (0.5 단위 · 미입력 가능)</div>

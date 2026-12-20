@@ -1,6 +1,6 @@
 // 락홈(RakHome) v1.1.0 — 앱 셸: 라우터(5탭)·테마/포인트·잠금·전역 액션
 import { store } from './store.js';
-import { APP_VERSION, todayKST, prettyDate, esc, sha256Hex, processImageSquare, processImageCover, memberName, memberInitial } from './util.js';
+import { APP_VERSION, todayKST, prettyDate, esc, sha256Hex, processImageSquare, processImageCover, isLikelyImageFile, photoErrorMessage, memberName, memberInitial } from './util.js';
 import { openSheet, closeSheet, toast, confirmSheet } from './ui.js';
 import { setRuntimeMacro } from './engine.js';
 import { loadBundledBenefits } from './benefits.js';
@@ -88,7 +88,7 @@ export function renderTopbar() {
       <img class="brand-logo" src="./icons/icon-192.png" alt="락홈" width="30" height="30">
       <div class="grow">
         <div class="brand-name">락홈</div>
-        <div class="brand-date">${esc(prettyDate(todayKST()))}${s.meta.seed_loaded ? ' · 초기 시드 적용됨' : ''}</div>
+        <div class="brand-date">${esc(prettyDate(todayKST()))}${s.meta.seed_loaded ? ' · 처음 데이터 불러옴' : ''}</div>
       </div>
       <div class="avatars"><button type="button" class="avatar-btn" data-act="photo-open" data-kind="me" aria-label="${esc(memberName(s.profile, 'me'))} 사진 변경" title="${esc(memberName(s.profile, 'me'))} 사진 변경">${avatarHTML('me', s.profile)}</button><button type="button" class="avatar-btn" data-act="photo-open" data-kind="wife" aria-label="${esc(memberName(s.profile, 'wife'))} 사진 변경" title="${esc(memberName(s.profile, 'wife'))} 사진 변경">${avatarHTML('wife', s.profile)}</button></div>
     </div>
@@ -96,7 +96,7 @@ export function renderTopbar() {
       <button class="icon-btn" type="button" data-act="theme-cycle" aria-label="테마 전환 (${esc(themeSet)})" title="테마: ${esc(themeSet)}">${themeIcon}</button>
       <button class="icon-btn" type="button" data-act="accent-toggle" aria-label="포인트 색 전환 (${accent === 'emerald' ? '에메랄드' : '코랄'})" title="포인트 색: ${accent === 'emerald' ? '에메랄드' : '코랄'}"><span class="dot" style="width:14px;height:14px;background:var(--accent);border-radius:4px;display:inline-block"></span></button>
       <button class="icon-btn" type="button" data-act="open-settings" aria-label="설정" title="설정">⚙️</button>
-      <button class="icon-btn" type="button" data-act="open-drawer" aria-label="보조 서랍" title="보조 서랍">☰</button>
+      <button class="icon-btn" type="button" data-act="open-drawer" aria-label="더보기" title="더보기">☰</button>
     </div>
   </div>`;
 }
@@ -150,6 +150,8 @@ window.addEventListener('resize', () => requestAnimationFrame(runFabGuard));
 document.addEventListener('toggle', () => requestAnimationFrame(runFabGuard), true);
 // localStorage 용량 초과 등 저장 실패는 무음으로 넘기지 않는다
 window.addEventListener('rakhome-save-failed', () => { try { toast('저장 공간 부족 — 사진을 정리해 주세요'); } catch (e) {} });
+// 날짜 칸을 잘못 입력한 채 저장을 누르면 알려 준다(빨간 표시는 입력칸에 함께 표시)
+window.addEventListener('rakhome-date-invalid', () => { try { toast('날짜를 확인해 주세요 (예: 1990-01-31)'); } catch (e) {} });
 function switchTab(tab) {
   if (!TABS.find(t => t.id === tab)) return;
   const prev = TABS.find(t => t.id === currentTab);
@@ -209,19 +211,20 @@ function openPhotoSheet(kind = 'cover') {
     const inp = e.target.closest('[data-photo-input]');
     if (!inp || !inp.files || !inp.files[0]) return;
     const def = PHOTO_KINDS.find(x => x[0] === inp.dataset.photoInput); if (!def) return;
+    const file = inp.files[0];
+    inp.value = '';
+    if (!isLikelyImageFile(file)) { toast('사진 파일만 넣을 수 있어요'); return; }
     try {
-      const file = inp.files[0];
-      if (!/^image\//.test(file.type || '')) { toast('이미지 파일만 첨부할 수 있어요'); return; }
       const dataUrl = def[0] === 'cover'
         ? await processImageCover(file, def[3], def[4], def[5])
         : await processImageSquare(file, def[3], def[5]);
       store.state.profile[def[2]] = dataUrl;
       store.save('photo');
       closeSheet(true);
-      toast('사진을 저장했어요 · 기기에만');
+      toast('사진을 저장했어요 · 이 기기에만');
     } catch (err) {
-      console.error('[rakhome] photo error', err);
-      toast('사진을 처리하지 못했어요 — 다른 이미지로 시도해 주세요');
+      console.warn('[rakhome] photo error', err);
+      toast(photoErrorMessage(err));
     }
   });
 }

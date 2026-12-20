@@ -96,4 +96,48 @@ if (fs.existsSync(appGradlePath)) {
   console.log(`Updated app/build.gradle to v${appVersionName} (versionCode ${appVersionCode})`);
 }
 
+function findFile(dir, name) {
+  if (!fs.existsSync(dir)) return null;
+  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, ent.name);
+    if (ent.isDirectory()) { const f = findFile(p, name); if (f) return f; }
+    else if (ent.name === name) return p;
+  }
+  return null;
+}
+
+// 5. MainActivity — 사진 고르기(content://)를 캐시로 복사해 FileProvider URI로 WebView에 전달(Android WebView 사진 첨부 보강)
+try {
+  const mainJava = findFile(path.join(root, 'android', 'app', 'src', 'main', 'java'), 'MainActivity.java');
+  const tplPath = path.join(root, 'scripts', 'MainActivity.rakhome.java');
+  if (mainJava && fs.existsSync(tplPath)) {
+    const cur = fs.readFileSync(mainJava, 'utf-8');
+    const pm = /package\s+([a-zA-Z0-9_.]+)\s*;/.exec(cur);
+    const pkg = pm ? pm[1] : 'app.rakhome.couple';
+    fs.writeFileSync(mainJava, fs.readFileSync(tplPath, 'utf-8').replace('__PACKAGE__', pkg), 'utf-8');
+    console.log('Patched MainActivity.java (file picker copy-to-cache) package', pkg);
+  } else {
+    console.warn('WARN: MainActivity.java or template not found');
+  }
+} catch (e) { console.warn('MainActivity patch skipped:', e.message); }
+
+// 6. FileProvider 경로 + 매니페스트 provider
+const resDir2 = path.join(androidMain, 'res');
+try {
+  const resXml = path.join(resDir2, 'xml');
+  fs.mkdirSync(resXml, { recursive: true });
+  fs.writeFileSync(path.join(resXml, 'rakhome_paths.xml'),
+    '<?xml version="1.0" encoding="utf-8"?>\n<paths xmlns:android="http://schemas.android.com/apk/res/android">\n    <cache-path name="rakhome_picks" path="rakhome_picks/" />\n</paths>\n', 'utf-8');
+  const manifestPath = path.join(resDir2, '..', 'AndroidManifest.xml');
+  if (fs.existsSync(manifestPath)) {
+    let manifest = fs.readFileSync(manifestPath, 'utf-8');
+    if (!manifest.includes('androidx.core.content.FileProvider')) {
+      const provider = '    <provider\n        android:name="androidx.core.content.FileProvider"\n        android:authorities="${applicationId}.fileprovider"\n        android:exported="false"\n        android:grantUriPermissions="true">\n        <meta-data\n            android:name="android.support.FILE_PROVIDER_PATHS"\n            android:resource="@xml/rakhome_paths" />\n    </provider>\n';
+      manifest = manifest.replace('</application>', provider + '</application>');
+      fs.writeFileSync(manifestPath, manifest, 'utf-8');
+      console.log('Patched AndroidManifest.xml (FileProvider)');
+    }
+  }
+} catch (e) { console.warn('FileProvider patch skipped:', e.message); }
+
 console.log(`RAKHOME Android v${appVersionName} patch complete!`);

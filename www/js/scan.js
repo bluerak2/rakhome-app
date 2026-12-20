@@ -1,7 +1,7 @@
 // 전 탭 공통 📷 사진으로 추가 — Tesseract.js 온디맨드 로컬 OCR(CDN) + 텍스트 붙여넣기 폴백 + 확인·수정 시트
 // 향후 Gemini Vision 프록시(supabase/functions/vision-scan) 연동 슬롯: recognizeWithGeminiProxy()
 import {
-  esc, fmtWon, todayKST, currentMonthKST, uid, textOrNull, numOrNull, prettyDate, monthRange, memberName,
+  esc, fmtWon, todayKST, currentMonthKST, uid, textOrNull, numOrNull, prettyDate, monthRange, memberName, dateInputHTML,
 } from './util.js';
 import { openSheet, closeSheet, toast, confirmSheet } from './ui.js';
 import {
@@ -16,9 +16,9 @@ const TARGETS = [
   { id: 'food', icon: '🧊', label: '식품 · 유통기한', sub: '품목명·소비기한' },
   { id: 'consumable', icon: '🧻', label: '소모품', sub: '품목명·수량' },
   { id: 'label', icon: '🏷️', label: '가전 모델명 라벨', sub: '브랜드·모델명' },
-  { id: 'receipt', icon: '🧾', label: '결제·영수증 (다건)', sub: '카드 내역·결제알림·영수증 → 가계부 일괄' },
-  { id: 'bill', icon: '🏠', label: '아파트아이 관리비 (최대 8장)', sub: '중복 병합·분석·가계 연동' },
-  { id: 'checkup', icon: '🩺', label: '건강검진 결과지', sub: '지표 추출·추이 분석' },
+  { id: 'receipt', icon: '🧾', label: '결제·영수증 (다건)', sub: '카드 내역·결제알림·영수증 → 가계부에 한꺼번에' },
+  { id: 'bill', icon: '🏠', label: '아파트아이 관리비 (최대 8장)', sub: '겹친 항목 합치기·분석·가계부 연결' },
+  { id: 'checkup', icon: '🩺', label: '건강검진 결과지', sub: '수치 뽑기·변화 보기' },
   { id: 'payslip', icon: '💼', label: '급여명세서 · 건강보험료', sub: '건강보험료·실수령액 후보' },
   { id: 'stock', icon: '📈', label: '주식 잔고(나무증권)', sub: '계좌유형·평가금액·예수금·손익률' },
 ];
@@ -80,7 +80,7 @@ function parseByTarget(target, text) {
 export function openScanModal(preset = null, ctx = {}) {
   if (preset && typeof preset === 'string') { openTargetSheet(preset); return; }
   const html = `<div class="stack">
-    <div class="small muted">사진을 찍거나 캡처를 올리면 이 기기에서 OCR(Tesseract.js)로 글자를 읽어요. 사진은 서버로 보내지 않아요.</div>
+    <div class="small muted">사진을 찍거나 캡처를 올리면 이 기기에서 글자를 자동으로 읽어요. 사진은 밖으로 보내지 않아요.</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
       ${TARGETS.map(t => `<button type="button" class="card tight" style="display:flex;align-items:center;gap:8px;text-align:left;min-height:60px" data-scan-target="${t.id}">
         <span class="summary-ico" aria-hidden="true">${t.icon}</span><span class="grow"><span class="bold" style="font-size:13.5px">${esc(t.label)}</span><br><span class="tiny muted">${esc(t.sub)}</span></span>
@@ -109,9 +109,9 @@ function openTargetSheet(targetId) {
     <button class="btn primary block big" type="button" data-scan-pick>사진 선택 / 촬영</button>
     <div id="scan-preview" class="row wrap" style="gap:6px"></div>
     <div id="scan-status" class="small muted"></div>
-    <div class="field"><label for="scan-text">또는 인식된 텍스트 붙여넣기 (OCR 실패·오프라인 폴백)</label><textarea class="input" id="scan-text" placeholder="${target.id === 'bill' ? '청구월·총 납부금액·납부마감일·상세 항목이 적힌 텍스트를 붙여넣으세요' : '사진에서 읽은 글자를 붙여넣으세요'}"></textarea></div>
-    <button class="btn soft block" type="button" data-scan-parse>텍스트로 분석</button>
-    <div class="tiny muted">2차 고정확도 인식(Gemini Vision 프록시)은 Supabase 연결 후 사용할 수 있어요. API 키는 서버에만 보관됩니다.</div>
+    <div class="field"><label for="scan-text">또는 글자를 직접 붙여넣기</label><textarea class="input" id="scan-text" placeholder="${target.id === 'bill' ? '청구월·총 납부금액·납부마감일·상세 항목이 적힌 텍스트를 붙여넣으세요' : '사진에서 읽은 글자를 붙여넣으세요'}"></textarea></div>
+    <button class="btn soft block" type="button" data-scan-parse>붙여넣은 글자로 분석</button>
+    <div class="tiny muted">더 정확한 사진 인식은 Supabase를 연결하면 쓸 수 있어요.</div>
   </div>`;
   openSheet({
     title: `${target.icon} ${target.label}`, html, wide: true, id: 'scan-sheet',
@@ -126,7 +126,7 @@ function openTargetSheet(targetId) {
         files = list; texts = [];
         q('#scan-preview').innerHTML = list.map(f => `<img src="${URL.createObjectURL(f)}" alt="미리보기" style="height:72px;border-radius:8px;border:1px solid var(--line)">`).join('');
         busy = true;
-        status(`<span class="badge tone-accent">OCR 준비 중…</span>`);
+        status(`<span class="badge tone-accent">글자 읽는 중…</span>`);
         const out = [];
         for (let i = 0; i < list.length; i++) {
           try {
@@ -167,7 +167,13 @@ function openTargetSheet(targetId) {
 function confirmNeed(flags, field) {
   return Array.isArray(flags) && flags.includes(field) ? ' <span class="check-need">확인 필요</span>' : '';
 }
-const INPUT = (id, label, value, opts = {}) => `<div class="field${opts.full ? ' full' : ''}"><label for="${id}">${label}${opts.need ? ' <span class="check-need">확인 필요</span>' : ''}</label><input class="input" id="${id}" ${opts.type ? `type="${opts.type}"` : ''} ${opts.inputmode ? `inputmode="${opts.inputmode}"` : ''} value="${esc(value == null ? '' : value)}" placeholder="${esc(opts.ph || '')}"></div>`;
+const INPUT = (id, label, value, opts = {}) => {
+  if (opts.type === 'date' || opts.type === 'month') {
+    const cleanLabel = String(label).replace(/<[^>]*>/g, '').trim();
+    return `<div class="field${opts.full ? ' full' : ''}"><label for="${id}">${label}${opts.need ? ' <span class="check-need">확인 필요</span>' : ''}</label>${dateInputHTML(id, value == null ? '' : value, { label: cleanLabel, mode: opts.type === 'month' ? 'month' : 'date' })}</div>`;
+  }
+  return `<div class="field${opts.full ? ' full' : ''}"><label for="${id}">${label}${opts.need ? ' <span class="check-need">확인 필요</span>' : ''}</label><input class="input" id="${id}" ${opts.inputmode ? `inputmode="${opts.inputmode}"` : ''} value="${esc(value == null ? '' : value)}" placeholder="${esc(opts.ph || '')}"></div>`;
+};
 
 // ── 결과 확인·수정 시트 ───────────────────────────────
 export function openConfirmSheet(target, parsed, opts = {}) {
@@ -215,10 +221,10 @@ function confirmConsumable(parsed) {
   const html = `<div class="form-stack">
     ${INPUT('sc-name', '품목명', parsed.name, { full: true, need: flags.includes('name'), ph: '예: 화장실 휴지' })}
     <div class="form-grid">
-      <div class="field"><label for="sc-type">관리 방식</label><select class="input" id="sc-type"><option value="stock">잔량형 (−1/+N)</option><option value="cycle">주기형 (교체 완료)</option></select></div>
+      <div class="field"><label for="sc-type">관리 방식</label><select class="input" id="sc-type"><option value="stock">수량 관리</option><option value="cycle">주기 교체</option></select></div>
       ${INPUT('sc-qty', '수량', parsed.quantity, { inputmode: 'decimal', ph: '예: 30' })}
       ${INPUT('sc-unit', '단위', parsed.unit || '', { ph: '예: 롤' })}
-      ${INPUT('sc-cycle', '주기(일, 주기형만)', '', { inputmode: 'numeric', ph: '예: 90' })}
+      ${INPUT('sc-cycle', '주기(일)', '', { inputmode: 'numeric', ph: '예: 90' })}
     </div>
   </div>`;
   openSheet({
@@ -252,7 +258,7 @@ function confirmLabel(parsed) {
     <div class="form-grid">
       ${INPUT('sc-brand', '브랜드', parsed.brand || '', { need: flags.includes('brand') })}
       ${INPUT('sc-model', '모델명', parsed.model_name || '', { need: flags.includes('model_name'), ph: '예: DW30FB305CW0' })}
-      ${INPUT('sc-kind', '종류 힌트', parsed.kind_hint || '', { ph: '예: 식기세척기' })}
+      ${INPUT('sc-kind', '종류', parsed.kind_hint || '', { ph: '예: 식기세척기' })}
     </div>
     <div class="field"><label for="sc-ap">어느 가전에 반영할까요?</label><select class="input" id="sc-ap">${active.map(a => `<option value="${a.id}">${esc(a.brand || '')} ${esc(a.kind)} · ${esc(a.model_name || '모델명 없음')}</option>`).join('')}<option value="new">+ 새 가전으로 추가</option></select></div>
     <div class="tiny muted">저장 후 해당 가전의 [모델 교체]로 권장 주기를 다시 계산할 수 있어요.</div>
@@ -339,25 +345,25 @@ function confirmReceipt(entries) {
   const rows = entries.map((e, i) => {
     const rec = recommendCategory(st0, e.merchant || '');
     const dup = isDupTransaction(st0, e);
-    const cat = rec.cat || expCats.find(c => c.sub_name === '분류 미정/임시') || expCats[0];
+    const cat = rec.cat || expCats.find(c => c.sub_name === '분류 미정') || expCats[0];
     e._cat = cat ? cat.id : null; e._dup = dup; e._rec = rec.confident; e._cancel = e.status === '취소';
     return `<div class="card tight" data-rc-row="${i}">
       <div class="row" style="gap:8px;align-items:flex-start">
         <input type="checkbox" class="rc-check" data-idx="${i}" ${(!dup && !e._cancel) ? 'checked' : ''} style="width:22px;height:22px;margin-top:8px;flex:none">
         <div class="grow">
           <div class="form-grid">
-            <div class="field"><label>날짜</label><input class="input rc-date" data-idx="${i}" type="date" value="${esc(e.date)}"></div>
-            <div class="field"><label>금액</label><input class="input rc-amount" data-idx="${i}" inputmode="numeric" value="${e.amount}"></div>
+            <div class="field"><label>날짜</label>${dateInputHTML('rc-date-' + i, e.date, { label: '날짜', cls: 'rc-date', extra: `data-idx="${i}"` })}</div>
+            <div class="field"><label>금액</label><input class="input rc-amount" data-idx="${i}" inputmode="numeric" data-money value="${e.amount}"></div>
             <div class="field full"><label>가맹점·메모</label><input class="input rc-merchant" data-idx="${i}" value="${esc(e.merchant)}"></div>
-            <div class="field full"><label>카테고리 ${rec.confident ? '<span class="badge tone-ok">자동 추천</span>' : '<span class="check-need">확인 필요</span>'}</label><select class="input rc-cat" data-idx="${i}">${expCats.map(c => `<option value="${c.id}"${c.id === e._cat ? ' selected' : ''}>${esc(c.group_name)} · ${esc(c.sub_name)}</option>`).join('')}</select></div>
+            <div class="field full"><label>분류 ${rec.confident ? '<span class="badge tone-ok">자동 추천</span>' : '<span class="check-need">확인 필요</span>'}</label><select class="input rc-cat" data-idx="${i}">${expCats.map(c => `<option value="${c.id}"${c.id === e._cat ? ' selected' : ''}>${esc(c.group_name)} · ${esc(c.sub_name)}</option>`).join('')}</select></div>
           </div>
-          <div class="row wrap mt4" style="gap:4px">${e.status !== '승인' ? `<span class="badge tone-warn">${esc(e.status)}</span>` : ''}${e.method ? `<span class="badge tone-muted">${esc(e.method)}</span>` : ''}${dup ? '<span class="badge tone-warn">중복 의심 — 같은 날짜·금액 거래 있음(기본 해제)</span>' : ''}${e._rec ? '' : '<span class="badge tone-warn">카테고리 확인 필요</span>'}</div>
+          <div class="row wrap mt4" style="gap:4px">${e.status !== '승인' ? `<span class="badge tone-warn">${esc(e.status)}</span>` : ''}${e.method ? `<span class="badge tone-muted">${esc(e.method)}</span>` : ''}${dup ? '<span class="badge tone-warn">중복 의심 — 같은 날짜·금액 거래 있음(기본 해제)</span>' : ''}${e._rec ? '' : '<span class="badge tone-warn">분류 확인 필요</span>'}</div>
         </div>
       </div>
     </div>`;
   }).join('');
   const html = `<div class="stack">
-    <div class="small muted">${entries.length}건을 찾았어요. 저장할 항목만 체크하고 금액·가맹점·카테고리를 확인하세요. 취소 거래·중복 의심 거래는 기본 해제되어 있어요.</div>
+    <div class="small muted">${entries.length}건을 찾았어요. 저장할 항목만 체크하고 금액·가맹점·분류를 확인하세요. 취소 거래·중복 의심 거래는 기본 해제되어 있어요.</div>
     <div>${rows}</div>
   </div>`;
   openSheet({
@@ -398,7 +404,7 @@ function confirmReceipt(entries) {
         const created = [];
         for (const e of chosen) {
           const cat = st.categories.find(c => c.id === e._cat);
-          const tx = { id: uid('tx'), created_at: new Date(Date.now() + 9 * 3600e3).toISOString().replace('T', ' ').slice(0, 16), entry_date: e.date || todayKST(), kind: 'expense', amount: Math.round(e.amount), category_id: e._cat || cat?.id || ensureCategory(st, 'expense', '기타·비정기', '분류 미정/임시').id, budget_scope: 'living', member: 'shared', payment_method: e.method || null, memo: e.merchant || null, photo_path: null, needs_check: !e._rec };
+          const tx = { id: uid('tx'), created_at: new Date(Date.now() + 9 * 3600e3).toISOString().replace('T', ' ').slice(0, 16), entry_date: e.date || todayKST(), kind: 'expense', amount: Math.round(e.amount), category_id: e._cat || cat?.id || ensureCategory(st, 'expense', '기타·비정기', '분류 미정').id, budget_scope: 'living', member: 'shared', payment_method: e.method || null, memo: e.merchant || null, photo_path: null, needs_check: !e._rec };
           st.transactions.push(tx); created.push(tx);
           if (cat) cat.use_count = (cat.use_count || 0) + 1;
         }
@@ -415,9 +421,9 @@ function confirmStock(parsed) {
   const f = parsed.needs_check || [];
   const N = (v) => v != null ? String(v) : '';
   const html = `<div class="stack">
-    <div class="small muted">나무증권 잔고 캡처에서 뽑은 값이에요. 애매한 항목은 <b>확인 필요</b>로 표시돼 있으니 확인 후 저장하세요. <b>계좌번호는 저장하지 않으며</b> 가계부 실소비·생활비 예산과도 완전히 분리해 보관해요.</div>
+    <div class="small muted">나무증권 잔고 캡처에서 뽑은 값이에요. 애매한 항목은 <b>확인 필요</b>로 표시돼 있으니 확인 후 저장하세요. <b>계좌번호는 저장하지 않으며</b> 가계부 지출·생활비 예산과 따로 보관해요.</div>
     <div class="form-grid">
-      <div class="field"><label for="stk-date">기준일 ${f.includes('date') ? '<span class="check-need">확인 필요</span>' : ''}</label><input class="input" id="stk-date" type="date" value="${esc(parsed.date || todayKST())}"></div>
+      <div class="field"><label for="stk-date">기준일 ${f.includes('date') ? '<span class="check-need">확인 필요</span>' : ''}</label>${dateInputHTML('stk-date', parsed.date || todayKST(), { label: '기준일' })}</div>
       <div class="field"><label for="stk-type">계좌 유형 ${f.includes('account_type') ? '<span class="check-need">확인 필요</span>' : ''}</label><select class="input" id="stk-type"><option value=""${!parsed.account_type ? ' selected' : ''}>미확인</option>${['ISA', 'CMA', '일반', 'IRP·연금저축'].map(v => `<option value="${v}"${parsed.account_type === v ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
       <div class="field"><label for="stk-total">총 평가금액 ${f.includes('total_value') ? '<span class="check-need">확인 필요</span>' : ''}</label><input class="input" id="stk-total" inputmode="numeric" value="${esc(N(parsed.total_value))}"></div>
       <div class="field"><label for="stk-cash">예수금 ${f.includes('cash') ? '<span class="check-need">확인 필요</span>' : ''}</label><input class="input" id="stk-cash" inputmode="numeric" value="${esc(N(parsed.cash))}"></div>
@@ -426,10 +432,10 @@ function confirmStock(parsed) {
       <div class="field"><label for="stk-pct">수익률(%) ${f.includes('return_pct') ? '<span class="check-need">확인 필요</span>' : ''}</label><input class="input" id="stk-pct" inputmode="decimal" value="${esc(N(parsed.return_pct))}"></div>
       <div class="field full"><label for="stk-hold">주요 보유종목 메모 ${f.includes('holdings_memo') ? '<span class="check-need">확인 필요</span>' : ''}</label><textarea class="input" id="stk-hold" rows="3" placeholder="예: ETF 60% / 개별주 40% (계좌번호는 적지 마세요)">${esc(parsed.holdings_memo || '')}</textarea></div>
     </div>
-    <div class="tiny muted">입력값은 <b>투자·주식 현황</b> 스냅샷으로만 저장되며 가계부 수입/지출 합계에는 포함되지 않아요.</div>
+    <div class="tiny muted">입력값은 <b>투자 기록</b>으로만 저장되고 가계부 수입·지출 합계에는 포함되지 않아요.</div>
   </div>`;
   openSheet({
-    title: '주식 잔고 확인 · 저장', html, wide: true, foot: '<button class="btn ghost auto" type="button" data-cancel>취소</button><button class="btn primary" type="button" data-save>스냅샷 저장</button>',
+    title: '주식 잔고 확인 · 저장', html, wide: true, foot: '<button class="btn ghost auto" type="button" data-cancel>취소</button><button class="btn primary" type="button" data-save>기록 저장</button>',
     onMount(sheet) {
       let busy = false;
       sheet.querySelector('[data-cancel]').addEventListener('click', () => closeSheet(true));
@@ -446,7 +452,7 @@ function confirmStock(parsed) {
         st.state.stock_snapshots.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
         st.save('scan-stock');
         closeSheet(true);
-        toast(`주식 스냅샷 저장 · 총 평가 ${fmtWon(snap.total_value)} (가계부 합계와 분리)`);
+        toast(`주식 기록 저장 · 총 평가 ${fmtWon(snap.total_value)} (가계부와 따로)`);
       });
     },
   });
@@ -459,7 +465,7 @@ function confirmBill(parsed) {
   const items = parsed.items || [];
   const itemRows = items.map(it => `<div class="row between" style="padding:4px 0;border-bottom:1px solid var(--line);min-height:30px"><span class="small bold">${esc(it.name)}${it.usage != null ? `<span class="muted" style="font-weight:600"> ${esc(String(it.usage))}${esc(it.unit || '')}</span>` : ''}${it.conflict ? ' <span class="check-need">중복 값 불일치</span>' : ''}</span><span class="small num bold">${it.amount != null ? esc(fmtWon(it.amount)) : '<span class="check-need">확인 필요</span>'}</span></div>`).join('');
   const html = `<div class="form-stack">
-    <div class="card accent tight small">저장하면 ① 납부 마감일에 <b>관리비 납부 일정</b> ② <b>가계부 지출</b>(주거·관리·공과금 → 아파트 관리비) ③ 관리비 예산 롤오버·장기수선충당금 누적 ④ 분석 카드가 자동 반영돼요.</div>
+    <div class="card accent tight small">저장하면 납부 일정·가계부 지출·관리비 분석 카드에 한 번에 반영돼요.</div>
     <div class="form-grid">
       ${INPUT('sb-month', '청구월', parsed.billing_month || '', { type: 'month', need: flags.includes('billing_month') })}
       ${INPUT('sb-total', '총 납부액', parsed.total_amount != null ? parsed.total_amount : '', { inputmode: 'numeric', need: flags.includes('total_amount') })}

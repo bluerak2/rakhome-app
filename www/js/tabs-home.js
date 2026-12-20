@@ -6,7 +6,7 @@ import * as Extra from './views-extra.js';
 import { computeCycleAnalysis, CYCLE_DISCLAIMER } from './cycle.js';
 
 export const UP_ICON = { event: '🗓️', payment: '💳', maturity: '⏳', cancel: '🚫', expiry: '🧊', low: '🧻', care: '🧹', bill: '🏠', reminder: '📌', edd: '👶', leave: '🏖️' };
-const UP_LABEL = { event: '오늘 일정', payment: '결제일', maturity: '만기·갱신', cancel: '해지 예정', expiry: '소비기한', low: '잔량 부족', care: '케어', bill: '관리비', reminder: '만기·행정', edd: '출산예정일', leave: '휴직' };
+const UP_LABEL = { event: '오늘 일정', payment: '결제일', maturity: '만기·갱신', cancel: '해지 예정', expiry: '소비기한', low: '부족', care: '케어', bill: '관리비', reminder: '만기·행정', edd: '출산예정일', leave: '휴직' };
 function dlabel(dateStr, today) { const d = diffDays(today, dateStr); return d == null ? '' : d === 0 ? '오늘' : d > 0 ? `D-${d}` : `D+${-d}`; }
 function cycleHomeLines(state, today) {
   const c = state.cycles || { periods: [], pills: [], ovulations: [], luteal: 14 };
@@ -75,7 +75,7 @@ export function openMissingSheet(state, ctx) {
   }
   for (const c of state.consumables) {
     if (c.care_type === 'stock' && (c.current_qty == null || c.reorder_threshold == null)) {
-      const miss = []; if (c.current_qty == null) miss.push('현재 잔량'); if (c.reorder_threshold == null) miss.push('재구매 임계치');
+      const miss = []; if (c.current_qty == null) miss.push('남은 수량'); if (c.reorder_threshold == null) miss.push('알림 기준');
       lines.push(`<div class="entry-row"><div class="entry-main"><div class="entry-title">${esc(c.name)}</div><div class="entry-sub">${esc(miss.join(' · '))}</div></div><span class="chip-unknown">미입력</span></div>`);
     }
   }
@@ -104,15 +104,15 @@ export function render(state) {
   if (!hs.hasIncomeInput) {
     banner = `<div class="banner"><span aria-hidden="true">💰</span><span class="banner-txt">이번 달 급여 미입력</span><button class="btn primary sq" type="button" data-act="go-assets">입력</button></div>`;
   } else if (!hs.plan) {
-    banner = `<div class="banner"><span aria-hidden="true">📊</span><span class="banner-txt">배분 미적용</span><button class="btn soft sq" type="button" data-act="go-assets">보기</button></div>`;
+    banner = `<div class="banner"><span aria-hidden="true">📊</span><span class="banner-txt">월급 나누기 전</span><button class="btn soft sq" type="button" data-act="go-assets">보기</button></div>`;
   }
 
   // Hero
   const pct = hs.livingBudget > 0 ? Math.min(100, Math.max(0, hs.livingPct)) : 0;
   const neg = hs.remaining < 0;
   const incomeLine = hs.hasIncomeInput
-    ? `급여 <b>${fmtWon(hs.income.total)}</b> · 가용 <b>${fmtWon(hs.available)}</b> · 잔여 <b>${hs.remainder >= 0 ? '+' : '−'}${fmtWon(Math.abs(hs.remainder)).replace('원', '')}원</b>`
-    : `급여 <b>미입력</b> · 가용 <b>—</b> · 잔여 <b>—</b>`;
+    ? `급여 <b>${fmtWon(hs.income.total)}</b> · 쓸 돈 <b>${fmtWon(hs.available)}</b> · 남는 돈 <b>${hs.remainder >= 0 ? '+' : '−'}${fmtWon(Math.abs(hs.remainder)).replace('원', '')}원</b>`
+    : `급여 <b>미입력</b> · 쓸 돈 <b>—</b> · 남는 돈 <b>—</b>`;
 
   // D-day 배지 (임박 1~2개)
   const badges = ups.filter(u => u.dday && u.dday.days <= 14).slice(0, 2);
@@ -155,7 +155,7 @@ export function render(state) {
   const leaveLines = leaveSummary.map(l => {
     if (l.active) return l.end_date ? `🏖️ ${l.memberLabel} ${l.kindLabel} 진행 중 · 종료 ${dlabel(l.end_date, today)}` : `🏖️ ${l.memberLabel} ${l.kindLabel} 진행 중 · 종료일 미확정`;
     if (l.upcoming) return `🏖️ ${dlabel(l.start_date, today)} ${l.memberLabel} ${l.kindLabel} 시작 예정`;
-    if (!l.start_date && l.end_date) return `🏖️ ${l.memberLabel} ${l.kindLabel} 종료 ${dlabel(l.end_date, today)}${l.endDday != null && l.endDday >= 0 ? '' : ' (지남)'} · 시작일 미확인`;
+    if (!l.start_date && l.end_date) return `🏖️ ${l.memberLabel} ${l.kindLabel} 종료 ${dlabel(l.end_date, today)}${l.endDday != null && l.endDday >= 0 ? '' : ' (지남)'} · 시작일 미입력`;
     return null;
   }).filter(Boolean);
   const showCycleHome = state.settings.show_cycle_home !== false;
@@ -179,7 +179,7 @@ export function render(state) {
           <div class="hero-sub">${hs.leftDays}일 · 하루 ${esc(fmtWon(hs.perDay))} · ${esc(fmtWon(hs.livingSpent))} / ${esc(fmtWon(hs.livingBudget))} (${Math.round(hs.livingPct)}%)</div>
           <div class="hero-sub" style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
             <span style="min-width:0;word-break:keep-all;overflow-wrap:anywhere">${incomeLine}</span>
-            ${banner ? '' : '<button type="button" class="link-btn" style="flex:none" data-act="go-assets">배분 ›</button>'}
+            ${banner ? '' : '<button type="button" class="link-btn" style="flex:none" data-act="go-assets">월급 나누기 ›</button>'}
           </div>
         </div>
         ${badgeHTML}
@@ -191,7 +191,7 @@ export function render(state) {
           <div class="row wrap" style="gap:6px">
             <button class="btn soft sq grow" type="button" data-act="open-drawer">🎁 혜택</button>
             <button class="btn ghost sq grow" type="button" data-act="go-calendar-today">📅 오늘</button>
-            <button class="btn icon ghost" type="button" data-act="open-drawer" aria-label="보조 서랍">☰</button>
+            <button class="btn icon ghost" type="button" data-act="open-drawer" aria-label="더보기">☰</button>
           </div>
         </div>
         <div class="card tight">
