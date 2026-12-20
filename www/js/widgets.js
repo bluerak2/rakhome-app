@@ -148,6 +148,7 @@ export function buildWidgetMonth(state, today) {
   const active = ((state && state.events) || []).filter(e => e && e.date && !e.done);
   const profile = (state && state.profile) || {};
   const ownerRank = { shared: 0, me: 1, wife: 2 };
+  const OWNER_CLASS_MAP = { me: 'me', wife: 'wife', shared: 'shared' };
   const eventsByDate = {};
   for (const e of active) {
     const ds = String(e.date).slice(0, 10);
@@ -162,6 +163,7 @@ export function buildWidgetMonth(state, today) {
     let chip = '';
     let more = 0;
     let hasEvent = false;
+    let owner = '';
     if (inMonth) {
       const list = (eventsByDate[ds] || []).slice().sort((a, b) => {
         const ta = a.time ? String(a.time) : '99:99', tb = b.time ? String(b.time) : '99:99';
@@ -170,7 +172,7 @@ export function buildWidgetMonth(state, today) {
       const labels = [];
       for (const e of list) {
         const c = compactCalendarChipTitle(e.title, profile, 4);
-        if (c && !labels.includes(c)) labels.push(c);
+        if (c && !labels.includes(c)) { labels.push(c); if (labels.length === 1) owner = OWNER_CLASS_MAP[e.owner] || 'shared'; }
       }
       hasEvent = labels.length > 0;
       chip = labels[0] || '';
@@ -186,6 +188,7 @@ export function buildWidgetMonth(state, today) {
       chip,
       more,
       chipText: chip ? (more > 0 ? `${chip}+${more}` : chip) : '',
+      owner,
     });
   }
   // 5/6행 최적화: 뒤쪽 주가 전부 다음 달 날짜면 그 주(들)을 접는다 (4~6행)

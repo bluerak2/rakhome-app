@@ -915,7 +915,7 @@ export function openWidgetsSheet(ctx) {
         <div class="wm-head-row"><div class="wm-head">${esc(mo.label)}</div>${mo.periodBadge ? `<span class="wm-period">${esc(mo.periodBadge)}</span>` : ''}</div>
         <div class="wm-grid">
           ${['일', '월', '화', '수', '목', '금', '토'].map((wd, i) => `<span class="wm-wd${i === 0 ? ' sun' : i === 6 ? ' sat' : ''}">${wd}</span>`).join('')}
-          ${mo.days.slice(0, (mo.rows || 6) * 7).map(dd => `<span class="wm-day${dd.inMonth ? '' : ' out'}${dd.isToday ? ' today' : ''}${dd.isSun ? ' sun' : ''}${dd.isSat ? ' sat' : ''}"><b class="wm-num">${dd.d}</b><em class="wm-chip${dd.chipText ? ' on' : ''}">${esc(dd.chipText || '')}</em></span>`).join('')}
+          ${mo.days.slice(0, (mo.rows || 6) * 7).map(dd => `<span class="wm-day${dd.inMonth ? '' : ' out'}${dd.isToday ? ' today' : ''}${dd.isSun ? ' sun' : ''}${dd.isSat ? ' sat' : ''}"><b class="wm-num">${dd.d}</b><em class="wm-chip${dd.chipText ? ' on' : ''}">${(dd.chipText && dd.owner) ? `<i class="wm-odot ${esc(dd.owner)}" aria-hidden="true"></i>` : ''}${esc(dd.chipText || '')}</em></span>`).join('')}
         </div>
         <div class="wm-week-head">이번 주</div>
         ${mo.weekEvents.length ? mo.weekEvents.slice(0, (mo.rows || 6) === 5 ? 5 : 4).map(ev => `<div class="wm-ev"><span class="wm-ev-date">${esc(ev.dateLabel)}</span>${esc(ev.title)}${ev.time ? `<span class="wm-ev-time">${esc(ev.time)}</span>` : ''}</div>`).join('') : '<div class="widget-sub">이번 주 일정이 없습니다</div>'}

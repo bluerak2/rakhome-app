@@ -8,6 +8,9 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
+import android.text.SpannableString;
+import android.text.Spanned;
+import android.text.style.ForegroundColorSpan;
 import android.view.View;
 import android.widget.RemoteViews;
 
@@ -169,15 +172,30 @@ public class RakHomeMonthWidgetProvider extends AppWidgetProvider {
           v.setTextColor(DAY_IDS[i], !inMonth ? muted : isSun ? sun : isSat ? sat : ink);
         }
         // v1.2.7: 날짜 아래 초단축 일정 키워드 칩 (없으면 '' — 예전 payload 는 hasEvent → '•')
+        //  · 소유자(나/배우자/공동)가 있으면 글자 앞에 소유자 색 점 '●' (SpannableString, 실패 시 일반 텍스트로 폴백)
         String chip = "";
         try { chip = d.optString("chipText", ""); } catch (Exception ignored) {}
         if (chip == null) chip = "";
         if (chip.isEmpty() && d.optBoolean("hasEvent", false)) chip = "•";
-        v.setTextViewText(CHIP_IDS[i], chip);
+        String owner = "";
+        try { owner = d.optString("owner", ""); } catch (Exception ignored) {}
+        if (owner == null) owner = "";
+        if (!chip.isEmpty() && !owner.isEmpty() && !"•".equals(chip)) {
+          try {
+            SpannableString ss = new SpannableString("● " + chip);
+            ss.setSpan(new ForegroundColorSpan(RakHomeWidgetProvider.ownerColor(owner, dark)), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            v.setCharSequence(CHIP_IDS[i], "setText", ss);
+          } catch (Exception ex) {
+            v.setTextViewText(CHIP_IDS[i], chip);
+          }
+        } else {
+          v.setTextViewText(CHIP_IDS[i], chip);
+        }
+        try { v.setTextColor(CHIP_IDS[i], inMonth ? rowInk : muted); } catch (Exception ignored) {}
       }
       JSONArray evs = null;
       try { evs = m.optJSONArray("weekEvents"); } catch (Exception ignored) {}
-      int weekMax = rows == 4 ? 6 : rows == 5 ? 5 : 4;
+      int weekMax = rows == 4 ? 6 : rows == 5 ? 5 : 3;
       int n = evs == null ? 0 : Math.min(weekMax, evs.length());
       for (int i = 0; i < 6; i++) {
         JSONObject e = null;

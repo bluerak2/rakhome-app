@@ -130,6 +130,13 @@ public class RakHomeWidgetProvider extends AppWidgetProvider {
   public static int satColor(boolean dark) { return dark ? DARK_SAT : LIGHT_SAT; }
   public static int todayInkColor(boolean dark) { return dark ? 0xFF121418 : 0xFFFFFFFF; }
 
+  // v1.2.7 — 위젯 달력 칩 앞 소유자 색 점 (앱 달력 칩의 왼쪽 색 바와 같은 색)
+  public static int ownerColor(String owner, boolean dark) {
+    if ("me".equals(owner)) return dark ? 0xFF60A5FA : 0xFF2563EB;
+    if ("wife".equals(owner)) return dark ? 0xFFF472B6 : 0xFFBE185D;
+    return dark ? 0xFF5EEAD4 : 0xFF0F766E;
+  }
+
   public static int rootBgResource(boolean dark) {
     return dark ? R.drawable.widget_bg_dark : R.drawable.widget_bg_light;
   }
