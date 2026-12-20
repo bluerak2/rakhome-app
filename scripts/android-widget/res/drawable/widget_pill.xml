@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 락홈 v1.2.4 — 위젯 알약 배지·빠른 입력 버튼 기본 배경(미리보기용 · 시스템 다크/라이트 자동) -->
+<!-- 락홈 v1.2.5 — 위젯 알약 배지·빠른 입력 버튼 기본 배경(미리보기용 · 시스템 다크/라이트 자동) -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <solid android:color="@color/widget_rakhome_accent_soft" />

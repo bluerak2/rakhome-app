@@ -653,7 +653,7 @@ export function openSettingsSheet(ctx) {
       </div>
 
       <div class="card set-card">
-        <div class="row between"><div class="set-title">알림</div><span class="small muted" id="set-notify-status" data-notify-platform="${notifyPlatform()}">${esc(notifyStatusText(notifyPermissionStatus()))}</span></div>
+        <div class="row between"><div class="set-title">알림<span class="tiny muted" data-notify-limit style="margin-left:6px;font-weight:400">7일 이상 앱을 안 열면 알림 예약이 끊겨요</span></div><span class="small muted" id="set-notify-status" data-notify-platform="${notifyPlatform()}">${esc(notifyStatusText(notifyPermissionStatus()))}</span></div>
         <div class="row wrap" style="gap:6px"><button class="btn ghost sq" type="button" data-set-notify>알림 켜기</button><button class="btn ghost sq" type="button" data-set-notify-test>테스트 알림</button></div>
         <div class="notify-prefs">
           ${NOTIFY_PREF_META.map(m => `<label class="notify-pref"><input type="checkbox" data-notify-pref="${m.key}" ${notifyPrefs(st)[m.key] ? 'checked' : ''}><span class="np-label"><span class="np-name">${esc(m.label)}</span><span class="np-hint">${esc(m.hint)}</span></span></label>`).join('')}
@@ -901,7 +901,7 @@ export function openWidgetsSheet(ctx) {
         <div class="wg-col"><div class="small bold muted wg-title">② 2×2 남은 생활비 · 예산</div>
           <div class="${w()} widget-2x2" data-widget="budget_2x2">
             <div><div class="widget-sub">${esc(bg.title)}</div><div class="widget-num">${esc(fmtWon(bg.remaining_living))}</div></div>
-            <div><div class="progress"><i style="width:${Math.min(100, Math.max(0, bg.pct))}%"></i></div><div class="widget-sub" style="margin-top:4px"><span class="wg-line">예산 ${esc(fmtMan(bg.living_budget))} · ${bg.pct}%</span><span class="wg-line">하루 ${esc(fmtMan(bg.per_day))}</span></div></div>
+            <div><div class="progress"><i style="width:${Math.min(100, Math.max(0, bg.pct))}%"></i></div><div class="widget-sub" style="margin-top:4px"><span class="wg-line">예산 ${esc(fmtMan(bg.living_budget))} 중 ${bg.pct}% 사용</span><span class="wg-line">하루 ${esc(fmtMan(bg.per_day))} 가능</span></div></div>
           </div></div>
         <div class="wg-col"><div class="small bold muted wg-title">③ 2×2 임박 D-day</div>
           <div class="${w()} widget-2x2" data-widget="dday_2x2">

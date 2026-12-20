@@ -8,16 +8,19 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
+import android.view.View;
 import android.widget.RemoteViews;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * 락홈 v1.2.4 — ① 4×2 다가오는 4일 위젯.
+ * 락홈 v1.2.5 — ① 4×2 다가오는 4일 위젯.
  *
- * · 헤더 '락홈 · 다가오는 4일' (+ 오른쪽 4×2) → 4행(오늘/내일/화/수 — 왼쪽 요일 bold + 오른쪽 요약)
+ * · 헤더 '락홈 · 다가오는 4일' → 4행(오늘/내일/화/수 — 왼쪽 요일 bold + 오른쪽 요약)
  *   → footer '오늘 지출 N원 · 남은 생활비 N원' + '+ 빠른 입력' 알약 버튼.
+ * · v1.2.5: 헤더 오른쪽의 '4×2' 크기 라벨을 없앴다(위젯에는 필요 없는 미리보기용 표시였음).
+ *  4일 모두 일정이 없으면 '일정 없음' 4행 대신 '앞으로 4일간 일정이 없습니다' 한 줄(ws_empty)로 보여 준다.
  * · '+ 빠른 입력' 탭 → MainActivity 를 rakhom://quick-add (extra rakhome_quick_add=true) 로 열어
  *   앱 부팅 후 지출/수입 추가 시트가 바로 열린다.
  * · 나머지 탭(어디를 눌러도) → 락홈 앱 실행.
@@ -28,6 +31,7 @@ public class RakHomeScheduleWidgetProvider extends AppWidgetProvider {
   public static final String QUICK_ADD_URI = "rakhome://quick-add";
   public static final String EXTRA_QUICK_ADD = "rakhome_quick_add";
 
+  private static final int[] ROW_IDS = { R.id.ws_row1, R.id.ws_row2, R.id.ws_row3, R.id.ws_row4 };
   private static final int[] DAY_IDS = { R.id.ws_day1, R.id.ws_day2, R.id.ws_day3, R.id.ws_day4 };
   private static final int[] SUM_IDS = { R.id.ws_sum1, R.id.ws_sum2, R.id.ws_sum3, R.id.ws_sum4 };
   private static final int[] DIV_IDS = { R.id.ws_div1, R.id.ws_div2, R.id.ws_div3 };
@@ -87,7 +91,7 @@ public class RakHomeScheduleWidgetProvider extends AppWidgetProvider {
 
     v.setInt(R.id.ws_root, "setBackgroundResource", RakHomeWidgetProvider.rootBgResource(dark));
     v.setTextColor(R.id.ws_head, ink);
-    v.setTextColor(R.id.ws_size, muted);
+    v.setTextColor(R.id.ws_empty, muted);
     for (int id : DAY_IDS) v.setTextColor(id, ink);
     for (int id : SUM_IDS) v.setTextColor(id, muted);
     for (int id : DIV_IDS) v.setInt(id, "setBackgroundColor", divider);
@@ -98,12 +102,21 @@ public class RakHomeScheduleWidgetProvider extends AppWidgetProvider {
     JSONArray days = null;
     try { days = p.optJSONArray("days"); } catch (Exception ignored) {}
     if (days != null) {
+      int dayCount = Math.min(4, days.length());
+      int allEmpty = dayCount > 0 ? 1 : 0;
       for (int i = 0; i < 4; i++) {
         JSONObject d = null;
-        try { d = days.optJSONObject(i); } catch (Exception ignored) {}
+        if (i < dayCount) { try { d = days.optJSONObject(i); } catch (Exception ignored) {} }
         if (d == null) continue;
         v.setTextViewText(DAY_IDS[i], RakHomeWidgetProvider.text(d, "label", ""));
         v.setTextViewText(SUM_IDS[i], RakHomeWidgetProvider.text(d, "summary", "일정 없음"));
+        if (d.optInt("count", 0) > 0) allEmpty = 0;
+      }
+      // v1.2.5 — 4일 모두 일정이 없으면 '일정 없음' 4행 대신 한 줄 안내만 보여 준다.
+      if (allEmpty == 1) {
+        for (int i = 0; i < 4; i++) v.setViewVisibility(ROW_IDS[i], View.GONE);
+        for (int i = 0; i < 3; i++) v.setViewVisibility(DIV_IDS[i], View.GONE);
+        v.setViewVisibility(R.id.ws_empty, View.VISIBLE);
       }
     }
     v.setTextViewText(R.id.ws_foot, RakHomeWidgetProvider.text(p, "scheduleFoot", "오늘 지출 — · 남은 생활비 —원"));

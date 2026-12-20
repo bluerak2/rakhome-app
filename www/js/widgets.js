@@ -22,6 +22,23 @@ export function compactWidgetTitle(title) {
   return t.trim();
 }
 
+// v1.2.5 — 위젯 D-day 목록 중복 판정용 키: 앞의 소유자 표기(표시 이름·본인·아내·공동)를 떼고 공백을 정리한다.
+//  예) '본인 질병휴직' · '(표시 이름) 질병휴직' → 둘 다 '질병휴직' (휴직 종료일과 '종료 확인' 리마인더가 같은 날 두 줄로 보이던 문제)
+//  ※ 이 키는 중복 판정에만 쓰고 화면에 보여 줄 제목은 compactWidgetTitle() 결과를 그대로 쓴다.
+export function widgetDedupeTitle(title, profile) {
+  const orig = String(title == null ? '' : title).replace(/\s+/g, ' ').trim();
+  if (!orig) return '';
+  const owners = [memberName(profile, 'me'), memberName(profile, 'wife'), '본인', '아내', '공동']
+    .map(x => String(x || '').trim()).filter(Boolean)
+    .sort((a, b) => b.length - a.length);
+  let t = orig;
+  for (const n of owners) {
+    if (t === n) { t = ''; break; }
+    if (t.startsWith(n + ' ')) { t = t.slice(n.length + 1).trim(); break; }
+  }
+  return t || orig;
+}
+
 export function buildWidgetSnapshot(state) {
   const today = todayKST();
   const hs = getHomeSummary(state);

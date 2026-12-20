@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 락홈 v1.2.4 — ① 4×2 다가오는 4일 위젯 (RakHomeScheduleWidgetProvider)
-     · 헤더 '락홈 · 다가오는 4일' + 오른쪽 4×2 (+ 구분선 3개) + footer 오늘 지출·남은 생활비 + '+ 빠른 입력' 알약 버튼
+<!-- 락홈 v1.2.5 — ① 4×2 다가오는 4일 위젯 (RakHomeScheduleWidgetProvider)
+     · 헤더 '락홈 · 다가오는 4일' (+ 구분선 3개) + footer 오늘 지출·남은 생활비 + '+ 빠른 입력' 알약 버튼
      · 4행: 오늘 / 내일 / 화 / 수 — 왼쪽 요일 라벨 bold + 오른쪽 요약(일정 없음/제목)
+     · v1.2.5: 헤더 오른쪽의 '4×2' 크기 라벨 제거, 4일 모두 일정이 없으면 4행 대신 한 줄 안내(ws_empty)
      · 기본 문구는 중립 예시·빈 상태만 둔다. 모든 글자 autoSize + maxLines=1 로 말줄임 최소화.
      · RemoteViews 는 @RemoteView 가 붙은 클래스만 인플레이트할 수 있다(android.view.View 금지 → "위젯을 추가할 수 없습니다.").
        그래서 구분선도 <View> 대신 @RemoteView 인 <FrameLayout> 1dp 로 그린다. -->
@@ -43,18 +44,6 @@
                 android:autoSizeMinTextSize="10sp"
                 android:autoSizeMaxTextSize="13.5sp"
                 android:autoSizeStepGranularity="0.5sp"
-                android:includeFontPadding="false" />
-
-            <TextView
-                android:id="@+id/ws_size"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="8dp"
-                android:text="@string/widget_schedule_size"
-                android:textColor="@color/widget_rakhome_muted"
-                android:textSize="10.5sp"
-                android:textStyle="bold"
-                android:maxLines="1"
                 android:includeFontPadding="false" />
         </LinearLayout>
 
@@ -231,6 +220,26 @@
                 android:autoSizeStepGranularity="0.5sp"
                 android:includeFontPadding="false" />
         </LinearLayout>
+
+        <!-- 4일 모두 일정이 없을 때 한 줄 안내 (v1.2.5 · 기본은 숨김) -->
+        <TextView
+            android:id="@+id/ws_empty"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:gravity="center_vertical"
+            android:text="@string/widget_schedule_empty_all"
+            android:textColor="@color/widget_rakhome_muted"
+            android:textSize="12.5sp"
+            android:textStyle="bold"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="9sp"
+            android:autoSizeMaxTextSize="12.5sp"
+            android:autoSizeStepGranularity="0.5sp"
+            android:includeFontPadding="false"
+            android:visibility="gone" />
 
         <!-- footer: 오늘 지출 · 남은 생활비 + '+ 빠른 입력' -->
         <LinearLayout

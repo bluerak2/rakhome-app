@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 락홈 v1.2.4 — ③ 2×2 임박 D-day 위젯 정보 (RakHomeDdayWidgetProvider)
+<!-- 락홈 v1.2.5 — ③ 2×2 임박 D-day 위젯 정보 (RakHomeDdayWidgetProvider)
      · targetCellWidth/Height 2×2 (Android 12+) · minWidth 140dp · minHeight 110dp
      · previewLayout: 삼성 One UI 위젯 목록에서 실제 카드 모양(중립 예시)으로 미리 보인다 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"

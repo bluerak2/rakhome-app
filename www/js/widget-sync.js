@@ -1,11 +1,11 @@
-// 락홈 v1.2.3 — Android 홈 화면 위젯 3종 동기화 (window.RakHomeWidget 브리지)
+// 락홈 v1.2.5 — Android 홈 화면 위젯 3종 동기화 (window.RakHomeWidget 브리지)
 //  ① 4×2 다가오는 4일 (RakHomeScheduleWidgetProvider) · ② 2×2 남은 생활비·예산 (RakHomeWidgetProvider) · ③ 2×2 임박 D-day (RakHomeDdayWidgetProvider)
 // · 앱 시작 · 저장/데이터 변경 · 테마 변경 때 0.8초 debounce 로 요약 JSON 을 네이티브 위젯 3종에 푸시한다.
 // · 웹(PWA)에는 브리지가 없으므로 아무 것도 하지 않는다.
 // · 보내는 값은 일정·D-day 제목, 금액, 테마·포인트 색뿐이며 계좌번호 같은 금융 식별 정보는 넣지 않는다.
 import { todayKST, addDays, weekdayKR, fmtWon, fmtMan, memberName } from './util.js';
 import { getHomeSummary, getUpcoming, LEAVE_KIND_LABEL } from './engine.js';
-import { compactWidgetTitle } from './widgets.js';
+import { compactWidgetTitle, widgetDedupeTitle } from './widgets.js';
 
 export const WIDGET_SYNC_DEBOUNCE_MS = 800;
 export const WIDGET_PAYLOAD_VERSION = 1;
@@ -89,7 +89,7 @@ export function buildWidgetPayload(state, opts = {}) {
       days: widgetDays(state || {}, today, []),
       todaySpend: 0, todaySpendText: '0원',
       budgetTotal: 0, budgetPct: 0, dailyRemain: 0,
-      budgetLine1: '예산 — · 0%', budgetLine2: '하루 —',
+      budgetLine1: '예산 —', budgetLine2: '하루 —',
       ddays: [],
       scheduleFoot: '오늘 지출 0원 · 남은 생활비 —원',
     };
@@ -114,11 +114,33 @@ export function buildWidgetPayload(state, opts = {}) {
   const budgetTotal = hs.livingBudget || 0;
   const budgetPct = Math.min(100, Math.max(0, Math.round(hs.livingPct || 0)));
   const dailyRemain = hs.perDay;
-  const budgetLine1 = `예산 ${fmtMan(budgetTotal)} · ${budgetPct}%`;
-  const budgetLine2 = `하루 ${fmtMan(dailyRemain)}`;
-  const ddays = ups
-    .filter(u => u.dday && u.dday.days >= 0 && WIDGET_DDAY_TYPES.includes(u.type))
-    .sort((a, b) => a.dday.days - b.dday.days)
+  // v1.2.5 — 사용률(지출/예산)임을 문구로 명확히: '예산 145만 중 22% 사용' · '하루 9.4만 가능'
+  const budgetLine1 = `예산 ${fmtMan(budgetTotal)} 중 ${budgetPct}% 사용`;
+  const budgetLine2 = `하루 ${fmtMan(dailyRemain)} 가능`;
+  // v1.2.5 — 같은 날짜에 소유자 표기만 다른 같은 항목(휴직 기간 종료 + '종료 확인' 리마인더 등)은 한 줄로 합친다.
+  //  · 리마인더만 실제 항목(leave·bill 등)과 겹칠 때 숨긴다 — 실제 항목끼리는 합치지 않는다
+  const normDd = (u) => `${u.dday.days}|${widgetDedupeTitle(compactWidgetTitle(u.title), state.profile)}`;
+  const ddaySrc = [];
+  const ddReminderKeys = new Set();
+  const ddActualKeys = new Set();
+  for (const u of ups.filter(u => u.dday && u.dday.days >= 0 && WIDGET_DDAY_TYPES.includes(u.type)).sort((a, b) => a.dday.days - b.dday.days)) {
+    const key = normDd(u);
+    if (u.type === 'reminder') {
+      if (ddActualKeys.has(key) || ddReminderKeys.has(key)) continue;
+      ddReminderKeys.add(key);
+      ddaySrc.push(u);
+    } else {
+      if (ddReminderKeys.has(key)) {
+        const idx = ddaySrc.findIndex(x => x.type === 'reminder' && normDd(x) === key);
+        ddReminderKeys.delete(key);
+        ddActualKeys.add(key);
+        if (idx >= 0) { ddaySrc[idx] = u; continue; }
+      }
+      ddActualKeys.add(key);
+      ddaySrc.push(u);
+    }
+  }
+  const ddays = ddaySrc
     .slice(0, 4)
     .map(u => ({ type: u.type, title: compactWidgetTitle(u.title), badge: u.dday.days === 0 ? 'D-day' : `D-${u.dday.days}`, days: u.dday.days }));
   const scheduleFoot = `오늘 지출 ${fmtWon(todaySpend)} · 남은 생활비 ${fmtWon(hs.remaining)}`;
