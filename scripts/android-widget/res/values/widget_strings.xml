@@ -1,10 +1,33 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 락홈 v1.2.2 위젯 문자열 — 기본/미리보기에는 중립 예시 문구만 둔다(실제 개인정보 없음) -->
-    <string name="widget_rakhome_description">락홈 요약 — 남은 생활비, 하루 예산, 가까운 D-day, 오늘 일정·소비기한을 홈 화면에서 한눈에</string>
-    <string name="widget_rakhome_head">락홈 · 남은 생활비</string>
-    <string name="widget_rakhome_empty_amount">—원</string>
-    <string name="widget_rakhome_empty_row1">하루 예산 —</string>
-    <string name="widget_rakhome_empty_row2">가까운 일정 —</string>
-    <string name="widget_rakhome_empty_row3">앱을 열어 확인</string>
+    <!-- 락홈 v1.2.3 위젯 문자열 — 기본/미리보기에는 중립 예시·빈 상태 문구만 둔다(실제 개인정보 없음) -->
+
+    <!-- ② 2×2 남은 생활비 · 예산 (RakHomeWidgetProvider) -->
+    <string name="widget_rakhome_description">락홈 · 남은 생활비 — 이번 달 남은 생활비와 예산 사용률, 하루 남은 예산을 홈 화면에서 한눈에</string>
+    <string name="widget_rakhome_head">이번 달 남은 생활비</string>
+    <string name="widget_rakhome_empty_amount">앱을 열어 확인</string>
+    <string name="widget_budget_line1">예산 — · 0%</string>
+    <string name="widget_budget_line2">하루 —</string>
+
+    <!-- ① 4×2 다가오는 4일 (RakHomeScheduleWidgetProvider) -->
+    <string name="widget_schedule_description">락홈 · 다가오는 4일 — 오늘부터 4일간 일정과 오늘 지출·남은 생활비, + 빠른 입력 버튼</string>
+    <string name="widget_schedule_head">락홈 · 다가오는 4일</string>
+    <string name="widget_schedule_size">4×2</string>
+    <string name="widget_schedule_day1">오늘</string>
+    <string name="widget_schedule_day2">내일</string>
+    <string name="widget_schedule_day3">화</string>
+    <string name="widget_schedule_day4">수</string>
+    <string name="widget_schedule_empty">일정 없음</string>
+    <string name="widget_schedule_foot">오늘 지출 — · 남은 생활비 —원</string>
+    <string name="widget_schedule_quick">+ 빠른 입력</string>
+
+    <!-- ③ 2×2 임박 D-day (RakHomeDdayWidgetProvider) -->
+    <string name="widget_dday_description">락홈 · 임박 D-day — 관리비·결제일·휴직 등 임박한 D-day를 홈 화면에서 한눈에</string>
+    <string name="widget_dday_head">임박 D-day</string>
+    <string name="widget_dday_ex1">분리수거 배출</string>
+    <string name="widget_dday_badge1">D-day</string>
+    <string name="widget_dday_ex2">11월 관리비</string>
+    <string name="widget_dday_badge2">D-11</string>
+    <string name="widget_dday_empty">임박 항목 없음</string>
+    <string name="widget_dday_time">기준 —</string>
 </resources>

@@ -1,10 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 락홈 v1.2.2 위젯 기본 색(라이트) — 앱이 열려 있으면 JS 가 넘긴 테마·포인트 색으로 바뀐다 -->
+    <!-- 락홈 v1.2.3 위젯 기본 색(라이트) — 앱이 열려 있으면 JS 가 넘긴 테마·포인트 색으로 바뀐다 -->
     <color name="widget_rakhome_bg">#FFFFFF</color>
     <color name="widget_rakhome_border">#E6E8EC</color>
     <color name="widget_rakhome_ink">#18181B</color>
     <color name="widget_rakhome_row">#3F434A</color>
+    <color name="widget_rakhome_muted">#6E737A</color>
+    <color name="widget_rakhome_divider">#E4E6E9</color>
+    <color name="widget_rakhome_track">#E6E8EC</color>
     <color name="widget_rakhome_accent">#C94A53</color>
     <color name="widget_rakhome_accent_text">#B43F48</color>
+    <color name="widget_rakhome_accent_soft">#FAEDED</color>
 </resources>

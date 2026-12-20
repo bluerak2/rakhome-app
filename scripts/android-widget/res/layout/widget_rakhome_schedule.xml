@@ -1,0 +1,277 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 락홈 v1.2.3 — ① 4×2 다가오는 4일 위젯 (RakHomeScheduleWidgetProvider)
+     · 헤더 '락홈 · 다가오는 4일' + 오른쪽 4×2 (+ 구분선 3개) + footer 오늘 지출·남은 생활비 + '+ 빠른 입력' 알약 버튼
+     · 4행: 오늘 / 내일 / 화 / 수 — 왼쪽 요일 라벨 bold + 오른쪽 요약(일정 없음/제목)
+     · 기본 문구는 중립 예시·빈 상태만 둔다. 모든 글자 autoSize + maxLines=1 로 말줄임 최소화. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/ws_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:paddingTop="11dp"
+        android:paddingBottom="11dp">
+
+        <!-- 헤더 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:baselineAligned="false">
+
+            <TextView
+                android:id="@+id/ws_head"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/widget_schedule_head"
+                android:textColor="@color/widget_rakhome_ink"
+                android:textSize="13.5sp"
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="10sp"
+                android:autoSizeMaxTextSize="13.5sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:includeFontPadding="false" />
+
+            <TextView
+                android:id="@+id/ws_size"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="8dp"
+                android:text="@string/widget_schedule_size"
+                android:textColor="@color/widget_rakhome_muted"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:includeFontPadding="false" />
+        </LinearLayout>
+
+        <!-- 1행: 오늘 -->
+        <LinearLayout
+            android:id="@+id/ws_row1"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:baselineAligned="false">
+
+            <TextView
+                android:id="@+id/ws_day1"
+                android:layout_width="34dp"
+                android:layout_height="wrap_content"
+                android:text="@string/widget_schedule_day1"
+                android:textColor="@color/widget_rakhome_ink"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:includeFontPadding="false" />
+
+            <TextView
+                android:id="@+id/ws_sum1"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:text="@string/widget_schedule_empty"
+                android:textColor="@color/widget_rakhome_muted"
+                android:textSize="12sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="8.5sp"
+                android:autoSizeMaxTextSize="12sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:includeFontPadding="false" />
+        </LinearLayout>
+
+        <View
+            android:id="@+id/ws_div1"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/widget_rakhome_divider" />
+
+        <!-- 2행: 내일 -->
+        <LinearLayout
+            android:id="@+id/ws_row2"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:baselineAligned="false">
+
+            <TextView
+                android:id="@+id/ws_day2"
+                android:layout_width="34dp"
+                android:layout_height="wrap_content"
+                android:text="@string/widget_schedule_day2"
+                android:textColor="@color/widget_rakhome_ink"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:includeFontPadding="false" />
+
+            <TextView
+                android:id="@+id/ws_sum2"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:text="@string/widget_schedule_empty"
+                android:textColor="@color/widget_rakhome_muted"
+                android:textSize="12sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="8.5sp"
+                android:autoSizeMaxTextSize="12sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:includeFontPadding="false" />
+        </LinearLayout>
+
+        <View
+            android:id="@+id/ws_div2"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/widget_rakhome_divider" />
+
+        <!-- 3행: 화 -->
+        <LinearLayout
+            android:id="@+id/ws_row3"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:baselineAligned="false">
+
+            <TextView
+                android:id="@+id/ws_day3"
+                android:layout_width="34dp"
+                android:layout_height="wrap_content"
+                android:text="@string/widget_schedule_day3"
+                android:textColor="@color/widget_rakhome_ink"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:includeFontPadding="false" />
+
+            <TextView
+                android:id="@+id/ws_sum3"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:text="@string/widget_schedule_empty"
+                android:textColor="@color/widget_rakhome_muted"
+                android:textSize="12sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="8.5sp"
+                android:autoSizeMaxTextSize="12sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:includeFontPadding="false" />
+        </LinearLayout>
+
+        <View
+            android:id="@+id/ws_div3"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="@color/widget_rakhome_divider" />
+
+        <!-- 4행: 수 -->
+        <LinearLayout
+            android:id="@+id/ws_row4"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:baselineAligned="false">
+
+            <TextView
+                android:id="@+id/ws_day4"
+                android:layout_width="34dp"
+                android:layout_height="wrap_content"
+                android:text="@string/widget_schedule_day4"
+                android:textColor="@color/widget_rakhome_ink"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:includeFontPadding="false" />
+
+            <TextView
+                android:id="@+id/ws_sum4"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:layout_marginStart="8dp"
+                android:text="@string/widget_schedule_empty"
+                android:textColor="@color/widget_rakhome_muted"
+                android:textSize="12sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="8.5sp"
+                android:autoSizeMaxTextSize="12sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:includeFontPadding="false" />
+        </LinearLayout>
+
+        <!-- footer: 오늘 지출 · 남은 생활비 + '+ 빠른 입력' -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:baselineAligned="false">
+
+            <TextView
+                android:id="@+id/ws_foot"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/widget_schedule_foot"
+                android:textColor="@color/widget_rakhome_muted"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="8sp"
+                android:autoSizeMaxTextSize="11sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:includeFontPadding="false" />
+
+            <TextView
+                android:id="@+id/ws_quick"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/widget_pill"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:paddingTop="3dp"
+                android:paddingBottom="3dp"
+                android:text="@string/widget_schedule_quick"
+                android:textColor="@color/widget_rakhome_accent_text"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:includeFontPadding="false" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

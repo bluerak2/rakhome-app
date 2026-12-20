@@ -99,21 +99,33 @@ try {
     manifest = manifest.replace(/(<application[\s\S]*?)android:icon="@mipmap\/ic_launcher"/, '$1android:icon="@mipmap/ic_launcher"\n        android:roundIcon="@mipmap/ic_launcher_round"');
     manifestDirty = true;
   }
-  // v1.2.2: 홈 화면 네이티브 위젯(AppWidgetProvider) 등록 — 삼성 One UI 위젯 목록에 '락홈 요약'으로 나타난다.
-  if (!manifest.includes('RakHomeWidgetProvider')) {
-    const widgetBlock = '        <receiver android:name=".RakHomeWidgetProvider" android:enabled="true" android:exported="true" android:label="락홈 요약">\n' +
-      '            <intent-filter>\n' +
-      '                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />\n' +
-      '            </intent-filter>\n' +
-      '            <meta-data android:name="android.appwidget.provider" android:resource="@xml/rakhome_widget_info" />\n' +
-      '        </receiver>\n' +
-      '    </application>';
-    manifest = manifest.replace('</application>', widgetBlock);
+  // v1.2.3: 홈 화면 네이티브 위젯(AppWidgetProvider) 3종 등록 — 삼성 One UI 위젯 목록에 '락홈 3'(3개)으로 나타난다.
+  //   ① 4×2 다가오는 4일 · ② 2×2 남은 생활비 (RakHomeWidgetProvider — 기존 클래스명 유지) · ③ 2×2 임박 D-day
+  const widgetReceivers = [
+    { name: 'RakHomeWidgetProvider', label: '락홈 · 남은 생활비', info: '@xml/rakhome_widget_info' },
+    { name: 'RakHomeScheduleWidgetProvider', label: '락홈 · 다가오는 4일', info: '@xml/rakhome_schedule_widget_info' },
+    { name: 'RakHomeDdayWidgetProvider', label: '락홈 · 임박 D-day', info: '@xml/rakhome_dday_widget_info' },
+  ];
+  let widgetBlocks = '';
+  for (const wr of widgetReceivers) {
+    // 정확한 receiver 이름으로만 중복을 판단한다 (RakHomeWidgetProvider 가 다른 이름의 일부로 오인되지 않게)
+    const rxRe = new RegExp('android:name="\\.' + wr.name + '"');
+    if (!rxRe.test(manifest)) {
+      widgetBlocks += '        <receiver android:name=".' + wr.name + '" android:enabled="true" android:exported="true" android:label="' + wr.label + '">\n' +
+        '            <intent-filter>\n' +
+        '                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />\n' +
+        '            </intent-filter>\n' +
+        '            <meta-data android:name="android.appwidget.provider" android:resource="' + wr.info + '" />\n' +
+        '        </receiver>\n';
+    }
+  }
+  if (widgetBlocks) {
+    manifest = manifest.replace('</application>', widgetBlocks + '    </application>');
     manifestDirty = true;
   }
   if (manifestDirty) {
     fs.writeFileSync(manifestPath, manifest, 'utf-8');
-    console.log('Patched AndroidManifest.xml (permissions + notify receivers + roundIcon + widget receiver)');
+    console.log('Patched AndroidManifest.xml (permissions + notify receivers + roundIcon + widget receivers x3)');
   }
 } catch (e) { console.warn('AndroidManifest patch skipped:', e.message); }
 
@@ -174,7 +186,7 @@ try {
     const pkg = pm ? pm[1] : 'app.rakhome.couple';
     fs.writeFileSync(mainJava, fs.readFileSync(tplPath, 'utf-8').replace(/__PACKAGE__/g, pkg), 'utf-8');
     console.log('Patched MainActivity.java (file picker copy-to-cache + background executor + RakHomeSave/RakHomeNotify/RakHomeWidget/DownloadListener) package', pkg);
-    for (const tpl of ['RakHomeNotifyReceiver.rakhome.java', 'RakHomeNotifyBoot.rakhome.java', 'RakHomeWidgetProvider.rakhome.java']) {
+    for (const tpl of ['RakHomeNotifyReceiver.rakhome.java', 'RakHomeNotifyBoot.rakhome.java', 'RakHomeWidgetProvider.rakhome.java', 'RakHomeScheduleWidgetProvider.rakhome.java', 'RakHomeDdayWidgetProvider.rakhome.java']) {
       const p = path.join(root, 'scripts', tpl);
       if (fs.existsSync(p)) {
         const outName = tpl.replace('.rakhome.java', '.java');

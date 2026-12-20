@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 락홈 v1.2.3 — 위젯 알약 배지: 라이트 + 에메랄드 -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#E6F2EE" />
+    <corners android:radius="8dp" />
+</shape>

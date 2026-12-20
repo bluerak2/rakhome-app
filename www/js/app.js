@@ -334,6 +334,24 @@ function showLockIfNeeded(onUnlock = null) {
 const MACRO_CACHE_KEY = 'rakhome_macro_latest_v1';
 let uiStarted = false;
 let notifySyncTimer = null;
+let quickAddPending = false;
+// v1.2.3: 위젯 4×2 '+ 빠른 입력' → MainActivity(rakhome://quick-add)가 앱 부팅 후 호출하는 훅
+function openQuickAdd() {
+  try {
+    if (!uiStarted || document.querySelector('.lock-screen')) { quickAddPending = true; return false; }
+    Calendar.openTxSheet(store.state, ctx, { date: todayKST() });
+    return true;
+  } catch (e) {
+    console.warn('[rakhome] quick add failed', e);
+    return false;
+  }
+}
+window.onRakHomeQuickAdd = () => openQuickAdd();
+function consumeNativeQuickAdd() {
+  try {
+    return !!(window.RakHomeWidget && typeof window.RakHomeWidget.consumeQuickAdd === 'function' && window.RakHomeWidget.consumeQuickAdd());
+  } catch (e) { return false; }
+}
 function queueReminderSync() {
   // Android 네이티브 앱에서만 예약 알림을 다시 맞춘다(웹은 테스트 알림만).
   if (!window.RakHomeNotify) return;
@@ -347,6 +365,12 @@ function startUI() {
   renderTopbar();
   renderView();
   store.subscribe(() => { renderTopbar(); renderView(); queueReminderSync(); queueWidgetSync(store.state); });
+  // v1.2.3: 위젯 '+ 빠른 입력'(rakhome://quick-add)으로 열렸으면 지출/수입 추가 시트를 바로 연다.
+  const nativeQuick = consumeNativeQuickAdd();
+  if (quickAddPending || nativeQuick) {
+    quickAddPending = false;
+    setTimeout(() => { try { Calendar.openTxSheet(store.state, ctx, { date: todayKST() }); } catch (e) { console.warn('[rakhome] quick add open failed', e); } }, 80);
+  }
 }
 async function boot() {
   installPickers();
@@ -393,7 +417,8 @@ async function boot() {
 
   window.__rakhome = {
     version: APP_VERSION, store, tab: currentTab, applyTheme, refreshThemeFromSettings,
-    getState: () => store.state, updateFabGuard,
+    getState: () => store.state, updateFabGuard, quickAdd: () => openQuickAdd(),
+    isQuickAddOpen: () => { const s = document.getElementById('sheet-root'); return !!(s && s.querySelector('.sheet') && /지출\/수입 추가/.test(s.innerText || '')); },
   };
 }
 boot().catch(e => { console.error('[rakhome] boot failed', e); });

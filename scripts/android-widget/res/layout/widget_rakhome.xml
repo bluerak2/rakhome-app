@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 락홈 v1.2.2 — 홈 화면 2×2 위젯 레이아웃 (락핏 위젯과 같은 라운드 카드 패밀리 룩)
-     · 상단 작은 라벨(락홈 · 남은 생활비) + 큰 숫자(남은 생활비) + 세로 포인트 막대가 붙은 3줄 요약
-     · 기본 문구는 중립 예시(—원 / 하루 예산 — / 가까운 일정 — / 앱을 열어 확인)만 둔다.
-     · 앱이 열려 있으면 RakHomeWidgetProvider 가 저장된 요약(JSON)으로 글자·색·배경을 채운다.
-     · 글자는 자동 크기 조절(autoSize)로 좁아져도 말줄임(…)이 생기지 않게 한다. -->
+<!-- 락홈 v1.2.3 — ② 2×2 남은 생활비 · 예산 위젯 (RakHomeWidgetProvider · 기존 클래스명 유지)
+     · 라벨(이번 달 남은 생활비) → 큰 금액(남은 생활비) → 가로 ProgressBar 예산 게이지 → 2줄(예산 N만 · N% / 하루 N만)
+     · 기본 문구는 중립 예시·빈 상태(앱을 열어 확인 / 예산 — · 0% / 하루 —)만 둔다.
+     · 앱이 열려 있으면 RakHomeWidgetProvider 가 저장된 요약(JSON)으로 글자·색·배경·게이지를 채운다. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/rw_root"
     android:layout_width="match_parent"
@@ -14,22 +13,20 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:gravity="center_vertical"
         android:paddingStart="14dp"
         android:paddingEnd="14dp"
-        android:paddingTop="13dp"
-        android:paddingBottom="13dp">
+        android:paddingTop="12dp"
+        android:paddingBottom="12dp">
 
-        <!-- 상단 라벨: '락홈 · 남은 생활비' -->
+        <!-- 라벨: '이번 달 남은 생활비' -->
         <TextView
             android:id="@+id/rw_head"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/widget_rakhome_head"
-            android:textColor="@color/widget_rakhome_accent_text"
+            android:textColor="@color/widget_rakhome_muted"
             android:textSize="11.5sp"
             android:textStyle="bold"
-            android:letterSpacing="0.02"
             android:maxLines="1"
             android:ellipsize="end"
             android:autoSizeTextType="uniform"
@@ -38,7 +35,7 @@
             android:autoSizeStepGranularity="0.5sp"
             android:includeFontPadding="false" />
 
-        <!-- 큰 숫자: 남은 생활비 '1,127,230원' (빈 상태 '앱을 열어 연결해 주세요') -->
+        <!-- 큰 금액: '1,127,230원' (빈 상태 '앱을 열어 확인') -->
         <TextView
             android:id="@+id/rw_big"
             android:layout_width="match_parent"
@@ -56,115 +53,59 @@
             android:autoSizeStepGranularity="1sp"
             android:includeFontPadding="false" />
 
-        <!-- 1줄: '하루 93,935원 · 12일' -->
-        <LinearLayout
-            android:id="@+id/rw_rowwrap1"
+        <!-- 빈 공간을 밀어내 게이지·2줄을 카드 하단에 붙인다 -->
+        <View
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <!-- 실제 Android ProgressBar 가로 예산 게이지 (코랄/에메랄드 포인트 컬러) -->
+        <ProgressBar
+            android:id="@+id/rw_progress"
+            style="?android:attr/progressBarStyleHorizontal"
+            android:layout_width="match_parent"
+            android:layout_height="6dp"
             android:layout_marginTop="8dp"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:baselineAligned="false">
+            android:max="100"
+            android:progress="0"
+            android:progressTint="@color/widget_rakhome_accent"
+            android:progressBackgroundTint="@color/widget_rakhome_track"
+            android:importantForAccessibility="no" />
 
-            <ImageView
-                android:id="@+id/rw_bar1"
-                android:layout_width="3.5dp"
-                android:layout_height="13dp"
-                android:src="@drawable/widget_bar"
-                android:scaleType="fitXY"
-                android:importantForAccessibility="no"
-                android:contentDescription="@null" />
-
-            <TextView
-                android:id="@+id/rw_row1"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="6dp"
-                android:text="@string/widget_rakhome_empty_row1"
-                android:textColor="@color/widget_rakhome_row"
-                android:textSize="12.5sp"
-                android:maxLines="1"
-                android:ellipsize="end"
-                android:autoSizeTextType="uniform"
-                android:autoSizeMinTextSize="9sp"
-                android:autoSizeMaxTextSize="12.5sp"
-                android:autoSizeStepGranularity="0.5sp"
-                android:includeFontPadding="false" />
-        </LinearLayout>
-
-        <!-- 2줄: '분리수거 배출 오늘' / '11월 관리비 D-11' -->
-        <LinearLayout
-            android:id="@+id/rw_rowwrap2"
+        <!-- 예산 145만 · 22% -->
+        <TextView
+            android:id="@+id/rw_line1"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:baselineAligned="false">
+            android:layout_marginTop="6dp"
+            android:text="@string/widget_budget_line1"
+            android:textColor="@color/widget_rakhome_muted"
+            android:textSize="11.5sp"
+            android:textStyle="bold"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8.5sp"
+            android:autoSizeMaxTextSize="11.5sp"
+            android:autoSizeStepGranularity="0.5sp"
+            android:includeFontPadding="false" />
 
-            <ImageView
-                android:id="@+id/rw_bar2"
-                android:layout_width="3.5dp"
-                android:layout_height="13dp"
-                android:src="@drawable/widget_bar"
-                android:scaleType="fitXY"
-                android:importantForAccessibility="no"
-                android:contentDescription="@null" />
-
-            <TextView
-                android:id="@+id/rw_row2"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="6dp"
-                android:text="@string/widget_rakhome_empty_row2"
-                android:textColor="@color/widget_rakhome_row"
-                android:textSize="12.5sp"
-                android:maxLines="1"
-                android:ellipsize="end"
-                android:autoSizeTextType="uniform"
-                android:autoSizeMinTextSize="9sp"
-                android:autoSizeMaxTextSize="12.5sp"
-                android:autoSizeStepGranularity="0.5sp"
-                android:includeFontPadding="false" />
-        </LinearLayout>
-
-        <!-- 3줄: '일정 0 · 소비기한 1건' -->
-        <LinearLayout
-            android:id="@+id/rw_rowwrap3"
+        <!-- 하루 9.4만 -->
+        <TextView
+            android:id="@+id/rw_line2"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:baselineAligned="false">
-
-            <ImageView
-                android:id="@+id/rw_bar3"
-                android:layout_width="3.5dp"
-                android:layout_height="13dp"
-                android:src="@drawable/widget_bar"
-                android:scaleType="fitXY"
-                android:importantForAccessibility="no"
-                android:contentDescription="@null" />
-
-            <TextView
-                android:id="@+id/rw_row3"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginStart="6dp"
-                android:text="@string/widget_rakhome_empty_row3"
-                android:textColor="@color/widget_rakhome_row"
-                android:textSize="12.5sp"
-                android:maxLines="1"
-                android:ellipsize="end"
-                android:autoSizeTextType="uniform"
-                android:autoSizeMinTextSize="9sp"
-                android:autoSizeMaxTextSize="12.5sp"
-                android:autoSizeStepGranularity="0.5sp"
-                android:includeFontPadding="false" />
-        </LinearLayout>
+            android:layout_marginTop="2dp"
+            android:text="@string/widget_budget_line2"
+            android:textColor="@color/widget_rakhome_muted"
+            android:textSize="11.5sp"
+            android:textStyle="bold"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="8.5sp"
+            android:autoSizeMaxTextSize="11.5sp"
+            android:autoSizeStepGranularity="0.5sp"
+            android:includeFontPadding="false" />
     </LinearLayout>
 </FrameLayout>

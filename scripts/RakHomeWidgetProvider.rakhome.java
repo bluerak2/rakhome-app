@@ -7,45 +7,49 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.graphics.Bitmap;
-import android.graphics.Canvas;
-import android.graphics.Color;
-import android.graphics.Paint;
-import android.graphics.RectF;
+import android.content.res.ColorStateList;
 import android.os.Build;
 import android.widget.RemoteViews;
 
 import org.json.JSONObject;
 
 /**
- * 락홈 v1.2.2 — 홈 화면 위젯 (락홈 요약).
+ * 락홈 v1.2.3 — ② 2×2 남은 생활비 · 예산 위젯 (기존 클래스명 유지 — 설치된 위젯 호환 100%).
  *
- * · 2×2 기본(가로·세로 리사이즈), 30분 주기 갱신, 앱이 저장할 때마다 즉시 갱신.
- * · 내용: 작은 라벨(락홈 · 남은 생활비) + 큰 숫자(남은 생활비) + 세로 포인트 막대가 붙은 3줄
- *   (하루 예산·남은 일수 / 가까운 D-day / 오늘 일정·소비기한).
+ * · 라벨(이번 달 남은 생활비) → 큰 금액(남은 생활비) → 실제 Android ProgressBar 가로 예산 게이지
+ *   → 2줄(예산 145만 · 22% / 하루 9.4만).
  * · 요약 JSON 은 앱의 window.RakHomeWidget.update(...) → SharedPreferences("rakhome_widget") 에 저장해 둔 것.
- *   아직 저장된 값이 없으면 레이아웃 기본 문구(—원 · 하루 예산 — · 앱을 열어 확인)만 보여 준다.
- * · 색은 앱의 테마(라이트/다크)와 포인트 색(코랄/에메랄드)을 따른다 — 락핏 위젯과 같은 라운드 카드 룩.
+ *   아직 저장된 값이 없으면 레이아웃 기본 문구(앱을 열어 확인 · 예산 — · 0% · 하루 —)만 보여 준다.
+ * · 색은 앱의 테마(라이트/다크)와 포인트 색(코랄/에메랄드)을 따른다.
  * · 위젯 어디를 눌러도 락홈 앱이 열린다.
+ * · 이 클래스의 공용 헬퍼(readPayload·text·색·pillDrawable·attachLaunchClick 등)는
+ *   RakHomeScheduleWidgetProvider(4×2 다가오는 4일) · RakHomeDdayWidgetProvider(2×2 임박 D-day)가 함께 쓴다.
  */
 public class RakHomeWidgetProvider extends AppWidgetProvider {
 
   public static final String PREFS = "rakhome_widget";
   public static final String KEY_PAYLOAD = "payload";
   public static final String KEY_UPDATED_AT = "updated_at";
+  public static final String KEY_QUICK_ADD = "quick_add_pending";
 
-  private static final int DARK_BG = 0xFF121418;
-  private static final int DARK_BORDER = 0xFF2A2F37;
-  private static final int DARK_INK = 0xFFF1F3F5;
-  private static final int DARK_ROW = 0xFFD6D9DE;
-  private static final int DARK_CORAL = 0xFFF07178;
-  private static final int DARK_EMERALD = 0xFF34D399;
+  public static final int DARK_BG = 0xFF121418;
+  public static final int DARK_BORDER = 0xFF2A2F37;
+  public static final int DARK_INK = 0xFFF1F3F5;
+  public static final int DARK_ROW = 0xFFD6D9DE;
+  public static final int DARK_MUTED = 0xFF9FA3AA;
+  public static final int DARK_DIVIDER = 0xFF2B2F35;
+  public static final int DARK_TRACK = 0xFF2A2F37;
+  public static final int DARK_CORAL = 0xFFF07178;
+  public static final int DARK_EMERALD = 0xFF34D399;
 
-  private static final int LIGHT_INK = 0xFF18181B;
-  private static final int LIGHT_ROW = 0xFF3F434A;
-  private static final int LIGHT_CORAL = 0xFFC94A53;
-  private static final int LIGHT_CORAL_TEXT = 0xFFB43F48;
-  private static final int LIGHT_EMERALD = 0xFF047857;
+  public static final int LIGHT_INK = 0xFF18181B;
+  public static final int LIGHT_ROW = 0xFF3F434A;
+  public static final int LIGHT_MUTED = 0xFF6E737A;
+  public static final int LIGHT_DIVIDER = 0xFFE4E6E9;
+  public static final int LIGHT_TRACK = 0xFFE6E8EC;
+  public static final int LIGHT_CORAL = 0xFFC94A53;
+  public static final int LIGHT_CORAL_TEXT = 0xFFB43F48;
+  public static final int LIGHT_EMERALD = 0xFF047857;
 
   @Override
   public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
@@ -71,7 +75,7 @@ public class RakHomeWidgetProvider extends AppWidgetProvider {
     }
   }
 
-  /** 홈 화면에 놓인 모든 락홈 위젯을 지금 요약으로 다시 그린다. */
+  /** 홈 화면에 놓인 모든 '남은 생활비 · 예산' 위젯을 지금 요약으로 다시 그린다. */
   public static void updateAll(Context context) {
     try {
       if (context == null) return;
@@ -86,19 +90,41 @@ public class RakHomeWidgetProvider extends AppWidgetProvider {
     } catch (Exception ignored) {}
   }
 
-  private static Bitmap barBitmap(int accentColor) {
-    // 락핏 위젯과 같은 3.5dp × 14dp 둥근 세로 포인트 막대
-    int w = 28, h = 112;
-    Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-    Canvas c = new Canvas(bmp);
-    Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-    p.setStyle(Paint.Style.FILL);
-    p.setColor(accentColor);
-    c.drawRoundRect(new RectF(0, 0, w, h), 10f, 10f, p);
-    return bmp;
+  // ── 공용 헬퍼 (3개 Provider 공유) ─────────────────────────────
+  public static boolean isDark(JSONObject p) {
+    return p != null && "dark".equals(text(p, "theme", "light"));
   }
 
-  private static String text(JSONObject p, String key, String fallback) {
+  public static boolean isEmerald(JSONObject p) {
+    return p != null && "emerald".equals(text(p, "accent", "coral"));
+  }
+
+  public static int inkColor(boolean dark) { return dark ? DARK_INK : LIGHT_INK; }
+  public static int rowColor(boolean dark) { return dark ? DARK_ROW : LIGHT_ROW; }
+  public static int mutedColor(boolean dark) { return dark ? DARK_MUTED : LIGHT_MUTED; }
+  public static int dividerColor(boolean dark) { return dark ? DARK_DIVIDER : LIGHT_DIVIDER; }
+  public static int trackColor(boolean dark) { return dark ? DARK_TRACK : LIGHT_TRACK; }
+
+  public static int accentColor(boolean dark, boolean emerald) {
+    if (dark) return emerald ? DARK_EMERALD : DARK_CORAL;
+    return emerald ? LIGHT_EMERALD : LIGHT_CORAL;
+  }
+
+  public static int accentTextColor(boolean dark, boolean emerald) {
+    if (dark) return emerald ? DARK_EMERALD : DARK_CORAL;
+    return emerald ? LIGHT_EMERALD : LIGHT_CORAL_TEXT;
+  }
+
+  public static int rootBgResource(boolean dark) {
+    return dark ? R.drawable.widget_bg_dark : R.drawable.widget_bg_light;
+  }
+
+  public static int pillDrawable(boolean dark, boolean emerald) {
+    if (emerald) return dark ? R.drawable.widget_pill_emerald_dark : R.drawable.widget_pill_emerald_light;
+    return dark ? R.drawable.widget_pill_coral_dark : R.drawable.widget_pill_coral_light;
+  }
+
+  public static String text(JSONObject p, String key, String fallback) {
     try {
       if (p == null || p.isNull(key)) return fallback;
       String s = p.optString(key, fallback);
@@ -109,7 +135,7 @@ public class RakHomeWidgetProvider extends AppWidgetProvider {
     }
   }
 
-  static JSONObject readPayload(Context ctx) {
+  public static JSONObject readPayload(Context ctx) {
     try {
       SharedPreferences sp = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
       String raw = sp.getString(KEY_PAYLOAD, null);
@@ -120,42 +146,8 @@ public class RakHomeWidgetProvider extends AppWidgetProvider {
     }
   }
 
-  public static RemoteViews buildViews(Context ctx) {
-    RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_rakhome);
-    attachClick(ctx, v);
-
-    JSONObject p = readPayload(ctx);
-    if (p == null) return v; // 기본 레이아웃 — 중립 문구, 시스템 다크/라이트 자동 색
-
-    boolean dark = "dark".equals(text(p, "theme", "light"));
-    boolean emerald = "emerald".equals(text(p, "accent", "coral"));
-
-    int ink = dark ? DARK_INK : LIGHT_INK;
-    int rowInk = dark ? DARK_ROW : LIGHT_ROW;
-    int accent = dark ? (emerald ? DARK_EMERALD : DARK_CORAL) : (emerald ? LIGHT_EMERALD : LIGHT_CORAL);
-    int accentText = dark ? (emerald ? DARK_EMERALD : DARK_CORAL) : (emerald ? LIGHT_EMERALD : LIGHT_CORAL_TEXT);
-
-    v.setInt(R.id.rw_root, "setBackgroundResource", dark ? R.drawable.widget_bg_dark : R.drawable.widget_bg_light);
-    v.setTextColor(R.id.rw_head, accentText);
-    v.setTextColor(R.id.rw_big, ink);
-    v.setTextColor(R.id.rw_row1, rowInk);
-    v.setTextColor(R.id.rw_row2, rowInk);
-    v.setTextColor(R.id.rw_row3, rowInk);
-
-    Bitmap bar = barBitmap(accent);
-    v.setImageViewBitmap(R.id.rw_bar1, bar);
-    v.setImageViewBitmap(R.id.rw_bar2, bar);
-    v.setImageViewBitmap(R.id.rw_bar3, bar);
-
-    // 큰 숫자: 남은 생활비 (빈 상태면 '앱을 열어 연결해 주세요' — autoSize 로 한 줄에 맞춘다)
-    v.setTextViewText(R.id.rw_big, text(p, "remaining_text", "—원"));
-    v.setTextViewText(R.id.rw_row1, text(p, "per_day_text", "하루 예산 —"));
-    v.setTextViewText(R.id.rw_row2, text(p, "dday_text", "가까운 일정 —"));
-    v.setTextViewText(R.id.rw_row3, text(p, "today_text", "앱을 열어 확인"));
-    return v;
-  }
-
-  private static void attachClick(Context ctx, RemoteViews v) {
+  /** 위젯 탭 → 락홈 앱 실행 PendingIntent 연결 (3개 Provider 공용). */
+  public static void attachLaunchClick(Context ctx, RemoteViews v, int viewId, int requestCode) {
     try {
       Intent i = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
       if (i == null) return;
@@ -163,8 +155,48 @@ public class RakHomeWidgetProvider extends AppWidgetProvider {
       int flags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
         ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         : PendingIntent.FLAG_UPDATE_CURRENT;
-      PendingIntent pi = PendingIntent.getActivity(ctx, 7220, i, flags);
-      v.setOnClickPendingIntent(R.id.rw_root, pi);
+      PendingIntent pi = PendingIntent.getActivity(ctx, requestCode, i, flags);
+      v.setOnClickPendingIntent(viewId, pi);
     } catch (Exception ignored) {}
+  }
+
+  private static int clampPct(int n) {
+    if (n < 0) return 0;
+    if (n > 100) return 100;
+    return n;
+  }
+
+  public static RemoteViews buildViews(Context ctx) {
+    RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_rakhome);
+    attachLaunchClick(ctx, v, R.id.rw_root, 7220);
+
+    JSONObject p = readPayload(ctx);
+    if (p == null) return v; // 기본 레이아웃 — 중립 문구, 시스템 다크/라이트 자동 색
+
+    boolean dark = isDark(p);
+    boolean emerald = isEmerald(p);
+    int ink = inkColor(dark);
+    int muted = mutedColor(dark);
+    int accent = accentColor(dark, emerald);
+
+    v.setInt(R.id.rw_root, "setBackgroundResource", rootBgResource(dark));
+    v.setTextColor(R.id.rw_head, muted);
+    v.setTextColor(R.id.rw_big, ink);
+    v.setTextColor(R.id.rw_line1, muted);
+    v.setTextColor(R.id.rw_line2, muted);
+
+    v.setTextViewText(R.id.rw_big, text(p, "remaining_text", "앱을 열어 확인"));
+    v.setTextViewText(R.id.rw_line1, text(p, "budgetLine1", "예산 — · 0%"));
+    v.setTextViewText(R.id.rw_line2, text(p, "budgetLine2", "하루 —"));
+
+    int pct = clampPct(p.optInt("budgetPct", 0));
+    v.setProgressBar(R.id.rw_progress, 100, pct, false);
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+      try {
+        v.setColorStateList(R.id.rw_progress, "setProgressTintList", ColorStateList.valueOf(accent));
+        v.setColorStateList(R.id.rw_progress, "setProgressBackgroundTintList", ColorStateList.valueOf(trackColor(dark)));
+      } catch (Exception ignored) {}
+    }
+    return v;
   }
 }

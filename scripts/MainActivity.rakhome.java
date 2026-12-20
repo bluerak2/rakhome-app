@@ -58,6 +58,47 @@ public class MainActivity extends BridgeActivity {
     // 앱이 준비되면 applyTheme()이 현재 테마 색으로 RakHomeSave.setSystemBars(hex, isLight)를 호출해 갱신한다.
     applySystemBarsColors(this, "#F8F9FB", true);
     try { RakHomeNotifyReceiver.ensureChannel(this); } catch (Exception e) {}
+    // v1.2.3: 위젯 4×2 '+ 빠른 입력' → rakhom://quick-add 로 열린 경우(콜드 스타트) 대기 플래그를 남긴다.
+    // JS 부팅이 끝나면 window.RakHomeWidget.consumeQuickAdd() 가 이 값을 읽어 지출/수입 추가 시트를 연다.
+    handleQuickAddIntent(getIntent(), false);
+  }
+
+  @Override
+  public void onNewIntent(Intent intent) {
+    super.onNewIntent(intent);
+    try { setIntent(intent); } catch (Exception e) {}
+    // 앱이 이미 떠 있을 때 위젯 '+ 빠른 입력'을 누르면 바로 JS 훅을 호출한다.
+    handleQuickAddIntent(intent, true);
+  }
+
+  // ── v1.2.3: 위젯 '+ 빠른 입력' 인텐트(rakhom://quick-add · extra rakhom_quick_add) 처리 ──
+  private static boolean isQuickAddIntent(Intent i) {
+    if (i == null) return false;
+    try {
+      if (i.getBooleanExtra(RakHomeScheduleWidgetProvider.EXTRA_QUICK_ADD, false)) return true;
+      Uri u = i.getData();
+      if (u != null && "rakhome".equals(u.getScheme()) && "quick-add".equals(u.getHost())) return true;
+    } catch (Exception e) {}
+    return false;
+  }
+
+  private void handleQuickAddIntent(Intent intent, boolean dispatchNow) {
+    try {
+      if (!isQuickAddIntent(intent)) return;
+      getSharedPreferences(RakHomeWidgetProvider.PREFS, Context.MODE_PRIVATE).edit()
+        .putBoolean(RakHomeWidgetProvider.KEY_QUICK_ADD, true).apply();
+      if (dispatchNow) dispatchQuickAddJs();
+    } catch (Exception e) {
+      android.util.Log.w("RakHome", "quick add intent failed: " + e.getMessage());
+    }
+  }
+
+  private void dispatchQuickAddJs() {
+    try {
+      if (bridge == null || bridge.getWebView() == null) return;
+      final WebView wv = bridge.getWebView();
+      wv.post(() -> { try { wv.evaluateJavascript("window.onRakHomeQuickAdd && window.onRakHomeQuickAdd()", null); } catch (Exception e) {} });
+    } catch (Exception e) {}
   }
 
   @Override
@@ -191,12 +232,28 @@ public class MainActivity extends BridgeActivity {
           .putString(RakHomeWidgetProvider.KEY_PAYLOAD, json)
           .putLong(RakHomeWidgetProvider.KEY_UPDATED_AT, System.currentTimeMillis())
           .apply();
-        act.runOnUiThread(() -> { try { RakHomeWidgetProvider.updateAll(act); } catch (Exception e) {} });
+        // v1.2.3: 위젯 3종 Provider 전부 즉시 다시 그린다.
+        act.runOnUiThread(() -> {
+          try { RakHomeWidgetProvider.updateAll(act); } catch (Exception e) {}
+          try { RakHomeScheduleWidgetProvider.updateAll(act); } catch (Exception e) {}
+          try { RakHomeDdayWidgetProvider.updateAll(act); } catch (Exception e) {}
+        });
         return "ok";
       } catch (Exception e) {
         android.util.Log.w("RakHome", "widget update failed: " + e.getMessage());
         return "err";
       }
+    }
+
+    // v1.2.3: 위젯 '+ 빠른 입력' 대기 플래그 소비 — JS 부팅(startUI)이 true 를 받으면 지출/수입 추가 시트를 연다.
+    @JavascriptInterface
+    public boolean consumeQuickAdd() {
+      try {
+        SharedPreferences sp = act.getSharedPreferences(RakHomeWidgetProvider.PREFS, Context.MODE_PRIVATE);
+        boolean p = sp.getBoolean(RakHomeWidgetProvider.KEY_QUICK_ADD, false);
+        if (p) sp.edit().putBoolean(RakHomeWidgetProvider.KEY_QUICK_ADD, false).apply();
+        return p;
+      } catch (Exception e) { return false; }
     }
 
     @JavascriptInterface

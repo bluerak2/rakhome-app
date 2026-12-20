@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 락홈 v1.2.3 — ③ 2×2 임박 D-day 위젯 정보 (RakHomeDdayWidgetProvider)
+     · targetCellWidth/Height 2×2 (Android 12+) · minWidth 140dp · minHeight 110dp
+     · previewLayout: 삼성 One UI 위젯 목록에서 실제 카드 모양(중립 예시)으로 미리 보인다 -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="140dp"
+    android:minHeight="110dp"
+    android:minResizeWidth="110dp"
+    android:minResizeHeight="110dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/widget_rakhome_dday"
+    android:previewLayout="@layout/widget_rakhome_dday"
+    android:widgetCategory="home_screen"
+    android:description="@string/widget_dday_description" />
