@@ -161,7 +161,7 @@ export function render(state) {
   const showCycleHome = state.settings.show_cycle_home !== false;
   const cycleLines = showCycleHome ? cycleHomeLines(state, today) : [];
   const lifeLines = [...leaveLines, ...cycleLines];
-  const lifeCard = (leaveLines.length || showCycleHome) ? `<div class="card tight">
+  const lifeCard = (leaveLines.length || cycleLines.length) ? `<div class="card tight">
     ${lifeLines.length ? lifeLines.map(l => `<div class="small bold" style="padding:3px 0">${esc(l)}</div>`).join('') : `<div class="small muted">휴직·주기 요약 없음</div>`}
     ${cycleLines.length ? `<div class="tiny muted" style="margin-top:4px">${esc(CYCLE_DISCLAIMER)}</div>` : ''}
     <div class="row between mt4"><button type="button" class="link-btn" data-act="cycle-home-toggle">주기 표시 ${showCycleHome ? 'ON' : 'OFF'}</button><button type="button" class="link-btn" data-act="go-care-cycle">주기 기록 ›</button></div>
@@ -179,7 +179,7 @@ export function render(state) {
           <div class="hero-sub">${hs.leftDays}일 · 하루 ${esc(fmtWon(hs.perDay))} · ${esc(fmtWon(hs.livingSpent))} / ${esc(fmtWon(hs.livingBudget))} (${Math.round(hs.livingPct)}%)</div>
           <div class="hero-sub" style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
             <span style="min-width:0;word-break:keep-all;overflow-wrap:anywhere">${incomeLine}</span>
-            <button type="button" class="link-btn" style="flex:none" data-act="go-assets">배분 ›</button>
+            ${banner ? '' : '<button type="button" class="link-btn" style="flex:none" data-act="go-assets">배분 ›</button>'}
           </div>
         </div>
         ${badgeHTML}

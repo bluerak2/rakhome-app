@@ -125,7 +125,7 @@ function renderStock(state) {
           <div class="item-title">${esc(c.name)} ${low ? '<span class="badge tone-danger">잔량 부족</span>' : ''}${c.needs_check ? ' <span class="check-need">확인 필요</span>' : ''}</div>
           <div class="item-sub">${c.reorder_threshold != null ? `재구매 임계치 ${esc(fmtQty(c.reorder_threshold, c.unit))}` : '<span class="chip-unknown">임계치 미입력</span>'}${c.unit_price_memo ? ' · ' + esc(c.unit_price_memo) : ''}</div>
         </div>
-        <div class="right"><div class="qty-big">${c.current_qty != null ? esc(fmtQty(c.current_qty, c.unit)) : '<span class="chip-unknown">미입력</span>'}</div><div class="tiny muted">현재 잔량</div></div>
+        <div class="right"><div class="qty-big">${c.current_qty != null ? esc(fmtQty(c.current_qty, c.unit)) : '<span class="chip-unknown">미입력</span>'}</div></div>
       </div>
       <div class="item-line">${est ? (est.ok ? `예상 소진 ${esc(est.date)} <span class="dday tone-${ddayInfo(est.date, today).tone}">${esc(ddayInfo(est.date, today).label)}</span>` : esc(est.note)) : ''}</div>
       <div class="stock-controls">
@@ -153,10 +153,10 @@ function renderStock(state) {
     </div>`;
   };
   return `<div class="stack">
-    <div class="row between"><span class="small muted">−1 사용으로 임계치 이하가 되면 장보기에 자동 추가</span><button class="btn primary sq" type="button" data-act="cons-add" data-type="stock">+ 소모품 추가</button></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn primary sq" type="button" data-act="cons-add" data-type="stock">+ 소모품 추가</button></div>
     ${stocks.length ? `<div class="grid2">${stocks.map(stockCard).join('')}</div>` : '<div class="empty">잔량형 소모품이 없어요 · + 소모품 추가</div>'}
     <div class="section-head"><h3 class="section-title" style="font-size:14px">주기형 교체 소모품</h3><button class="btn ghost sq" type="button" data-act="cons-add" data-type="cycle">+ 추가</button></div>
-    ${cycles.length ? `<div class="grid2">${cycles.map(cycleCard).join('')}</div>` : '<div class="empty">주기형 소모품이 없어요</div>'}
+    ${cycles.length ? `<div class="grid2">${cycles.map(cycleCard).join('')}</div>` : ''}
   </div>`;
 }
 
@@ -294,7 +294,7 @@ function renderShopping(state) {
     <button type="button" class="btn icon ghost" data-act="shop-del" data-id="${esc(s.id)}" aria-label="삭제">🗑️</button>
   </div>`).join('');
   return `<div class="stack">
-    <div class="row between"><span class="small muted">임계치 도달·냉장고 폐기 시 자동 추가 · 부부 공유</span><button class="btn primary sq" type="button" data-act="shop-add">+ 장보기 추가</button></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn primary sq" type="button" data-act="shop-add">+ 장보기 추가</button></div>
     ${rows ? `<div class="card tight">${rows}</div>` : '<div class="empty">장보기 목록이 비어 있어요</div>'}
   </div>`;
 }

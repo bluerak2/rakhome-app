@@ -143,10 +143,17 @@ function updateFabGuard() {
   }
   fab.classList.toggle('tucked', hit);
 }
-window.addEventListener('scroll', () => requestAnimationFrame(updateFabGuard), { passive: true });
-window.addEventListener('resize', () => requestAnimationFrame(updateFabGuard));
+function runFabGuard() { const f = (window.__rakhome && window.__rakhome.updateFabGuard) || updateFabGuard; f(); }
+window.addEventListener('scroll', () => requestAnimationFrame(runFabGuard), { passive: true });
+window.addEventListener('resize', () => requestAnimationFrame(runFabGuard));
+// <details> 접힘 카드 토글처럼 DOM 높이가 바뀔 때도 FAB 가림을 다시 판정한다
+document.addEventListener('toggle', () => requestAnimationFrame(runFabGuard), true);
+// localStorage 용량 초과 등 저장 실패는 무음으로 넘기지 않는다
+window.addEventListener('rakhome-save-failed', () => { try { toast('저장 공간 부족 — 사진을 정리해 주세요'); } catch (e) {} });
 function switchTab(tab) {
   if (!TABS.find(t => t.id === tab)) return;
+  const prev = TABS.find(t => t.id === currentTab);
+  if (prev && prev.mod.resetTransient) { try { prev.mod.resetTransient(); } catch (e) {} }
   currentTab = tab;
   sessionStorage.setItem('rakhome_tab', tab);
   closeSheet(true);

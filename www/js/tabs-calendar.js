@@ -31,7 +31,7 @@ let selGroup = null; // {type, group}
 let selGroupOpen = null;
 
 const OWNER_CLASS = { me: 'me', wife: 'wife', shared: 'shared' };
-const FILTER_LABEL = { all: '전체', event: '일정', ledger: '지출', plan: '고정' };
+const FILTER_LABEL = { all: '전체', event: '일정', ledger: '지출', plan: '예정' };
 
 // 날짜별 추억(폴라로이드 사진·일기)
 function memoriesByDay(state, month) {
@@ -231,9 +231,9 @@ function renderDetail(state, date, sums) {
         <div class="small bold ellipsis">${esc(m.title || '추억')}</div>
         ${m.note ? `<div class="tiny muted" style="overflow-wrap:anywhere">${esc(m.note)}</div>` : ''}
         <div class="row mt4" style="gap:4px">
-          <button type="button" class="btn ghost sq" style="min-height:36px" data-act="memory-polaroid" data-id="${esc(m.id)}">PNG</button>
-          <button type="button" class="btn ghost sq" style="min-height:36px" data-act="memory-edit" data-id="${esc(m.id)}">수정</button>
-          <button type="button" class="btn ghost sq" style="min-height:36px" data-act="memory-del" data-id="${esc(m.id)}" aria-label="삭제">🗑</button>
+          <button type="button" class="btn ghost sq" style="min-height:44px;padding:0 10px" data-act="memory-polaroid" data-id="${esc(m.id)}">PNG</button>
+          <button type="button" class="btn ghost sq" style="min-height:44px;padding:0 10px" data-act="memory-edit" data-id="${esc(m.id)}">수정</button>
+          <button type="button" class="btn ghost sq" style="min-height:44px;min-width:44px;padding:0" data-act="memory-del" data-id="${esc(m.id)}" aria-label="삭제">🗑</button>
         </div>
       </div>
     </div>`).join('')}</div>` : '';
@@ -732,8 +732,8 @@ function openMemorySheet(state, ctx, date, memoryId = null) {
       <button class="btn ghost sq" type="button" id="mem-export">PNG 저장</button>
       <input type="file" id="mem-file" accept="image/*" class="hidden">
     </div>
-    <div class="field"><label for="mem-title">캡션</label><input class="input" id="mem-title" value="${esc(mem ? (mem.title || '') : '')}" placeholder="한 줄 캡션" maxlength="60"></div>
-    <div class="field"><label for="mem-note">일기</label><textarea class="input" id="mem-note" rows="2" placeholder="짧은 메모" maxlength="200">${esc(mem ? (mem.note || '') : '')}</textarea></div>
+    <div class="field"><label for="mem-title">캡션</label><input class="input" id="mem-title" value="${esc(mem ? (mem.title || '') : '')}" placeholder="한 줄 캡션" maxlength="40"></div>
+    <div class="field"><label for="mem-note">일기</label><textarea class="input" id="mem-note" rows="2" placeholder="짧은 메모" maxlength="120">${esc(mem ? (mem.note || '') : '')}</textarea><span class="hint">캡션 40자 · 일기 120자까지 PNG에 그대로 담겨요</span></div>
     <div class="form-grid">
       <div class="field"><label for="mem-date">날짜</label><input class="input" id="mem-date" type="date" value="${esc(d)}"></div>
       <div class="field"><label for="mem-time">시간</label><input class="input" id="mem-time" type="time" value="${esc(mem ? (mem.taken_time || '') : nowHM)}"></div>
@@ -765,11 +765,13 @@ function openMemorySheet(state, ctx, date, memoryId = null) {
         const f = e.target.files && e.target.files[0];
         if (!f) return;
         if (!/^image\//.test(f.type || '')) { toast('이미지만 추가할 수 있어요'); return; }
-        try { photoData = await processImageSquare(f, 720, 0.8); q('#mem-pick').textContent = '사진 변경'; draw(); }
+        try { photoData = await processImageSquare(f, 640, 0.78); q('#mem-pick').textContent = '사진 변경'; draw(); }
         catch (err) { toast('사진을 처리하지 못했어요'); }
       });
       ['#mem-title', '#mem-note', '#mem-date', '#mem-time', '#mem-stamp'].forEach(sel => {
-        const el = q(sel); if (el) el.addEventListener('input', () => draw());
+        const el = q(sel); if (!el) return;
+        el.addEventListener('input', () => draw());
+        el.addEventListener('change', () => draw());
       });
       q('#mem-export').addEventListener('click', async () => {
         if (!photoData) { toast('사진을 먼저 추가해 주세요'); return; }
@@ -785,10 +787,21 @@ function openMemorySheet(state, ctx, date, memoryId = null) {
         const f = form();
         const st = window.__rakhome.store;
         st.state.memories = st.state.memories || [];
+        const snapshot = JSON.stringify(st.state.memories);
+        let newId = null;
         if (mem) { const cur = st.state.memories.find(x => x.id === mem.id); if (cur) Object.assign(cur, f); }
-        else st.state.memories.push({ id: uid('mem'), created_at: new Date(Date.now() + 9 * 3600e3).toISOString().replace('T', ' ').slice(0, 16), ...f });
+        else { newId = uid('mem'); st.state.memories.push({ id: newId, created_at: new Date(Date.now() + 9 * 3600e3).toISOString().replace('T', ' ').slice(0, 16), ...f }); }
+        const prevSel = st.state.settings.selected_date;
         st.state.settings.selected_date = f.date;
-        st.save('memory');
+        const saved = st.save('memory');
+        if (saved === false) {
+          // 저장 실패(용량 초과 등) — 메모리 상태를 되돌리고 시트를 유지해 사용자가 알 수 있게 한다
+          st.state.memories = JSON.parse(snapshot);
+          st.state.settings.selected_date = prevSel;
+          st.emit('revert');
+          toast('저장 공간이 부족해요 — 사진을 줄이거나 추억을 정리해 주세요');
+          return;
+        }
         closeSheet(true);
         toast(mem ? '추억을 수정했어요' : '추억을 저장했어요');
       });

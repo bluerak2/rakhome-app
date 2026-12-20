@@ -41,7 +41,7 @@ function renderMonthSeg(state) {
   const plan = getActivePlan(state, month);
 
   const diff3 = (() => {
-    const keys = Object.keys(state.incomes).filter(k => k < month && state.incomes[k].me != null || state.incomes[k].wife != null).filter(k => k < month).sort().slice(-3);
+    const keys = Object.keys(state.incomes).filter(k => k < month && (state.incomes[k].me != null || state.incomes[k].wife != null)).sort().slice(-3);
     if (!keys.length) return null;
     const vals = keys.map(k => (Number(state.incomes[k].me) || 0) + (Number(state.incomes[k].wife) || 0));
     return vals.reduce((a, b) => a + b, 0) / vals.length;
@@ -257,7 +257,7 @@ export function render(state) {
   const segBtn = (k, l) => `<button type="button" class="${seg === k ? 'active' : ''}" data-act="assets-seg" data-seg="${k}">${l}</button>`;
   return `<div class="stack">
     <div class="page-head"><h2 class="page-title">자산</h2><div class="page-sub">${esc(currentMonthKST())}</div></div>
-    <div class="seg" role="tablist">${segBtn('month', '이번달')}${segBtn('fixed', '고정')}${segBtn('timeline', '내역')}</div>
+    <div class="seg" role="tablist">${segBtn('month', '이번달')}${segBtn('fixed', '고정')}${segBtn('timeline', '만기')}</div>
     ${seg === 'fixed' ? renderFixedSeg(state) : seg === 'timeline' ? renderTimelineSeg(state) : renderMonthSeg(state)}
   </div>`;
 }

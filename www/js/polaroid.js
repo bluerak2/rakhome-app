@@ -21,12 +21,25 @@ function wrapLines(ctx, text, maxWidth) {
   return out;
 }
 
+const FONT = '"Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif';
+
 // photoSrc(정사각 크롭 권장) → 폴라로이드 캔버스(흰 프레임 + 사진 + 캡션 + 선택 날짜/시간 스탬프)
+// 캡션(최대 3줄)·일기(최대 4줄) 길이에 맞춰 캔버스 높이가 늘어난다(무음 잘림 최소화).
 export async function renderPolaroid(photoSrc, { title = '', note = '', date = '', time = '', stamp = true, width = 1080 } = {}) {
   const img = await loadImage(photoSrc);
   const pad = Math.round(width * 0.058);
   const photoSize = width - pad * 2;
-  const captionH = Math.round(width * 0.30);
+  const maxW = photoSize - Math.round(width * 0.024);
+  const fsTitle = Math.round(width * 0.062);
+  const fsNote = Math.round(width * 0.04);
+  // 줄 수 측정(측정용 캔버스)
+  const mctx = document.createElement('canvas').getContext('2d');
+  mctx.font = `800 ${fsTitle}px ${FONT}`;
+  const titleLines = title ? wrapLines(mctx, title, maxW).slice(0, 3) : [];
+  mctx.font = `600 ${fsNote}px ${FONT}`;
+  const noteLines = note ? wrapLines(mctx, note, maxW).slice(0, 4) : [];
+  const capNeed = Math.round(width * 0.05) + titleLines.length * fsTitle * 1.22 + noteLines.length * fsNote * 1.3 + Math.round(width * 0.055);
+  const captionH = Math.max(Math.round(width * 0.27), capNeed);
   const height = pad + photoSize + captionH;
   const canvas = document.createElement('canvas');
   canvas.width = width; canvas.height = height;
@@ -53,23 +66,18 @@ export async function renderPolaroid(photoSrc, { title = '', note = '', date = '
   }
   // 캡션
   const capX = pad + Math.round(width * 0.012);
-  const maxW = photoSize - Math.round(width * 0.024);
   let y = pad + photoSize + Math.round(width * 0.075);
-  if (title) {
+  if (titleLines.length) {
     ctx.textAlign = 'left'; ctx.textBaseline = 'top';
     ctx.fillStyle = '#1F2328';
-    const fs = Math.round(width * 0.062);
-    ctx.font = `800 ${fs}px "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif`;
-    const lines = wrapLines(ctx, title, maxW).slice(0, 2);
-    for (const ln of lines) { ctx.fillText(ln, capX, y); y += fs * 1.22; }
+    ctx.font = `800 ${fsTitle}px ${FONT}`;
+    for (const ln of titleLines) { ctx.fillText(ln, capX, y); y += fsTitle * 1.22; }
   }
-  if (note) {
+  if (noteLines.length) {
     ctx.textAlign = 'left'; ctx.textBaseline = 'top';
     ctx.fillStyle = '#5B616B';
-    const fs = Math.round(width * 0.04);
-    ctx.font = `600 ${fs}px "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif`;
-    const lines = wrapLines(ctx, note, maxW).slice(0, 2);
-    for (const ln of lines) { if (y + fs > height - Math.round(width * 0.03)) break; ctx.fillText(ln, capX, y); y += fs * 1.3; }
+    ctx.font = `600 ${fsNote}px ${FONT}`;
+    for (const ln of noteLines) { if (y + fsNote > height - Math.round(width * 0.03)) break; ctx.fillText(ln, capX, y); y += fsNote * 1.3; }
   }
   return canvas;
 }

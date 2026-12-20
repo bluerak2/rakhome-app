@@ -57,27 +57,37 @@ export function openFridgeSheet(state, ctx, itemId = null, prefill = null) {
 }
 
 let mealDate = null;
-document.addEventListener('change', (e) => {
-  if (e.target && e.target.id === 'meal-date') { mealDate = e.target.value || null; try { store().emit('rerender'); } catch (err) {} }
-});
+export function resetTransient() { mealDate = null; }
 
+function mealNoteOf(state, d) { return (state.meal_notes || []).find(m => m.date === d) || null; }
+function mealBadge(state, d) { const n = mealNoteOf(state, d); return n ? (n.kcal ? `${n.kcal} kcal` : '메모') : '없음'; }
+function mealBodyHTML(state, d) {
+  const note = mealNoteOf(state, d);
+  return `<div class="form-grid">
+      <div class="field"><label for="meal-date">날짜</label><input class="input" id="meal-date" type="date" value="${esc(d)}"></div>
+      <div class="field"><label for="meal-kcal">칼로리</label><div class="input-wrap"><input class="input" id="meal-kcal" inputmode="numeric" value="${note && note.kcal != null ? esc(String(note.kcal)) : ''}" placeholder="선택"><span class="suffix">kcal</span></div></div>
+    </div>
+    <div class="field mt4"><label for="meal-text">메모 · 제미나이 붙여넣기</label><textarea class="input" id="meal-text" rows="2" placeholder="식단·칼로리 메모">${esc(note ? (note.text || '') : '')}</textarea></div>
+    <div class="row between mt4"><span class="tiny muted">${note ? `저장됨 · ${esc(d)}` : '메모 없음'}</span><button class="btn primary sq" type="button" data-act="meal-save">저장</button></div>`;
+}
 function renderMealCard(state, today) {
   const d = mealDate || today;
-  const note = (state.meal_notes || []).find(m => m.date === d) || null;
-  const todayNote = (state.meal_notes || []).find(m => m.date === today) || null;
-  const badge = todayNote ? (todayNote.kcal ? `${todayNote.kcal} kcal` : '메모 있음') : '없음';
   return `<details class="card tight" id="meal-card">
-    <summary class="bold small" style="cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px">🍽 식단·칼로리 <span class="badge tone-muted">${esc(badge)}</span></summary>
-    <div class="mt4">
-      <div class="form-grid">
-        <div class="field"><label for="meal-date">날짜</label><input class="input" id="meal-date" type="date" value="${esc(d)}"></div>
-        <div class="field"><label for="meal-kcal">칼로리</label><div class="input-wrap"><input class="input" id="meal-kcal" inputmode="numeric" value="${note && note.kcal != null ? esc(String(note.kcal)) : ''}" placeholder="선택"><span class="suffix">kcal</span></div></div>
-      </div>
-      <div class="field mt4"><label for="meal-text">메모 · 제미나이 붙여넣기</label><textarea class="input" id="meal-text" rows="2" placeholder="식단·칼로리 메모">${esc(note ? (note.text || '') : '')}</textarea></div>
-      <div class="row between mt4"><span class="tiny muted">${note ? `저장됨 · ${esc(d)}` : '메모 없음'}</span><button class="btn primary sq" type="button" data-act="meal-save">저장</button></div>
-    </div>
+    <summary class="bold small" style="cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px">🍽 식단·칼로리 <span class="badge tone-muted" id="meal-badge">${esc(mealBadge(state, d))}</span></summary>
+    <div class="mt4" id="meal-body">${mealBodyHTML(state, d)}</div>
   </details>`;
 }
+// 날짜 변경 시 화면 전체를 다시 그리지 않고 식단 카드 본문·배지만 그 자리에서 교체한다(포커스·입력 유지)
+document.addEventListener('change', (e) => {
+  if (e.target && e.target.id === 'meal-date') {
+    mealDate = e.target.value || null;
+    try {
+      const state = store().state; const d = mealDate || todayKST();
+      const body = document.getElementById('meal-body'); if (body) body.innerHTML = mealBodyHTML(state, d);
+      const badge = document.getElementById('meal-badge'); if (badge) badge.textContent = mealBadge(state, d);
+    } catch (err) {}
+  }
+});
 
 export function render(state) {
   const today = todayKST();

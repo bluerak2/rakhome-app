@@ -141,6 +141,9 @@ function saveLS(state) {
     return false;
   }
 }
+function notifySaveFailed() {
+  try { window.dispatchEvent(new CustomEvent('rakhome-save-failed')); } catch (e) {}
+}
 
 export const store = {
   state: freshState(),
@@ -159,8 +162,10 @@ export const store = {
   save(reason = 'save') {
     this.state.meta.updated_at = nowKST();
     this.state.settings.calendar_month = this.state.settings.calendar_month || currentMonthKST();
-    saveLS(this.state);
+    const ok = saveLS(this.state);
+    if (!ok) notifySaveFailed();
     this.emit(reason);
+    return ok;
   },
   set(fn, reason) { fn(this.state); this.save(reason); },
   replace(state, reason = 'replace') { this.state = normalizeState(state); this.save(reason); },
@@ -193,7 +198,7 @@ export const store = {
     if (mode === 'merge') {
       // 빈 항목만 채우는 병합: 기존 배열에 없는 항목 추가
       const cur = this.state;
-      for (const k of ['recurring', 'transactions', 'events', 'fridge', 'consumables', 'appliances', 'robot_routines', 'home_care', 'shopping', 'utility_bills', 'notes', 'reminders', 'gifts', 'decisions', 'goals']) {
+      for (const k of ['recurring', 'transactions', 'events', 'fridge', 'consumables', 'appliances', 'robot_routines', 'home_care', 'shopping', 'utility_bills', 'notes', 'reminders', 'gifts', 'decisions', 'goals', 'memories', 'meal_notes']) {
         if (Array.isArray(incoming[k]) && incoming[k].length) {
           const have = new Set(cur[k].map(x => x && x.id));
           for (const it of incoming[k]) if (!have.has(it.id)) cur[k].push(it);
