@@ -888,29 +888,29 @@ export function openWidgetsSheet(ctx) {
     const up = s.widgets.upcoming_4x2, bg = s.widgets.budget_2x2, dd = s.widgets.dday_2x2;
     const wcls = `widget-preview w-${style}`;
     const w = (extra = '') => style === 'dark' ? wcls : style === 'light' ? wcls : wcls;
-    return `<div class="stack">
-      <div class="card soft tight small">지금 데이터로 미리 보여줘요. 웹 앱만으로는 홈 화면 위젯을 만들 수 없어요. 안드로이드 앱은 추후 위젯을 더할 예정이고, 아이폰은 단축어 앱에서 이 파일을 받아 표시할 수 있어요.</div>
+    return `<div class="stack wg-keep">
+      <div class="card soft tight small wg-keep">지금 데이터로 미리 보여줘요. <b>안드로이드 앱</b>은 <b>홈 화면 길게 누르기 → 위젯 → '락홈' 검색</b>으로 놓을 수 있어요. 아이폰은 단축어 앱에서 이 파일을 받아 표시할 수 있어요.</div>
       <div class="row wrap between" style="gap:6px"><div class="seg" style="max-width:300px;width:100%"><button type="button" class="${style === 'transparent' ? 'active' : ''}" data-wg-style="transparent">투명</button><button type="button" class="${style === 'light' ? 'active' : ''}" data-wg-style="light">라이트</button><button type="button" class="${style === 'dark' ? 'active' : ''}" data-wg-style="dark">다크</button></div><button class="btn primary sq" type="button" data-wg-export>위젯 파일 내보내기</button></div>
-      <div class="small bold muted">① 4×2 다가오는 4일 일정 + 오늘 지출·남은 생활비 + 빠른 입력</div>
+      <div class="small bold muted wg-keep">① 4×2 다가오는 4일 일정 + 오늘 지출·남은 생활비 + 빠른 입력</div>
       <div class="${w()}" data-widget="upcoming_4x2">
         <div class="row between"><b style="font-size:13.5px">${esc(up.title)}</b><span class="widget-sub">4×2</span></div>
         ${up.days.map(d => `<div class="widget-day"><b>${esc(d.label)}</b><span class="grow">${d.items.length ? d.items.map(i => esc(i.title)).join(' · ') : '<span class="widget-sub">일정 없음</span>'}${d.more ? ` <span class="widget-sub">+${d.more}</span>` : ''}</span></div>`).join('')}
         <div class="row between" style="margin-top:6px"><span class="widget-sub">오늘 지출 ${esc(fmtWon(up.today_spent))} · 남은 생활비 ${esc(fmtWon(up.remaining_living))}</span><span class="widget-chip">+ 빠른 입력</span></div>
       </div>
-      <div class="row wrap" style="gap:12px;align-items:flex-start">
-        <div style="width:180px;max-width:100%"><div class="small bold muted" style="margin-bottom:6px">② 2×2 남은 생활비 · 예산 게이지</div>
+      <div class="wg-cols">
+        <div class="wg-col"><div class="small bold muted wg-title">② 2×2 남은 생활비 · 예산</div>
           <div class="${w()} widget-2x2" data-widget="budget_2x2">
             <div><div class="widget-sub">${esc(bg.title)}</div><div class="widget-num">${esc(fmtWon(bg.remaining_living))}</div></div>
-            <div><div class="progress"><i style="width:${Math.min(100, Math.max(0, bg.pct))}%"></i></div><div class="widget-sub" style="margin-top:4px">예산 ${esc(fmtMan(bg.living_budget))} · ${bg.pct}% 사용 · 하루 ${esc(fmtMan(bg.per_day))}</div></div>
+            <div><div class="progress"><i style="width:${Math.min(100, Math.max(0, bg.pct))}%"></i></div><div class="widget-sub" style="margin-top:4px"><span class="wg-line">예산 ${esc(fmtMan(bg.living_budget))} · ${bg.pct}%</span><span class="wg-line">하루 ${esc(fmtMan(bg.per_day))}</span></div></div>
           </div></div>
-        <div style="width:180px;max-width:100%"><div class="small bold muted" style="margin-bottom:6px">③ 2×2 임박 D-day (관리비·휴직·소비기한·생리/가임기·케어)</div>
+        <div class="wg-col"><div class="small bold muted wg-title">③ 2×2 임박 D-day</div>
           <div class="${w()} widget-2x2" data-widget="dday_2x2">
             <div><div class="widget-sub">${esc(dd.title)}</div></div>
-            <div>${dd.items.length ? dd.items.map(i => `<div class="row between" style="padding:2px 0;font-size:11.5px;font-weight:700"><span class="ellipsis grow">${esc(i.title)}</span><span class="widget-chip">${esc(i.label || '')}</span></div>`).join('') : '<div class="widget-sub">임박 항목 없음</div>'}</div>
+            <div class="wg-dday-list">${dd.items.length ? dd.items.map(i => `<div class="wg-dday-row"><span class="wg-dday-title">${esc(i.title)}</span><span class="widget-chip">${esc(i.label || '')}</span></div>`).join('') : '<div class="widget-sub">임박 항목 없음</div>'}</div>
             <div class="widget-sub">${esc(s.generated_at)} 기준</div>
           </div></div>
       </div>
-      <div class="tiny muted">테마는 위 미리보기 배경만 바꿔요. 위젯 색은 앱의 테마·포인트 색(코랄/에메랄드)을 따릅니다.</div>
+      <div class="tiny muted wg-keep">테마는 위 미리보기 배경만 바꿔요. 위젯 색은 앱의 테마·포인트 색(코랄/에메랄드)을 따릅니다.</div>
     </div>`;
   };
   openSheet({
@@ -951,9 +951,14 @@ export const actions = {
 };
 
 // ── 📚 문화·게임·일기장 (미디어 다이어리) ───────────────────────────────
-// 유형: 게임 / 책 / 드라마·시리즈 / 영화 / 콘텐츠 / 일기 · 별점 0.5~5.0 · 장르 태그 · 취향 분석(별점 5건 이상)
+// 유형: 게임 / 책 / 시리즈(드라마·시리즈) / 영화 / 콘텐츠 / 일기 · 별점 0.5~5.0 · 장르 태그 · 취향 분석(별점 5건 이상)
+// v1.2.2: 화면에 보이는 이름만 짧게(드라마·시리즈→시리즈, 진행 중→진행, 잠시 멈춤→보류). 저장되는 데이터 값(kind·status)은 그대로다.
 export const MEDIA_KINDS = ['게임', '책', '드라마·시리즈', '영화', '콘텐츠', '일기'];
+export const MEDIA_KIND_LABEL = { '드라마·시리즈': '시리즈' };
 export const MEDIA_STATUS = ['진행 중', '완료', '잠시 멈춤', '위시'];
+export const MEDIA_STATUS_LABEL = { '진행 중': '진행', '완료': '완료', '잠시 멈춤': '보류', '위시': '위시' };
+export function mediaKindLabel(k) { return MEDIA_KIND_LABEL[k] || k; }
+export function mediaStatusLabel(k) { return MEDIA_STATUS_LABEL[k] || k; }
 export const MEDIA_OWNERS = [['me', '이름1'], ['wife', '이름2'], ['shared', '함께']];
 export const MEDIA_TAGS = ['액션/RPG', '힐링', '스릴러/추리', '로맨스', 'SF/판타지', '드라마/일상', '다큐/교양', '자기계발', '코미디'];
 export const MEDIA_RATINGS = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
@@ -1004,23 +1009,25 @@ export function openMediaDiarySheet(ctx) {
       .sort((a, b) => (b.updated_at || b.created_at || '').localeCompare(a.updated_at || a.created_at || ''));
     const tasteHtml = taste.ready ? `<div class="card soft tight">
         <div class="small bold">🎯 우리 취향 요약 <span class="tiny muted">(별점 ${taste.count}건 기준 · 평균 ${taste.avg})</span></div>
-        <div class="row wrap mt4" style="gap:4px">${taste.byKind.slice(0, 6).map(x => `<span class="badge tone-muted">${esc(x.key)} ${x.avg} <span class="tiny">(${x.n}건)</span></span>`).join('')}</div>
+        <div class="row wrap mt4" style="gap:4px">${taste.byKind.slice(0, 6).map(x => `<span class="badge tone-muted">${esc(mediaKindLabel(x.key))} ${x.avg} <span class="tiny">(${x.n}건)</span></span>`).join('')}</div>
         <div class="row wrap mt4" style="gap:4px">${taste.byOwner.map(x => `<span class="badge tone-accent">${esc(x.key)} ${x.avg}</span>`).join('')}</div>
         <div class="tiny muted mt4">선호 태그 TOP3: ${taste.topTags.length ? taste.topTags.map(x => `<b>${esc(x.tag)}</b> ${x.avg}`).join(' · ') : '태그 기록 없음'}</div>
         <div class="tiny muted mt4">최고 평점 TOP3: ${taste.topWorks.map(x => `${esc(x.title)}(${x.rating})`).join(' · ')}</div>
         <div class="tiny muted mt4">부부 취향 겹침(둘 다 4.0↑): ${taste.coupleOverlap.length ? taste.coupleOverlap.map(esc).join(', ') : '아직 없음'}</div>
-      </div>` : `<div class="card tight tiny muted">🎯 취향 분석: 별점 기록 ${taste.count}/${taste.need}건 — ${taste.need}건부터 취향 요약이 열립니다</div>`;
-    const html = `<div class="stack">
-      ${tasteHtml}
-      <div class="row between"><button type="button" class="btn primary sq" data-act="media-add">+ 기록 추가</button></div>
-      <div class="chip-row">${['all', ...MEDIA_KINDS].map(k => `<button type="button" class="chip${mediaFilterKind === k ? ' active' : ''}" data-act="media-filter" data-kind="${esc(k)}" data-status="${esc(mediaFilterStatus)}" style="min-height:44px">${k === 'all' ? '전체' : esc(k)}</button>`).join('')}</div>
-      <div class="chip-row">${['all', ...MEDIA_STATUS].map(k => `<button type="button" class="chip${mediaFilterStatus === k ? ' active' : ''}" data-act="media-filter" data-kind="${esc(mediaFilterKind)}" data-status="${esc(k)}" style="min-height:44px">${k === 'all' ? '상태 전체' : esc(k)}</button>`).join('')}</div>
+      </div>` : `<div class="card tight tiny muted md-taste-line">🎯 취향 분석: 별점 ${taste.count}/${taste.need}건 — ${taste.need}건부터 열림</div>`;
+    const html = `<div class="stack md-keep">
+      <div class="md-top">
+        <div class="grow" style="min-width:0">${tasteHtml}</div>
+        <button type="button" class="btn primary sq media-add-btn" data-act="media-add">+ 기록 추가</button>
+      </div>
+      <div class="chip-row chip-scroll media-chips" data-media-chips="kind">${['all', ...MEDIA_KINDS].map(k => `<button type="button" class="chip${mediaFilterKind === k ? ' active' : ''}" data-act="media-filter" data-kind="${esc(k)}" data-status="${esc(mediaFilterStatus)}">${k === 'all' ? '전체' : esc(mediaKindLabel(k))}</button>`).join('')}</div>
+      <div class="chip-row chip-scroll media-chips" data-media-chips="status">${['all', ...MEDIA_STATUS].map(k => `<button type="button" class="chip${mediaFilterStatus === k ? ' active' : ''}" data-act="media-filter" data-kind="${esc(mediaFilterKind)}" data-status="${esc(k)}">${k === 'all' ? '전체' : esc(mediaStatusLabel(k))}</button>`).join('')}</div>
       <div class="stack">${filtered.map(e => `<button type="button" class="card tight" style="text-align:left;width:100%" data-act="media-edit" data-id="${esc(e.id)}">
-        <div class="row between wrap" style="gap:6px"><span class="bold small">${esc(e.title)}</span><span class="row" style="gap:4px"><span class="badge tone-accent">${esc(e.kind)}</span><span class="badge tone-muted">${esc((MEDIA_OWNERS.find(o => o[0] === e.owner) || [0, '함께'])[1])}</span><span class="badge tone-${e.status === '완료' ? 'ok' : e.status === '진행 중' ? 'accent' : 'muted'}">${esc(e.status)}</span></span></div>
+        <div class="row between wrap" style="gap:6px"><span class="bold small">${esc(e.title)}</span><span class="row" style="gap:4px"><span class="badge tone-accent">${esc(mediaKindLabel(e.kind))}</span><span class="badge tone-muted">${esc((MEDIA_OWNERS.find(o => o[0] === e.owner) || [0, '함께'])[1])}</span><span class="badge tone-${e.status === '완료' ? 'ok' : e.status === '진행 중' ? 'accent' : 'muted'}">${esc(mediaStatusLabel(e.status))}</span></span></div>
         <div class="tiny muted mt4">${e.start_date ? '시작 ' + esc(e.start_date) : '시작일 —'}${e.end_date ? ' · 종료 ' + esc(e.end_date) : ''} · ${esc(mediaRatingText(e.rating))}${e.progress_note ? ' · ' + esc(e.progress_note) : ''}</div>
         ${(e.tags || []).length ? `<div class="row wrap mt4" style="gap:3px">${e.tags.map(t => `<span class="badge tone-muted">#${esc(t)}</span>`).join('')}</div>` : ''}
         ${e.review ? `<div class="tiny mt4" style="color:var(--text);white-space:pre-wrap">${esc(e.review.slice(0, 120))}${e.review.length > 120 ? '…' : ''}</div>` : ''}
-      </button>`).join('') || '<div class="empty">기록이 없어요 — [+ 기록 추가]로 게임·책·드라마·영화·일기를 남겨 보세요</div>'}</div>
+      </button>`).join('') || '<div class="empty">기록이 없어요 — [+ 기록 추가]로 게임·책·시리즈·영화·일기를 남겨 보세요</div>'}</div>
       <div class="tiny muted">부부 공유 기록이에요. 별점 0.5~5.0(0.5 단위) · 장르 태그 · 후기·독서록·일기를 자유롭게 적을 수 있어요.</div>
     </div>`;
     sheet.querySelector('.sheet-body').innerHTML = html;
@@ -1051,8 +1058,8 @@ function openMediaSheet(id) {
     const isDiary = draft.kind === '일기';
     const html = `<div class="stack">
       <div class="form-grid">
-        <div class="field"><label for="md-kind">유형</label><select class="input" id="md-kind">${MEDIA_KINDS.map(k => `<option value="${k}"${draft.kind === k ? ' selected' : ''}>${k}</option>`).join('')}</select></div>
-        <div class="field"><label for="md-status">상태</label><select class="input" id="md-status">${MEDIA_STATUS.map(k => `<option value="${k}"${draft.status === k ? ' selected' : ''}>${k}</option>`).join('')}</select></div>
+        <div class="field"><label for="md-kind">유형</label><select class="input" id="md-kind">${MEDIA_KINDS.map(k => `<option value="${esc(k)}"${draft.kind === k ? ' selected' : ''}>${esc(mediaKindLabel(k))}</option>`).join('')}</select></div>
+        <div class="field"><label for="md-status">상태</label><select class="input" id="md-status">${MEDIA_STATUS.map(k => `<option value="${esc(k)}"${draft.status === k ? ' selected' : ''}>${esc(mediaStatusLabel(k))}</option>`).join('')}</select></div>
         <div class="field full"><label for="md-title">${isDiary ? '제목 (일기 제목)' : '제목'}</label><input class="input" id="md-title" value="${esc(draft.title || '')}" placeholder="${isDiary ? '예: 12월 20일 일기' : '예: 제목'}"></div>
         <div class="field"><label for="md-owner">기록자</label><select class="input" id="md-owner">${MEDIA_OWNERS.map(([v, l]) => `<option value="${v}"${draft.owner === v ? ' selected' : ''}>${esc(v === 'shared' ? l : memberName(store().state.profile, v))}</option>`).join('')}</select></div>
         <div class="field"><label for="md-prog">진행 메모</label><input class="input" id="md-prog" value="${esc(draft.progress_note || '')}" placeholder="예: 5화 · 120쪽"></div>

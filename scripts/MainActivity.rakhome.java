@@ -4,6 +4,7 @@ import android.Manifest;
 import android.app.Activity;
 import android.content.ContentResolver;
 import android.content.ContentValues;
+import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
@@ -99,6 +100,8 @@ public class MainActivity extends BridgeActivity {
         wv.addJavascriptInterface(new RakFileBridge(this, bridge), "RakHomeSave");
         // v1.2.1: 네이티브 알림 다리 — 권한·즉시 알림·예약 알림(AlarmManager setAndAllowWhileIdle)
         wv.addJavascriptInterface(new RakHomeNotifyBridge(this, bridge), "RakHomeNotify");
+        // v1.2.2: 홈 화면 위젯 다리 — 요약 JSON 저장 후 위젯 즉시 갱신
+        wv.addJavascriptInterface(new RakHomeWidgetBridge(this, bridge), "RakHomeWidget");
         // <a download>/blob 다운로드가 WebView에서 직접 불릴 때도 저장되게 보강
         wv.setDownloadListener(new RakDownloadListener(this, bridge));
       }
@@ -161,6 +164,46 @@ public class MainActivity extends BridgeActivity {
       } catch (Exception e) {
         android.util.Log.w("RakHome", "setSystemBars error: " + e.getMessage());
       }
+    }
+  }
+
+  // ── v1.2.2: Android 홈 화면 위젯 다리 (window.RakHomeWidget) ──
+  public static class RakHomeWidgetBridge {
+    private final Activity act;
+    private final Bridge b;
+
+    public RakHomeWidgetBridge(Activity act, Bridge b) {
+      this.act = act;
+      this.b = b;
+    }
+
+    @JavascriptInterface
+    public boolean isSupported() { return true; }
+
+    // JS 가 넘긴 요약 JSON 을 SharedPreferences("rakhome_widget")에 저장하고 홈 화면 위젯을 바로 다시 그린다.
+    @JavascriptInterface
+    public String update(String json) {
+      try {
+        if (json == null || json.trim().isEmpty()) return "empty";
+        if (json.length() > 16000) return "too_long";
+        try { new org.json.JSONObject(json); } catch (Exception pe) { return "badjson"; }
+        act.getSharedPreferences(RakHomeWidgetProvider.PREFS, Context.MODE_PRIVATE).edit()
+          .putString(RakHomeWidgetProvider.KEY_PAYLOAD, json)
+          .putLong(RakHomeWidgetProvider.KEY_UPDATED_AT, System.currentTimeMillis())
+          .apply();
+        act.runOnUiThread(() -> { try { RakHomeWidgetProvider.updateAll(act); } catch (Exception e) {} });
+        return "ok";
+      } catch (Exception e) {
+        android.util.Log.w("RakHome", "widget update failed: " + e.getMessage());
+        return "err";
+      }
+    }
+
+    @JavascriptInterface
+    public String getPayload() {
+      try {
+        return act.getSharedPreferences(RakHomeWidgetProvider.PREFS, Context.MODE_PRIVATE).getString(RakHomeWidgetProvider.KEY_PAYLOAD, "");
+      } catch (Exception e) { return ""; }
     }
   }
 

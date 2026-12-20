@@ -60,6 +60,25 @@ const statIcon = path.join(iconSrcDir, 'ic_stat_rakhome.png');
 if (fs.existsSync(statIcon)) fs.copyFileSync(statIcon, path.join(drawableDir, 'ic_stat_rakhome.png'));
 console.log('Patched adaptive launcher icons (white background + transparent foreground + monochrome)');
 
+// 2-b. v1.2.2 — 홈 화면 위젯 리소스(layout · xml · drawable · values/values-night) 복사
+function copyResDir(srcDir, dstDir) {
+  if (!fs.existsSync(srcDir)) return;
+  fs.mkdirSync(dstDir, { recursive: true });
+  for (const ent of fs.readdirSync(srcDir, { withFileTypes: true })) {
+    const src = path.join(srcDir, ent.name);
+    const dst = path.join(dstDir, ent.name);
+    if (ent.isDirectory()) copyResDir(src, dst);
+    else fs.copyFileSync(src, dst);
+  }
+}
+const widgetResDir = path.join(root, 'scripts', 'android-widget', 'res');
+if (fs.existsSync(widgetResDir)) {
+  copyResDir(widgetResDir, resDir);
+  console.log('Copied RakHome home-screen widget resources (layout/xml/drawable/values/values-night)');
+} else {
+  console.warn('WARN: scripts/android-widget/res not found — widget resources skipped');
+}
+
 // 3. AndroidManifest — 인터넷 권한 + v1.2.1 알림 권한·수신기
 const manifestPath = path.join(androidMain, 'AndroidManifest.xml');
 try {
@@ -80,9 +99,21 @@ try {
     manifest = manifest.replace(/(<application[\s\S]*?)android:icon="@mipmap\/ic_launcher"/, '$1android:icon="@mipmap/ic_launcher"\n        android:roundIcon="@mipmap/ic_launcher_round"');
     manifestDirty = true;
   }
+  // v1.2.2: 홈 화면 네이티브 위젯(AppWidgetProvider) 등록 — 삼성 One UI 위젯 목록에 '락홈 요약'으로 나타난다.
+  if (!manifest.includes('RakHomeWidgetProvider')) {
+    const widgetBlock = '        <receiver android:name=".RakHomeWidgetProvider" android:enabled="true" android:exported="true" android:label="락홈 요약">\n' +
+      '            <intent-filter>\n' +
+      '                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />\n' +
+      '            </intent-filter>\n' +
+      '            <meta-data android:name="android.appwidget.provider" android:resource="@xml/rakhome_widget_info" />\n' +
+      '        </receiver>\n' +
+      '    </application>';
+    manifest = manifest.replace('</application>', widgetBlock);
+    manifestDirty = true;
+  }
   if (manifestDirty) {
     fs.writeFileSync(manifestPath, manifest, 'utf-8');
-    console.log('Patched AndroidManifest.xml (permissions + notify receivers + roundIcon)');
+    console.log('Patched AndroidManifest.xml (permissions + notify receivers + roundIcon + widget receiver)');
   }
 } catch (e) { console.warn('AndroidManifest patch skipped:', e.message); }
 
@@ -142,8 +173,8 @@ try {
     const pm = /package\s+([a-zA-Z0-9_.]+)\s*;/.exec(cur);
     const pkg = pm ? pm[1] : 'app.rakhome.couple';
     fs.writeFileSync(mainJava, fs.readFileSync(tplPath, 'utf-8').replace(/__PACKAGE__/g, pkg), 'utf-8');
-    console.log('Patched MainActivity.java (file picker copy-to-cache + background executor + RakHomeSave/RakHomeNotify/DownloadListener) package', pkg);
-    for (const tpl of ['RakHomeNotifyReceiver.rakhome.java', 'RakHomeNotifyBoot.rakhome.java']) {
+    console.log('Patched MainActivity.java (file picker copy-to-cache + background executor + RakHomeSave/RakHomeNotify/RakHomeWidget/DownloadListener) package', pkg);
+    for (const tpl of ['RakHomeNotifyReceiver.rakhome.java', 'RakHomeNotifyBoot.rakhome.java', 'RakHomeWidgetProvider.rakhome.java']) {
       const p = path.join(root, 'scripts', tpl);
       if (fs.existsSync(p)) {
         const outName = tpl.replace('.rakhome.java', '.java');

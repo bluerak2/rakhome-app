@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 락홈 v1.2.2 위젯 문자열 — 기본/미리보기에는 중립 예시 문구만 둔다(실제 개인정보 없음) -->
+    <string name="widget_rakhome_description">락홈 요약 — 남은 생활비, 하루 예산, 가까운 D-day, 오늘 일정·소비기한을 홈 화면에서 한눈에</string>
+    <string name="widget_rakhome_head">락홈 · 남은 생활비</string>
+    <string name="widget_rakhome_empty_amount">—원</string>
+    <string name="widget_rakhome_empty_row1">하루 예산 —</string>
+    <string name="widget_rakhome_empty_row2">가까운 일정 —</string>
+    <string name="widget_rakhome_empty_row3">앱을 열어 확인</string>
+</resources>

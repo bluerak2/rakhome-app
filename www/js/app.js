@@ -14,6 +14,7 @@ import { openScanModal } from './scan.js';
 import { iconSvg } from './icons.js';
 import { installPickers } from './pickers.js';
 import { installNotifyHook, syncReminders } from './notify.js';
+import { syncWidgetNow, queueWidgetSync } from './widget-sync.js';
 import '../lib/supabase-adapter.js';
 
 const TABS = [
@@ -57,7 +58,7 @@ export function applyTheme() {
   // v1.2.0: 휴대폰 상태표시줄(시계·배터리)·하단 내비게이션 바 배경도 테마에 맞춘다 (Android APK 브리지)
   try { if (window.RakHomeSave && typeof window.RakHomeSave.setSystemBars === 'function') window.RakHomeSave.setSystemBars(barBg, isLight); } catch (e) {}
 }
-if (mq && mq.addEventListener) mq.addEventListener('change', () => { if ((store.state.settings.theme || 'light') === 'system') applyTheme(); });
+if (mq && mq.addEventListener) mq.addEventListener('change', () => { if ((store.state.settings.theme || 'light') === 'system') { applyTheme(); queueWidgetSync(store.state); } });
 
 function cycleTheme() {
   const cur = store.state.settings.theme || 'light';
@@ -345,13 +346,15 @@ function startUI() {
   uiStarted = true;
   renderTopbar();
   renderView();
-  store.subscribe(() => { renderTopbar(); renderView(); queueReminderSync(); });
+  store.subscribe(() => { renderTopbar(); renderView(); queueReminderSync(); queueWidgetSync(store.state); });
 }
 async function boot() {
   installPickers();
   installNotifyHook();
   store.init();
   applyTheme();
+  // v1.2.2: Android 앱이면 시작할 때 홈 화면 위젯에 지금 요약을 바로 푸시한다.
+  try { syncWidgetNow(store.state); } catch (e) { console.warn('[rakhome] widget sync failed', e); }
   document.getElementById('app').innerHTML = `
     <header class="topbar" id="topbar"></header>
     <main class="app-main"><section class="view" id="view"></section></main>

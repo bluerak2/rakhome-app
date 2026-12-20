@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 락홈 v1.2.2 — 위젯 세로 포인트 막대(미리보기 기본색). 런타임에는 포인트 색 비트맵으로 바뀐다. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/widget_rakhome_accent" />
+    <corners android:radius="2dp" />
+</shape>

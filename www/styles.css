@@ -401,10 +401,29 @@ html[data-theme="dark"] .cal-cell.predicted-day { background: rgba(251, 113, 133
 html[data-theme="dark"] .cal-cell.fertile-day { background: rgba(52, 211, 153, .13); }
 html[data-theme="dark"] .cal-cell.ovul-day { background: rgba(167, 139, 250, .16); }
 .link-btn.danger-link { color: var(--danger-text); }
-.widget-preview { border-radius: 18px; padding: 12px 14px; border: 1px solid var(--line); }
+.widget-preview { border-radius: 18px; padding: 12px 14px; border: 1px solid var(--line); word-break: keep-all; overflow-wrap: break-word; }
 .widget-preview.w-light { background: #FFFFFF; color: #18181B; border-color: #E6E8EC; }
 .widget-preview.w-dark { background: #1A1D22; color: #F1F3F5; border-color: #2A2F37; }
 .widget-preview.w-transparent { background: transparent; border-style: dashed; }
+/* v1.2.2: 홈 위젯 미리보기 — 한글 단어가 중간에서 끊기지 않게(keep-all) · 2×2 두 카드 아래 정렬 */
+.wg-keep { word-break: keep-all; overflow-wrap: break-word; }
+.wg-title { line-height: 1.35; margin-bottom: 6px; }
+.wg-cols { display: flex; align-items: stretch; gap: 12px; }
+.wg-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.wg-col .widget-2x2 { flex: 1 1 auto; aspect-ratio: auto; min-height: 156px; }
+.wg-line { display: block; }
+.wg-dday-list { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.wg-dday-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 0; font-size: 11.5px; font-weight: 700; line-height: 1.3; }
+.wg-dday-title { flex: 1 1 auto; min-width: 0; white-space: normal; text-align: left; word-break: keep-all; overflow-wrap: break-word; }
+.wg-dday-row .widget-chip { flex: none; white-space: nowrap; }
+/* v1.2.2: 문화·게임·일기장 — 필터 칩 1줄 컴팩트 · 한글 단어 유지 · 상단 기록 추가 버튼을 취향 bar와 같은 줄에 */
+.md-keep { word-break: keep-all; overflow-wrap: break-word; }
+.md-top { display: flex; align-items: flex-start; gap: 8px; }
+.md-taste-line { display: flex; align-items: center; min-height: 34px; }
+.btn.media-add-btn { flex: none; min-height: 34px; padding: 0 10px; font-size: 12.5px; border-radius: 9px; white-space: nowrap; }
+.media-chips { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; gap: 6px; padding-bottom: 2px; }
+.media-chips::-webkit-scrollbar { display: none; }
+.media-chips .chip { flex: none; min-height: 0; padding: 6px 8px; font-size: 12.5px; line-height: 1.15; gap: 3px; }
 .widget-grid4 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .widget-2x2 { aspect-ratio: 1 / 1; display: flex; flex-direction: column; justify-content: space-between; }
 .widget-day { display: flex; gap: 8px; padding: 4px 0; border-bottom: 1px solid rgba(128, 128, 128, .2); font-size: 12.5px; font-weight: 600; }

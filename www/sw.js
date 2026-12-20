@@ -1,11 +1,11 @@
-// 락홈(RakHome) v1.2.1 — Service Worker (오프라인 앱 셸 · 데이터 JSON network-first)
-const CACHE_NAME = 'rakhome-v1.2.1';
+// 락홈(RakHome) v1.2.2 — Service Worker (오프라인 앱 셸 · 데이터 JSON network-first)
+const CACHE_NAME = 'rakhome-v1.2.2';
 const STATIC_ASSETS = [
   './', './index.html', './styles.css', './manifest.json', './robots.txt',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-512-maskable.png', './icons/apple-touch-icon.png',
   './js/app.js', './js/util.js', './js/categories.js', './js/store.js', './js/engine.js', './js/ui.js',
   './js/parsers.js', './js/benefits.js', './js/cycle.js', './js/health.js', './js/widgets.js', './js/banchan.js', './js/scan.js', './js/supplements.js', './js/baby.js', './js/polaroid.js',
-  './js/notify.js', './js/tabs-home.js', './js/tabs-calendar.js', './js/tabs-assets.js', './js/tabs-fridge.js', './js/tabs-care.js', './js/views-extra.js', './js/icons.js', './js/pickers.js',
+  './js/notify.js', './js/widget-sync.js', './js/tabs-home.js', './js/tabs-calendar.js', './js/tabs-assets.js', './js/tabs-fridge.js', './js/tabs-care.js', './js/views-extra.js', './js/icons.js', './js/pickers.js',
   './lib/supabase-adapter.js',
   './data/macro_ko.json', './data/macro_latest.json', './data/care_profiles.json', './data/benefits_ko.json', './data/banchan_ko.json', './data/supplements_ko.json', './data/parenting_guide_ko.json',
 ];

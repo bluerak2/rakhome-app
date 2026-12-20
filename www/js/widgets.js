@@ -1,8 +1,22 @@
-// 홈 화면 위젯 스냅샷 생성 — 추후 Android Capacitor APK 래핑 위젯 / iOS 단축어·Scriptable 대안용 JSON
+// 홈 화면 위젯 스냅샷 생성 — Android 네이티브 위젯(v1.2.2) · iOS 단축어·Scriptable 대안용 JSON
 import { todayKST, addDays, ddayInfo, fmtWon, weekdayKR, prettyDate, diffDays, memberName } from './util.js';
 import { getHomeSummary, getUpcoming, getLeaveSummary, getCareSummary } from './engine.js';
 import { computeCycleAnalysis } from './cycle.js';
 import { LEAVE_KIND_LABEL } from './engine.js';
+
+// 위젯 한 줄용 컴팩트 제목 — 연도 접두를 떼고 'M월 …'로, 꼬리 말은 짧게 (예: '2026-11 관리비 납부' → '11월 관리비')
+// 앱 내 미리보기(widgets.js)와 Android 네이티브 위젯(widget-sync.js)이 같은 함수를 쓴다.
+export function compactWidgetTitle(title) {
+  let t = String(title == null ? '' : title).replace(/\s+/g, ' ').trim();
+  if (!t) return '';
+  t = t.replace(/^(\d{4})[-.](\d{1,2})\s*/, (_, y, m) => `${Number(m)}월 `);
+  t = t.replace(/^\d{4}년\s*(\d{1,2})월\s*/, (_, m) => `${Number(m)}월 `);
+  t = t.replace(/\s*납부$/, '');
+  t = t.replace(/\s*자동이체$/, '');
+  t = t.replace(/\s*만기·갱신$/, ' 만기');
+  t = t.replace(/\s*해지 예정$/, ' 해지');
+  return t.trim();
+}
 
 export function buildWidgetSnapshot(state) {
   const today = todayKST();
@@ -12,12 +26,12 @@ export function buildWidgetSnapshot(state) {
   for (let i = 0; i < 4; i++) {
     const ds = addDays(today, i);
     const items = [];
-    for (const e of state.events) if (e.date === ds && !e.done) items.push({ kind: 'event', title: e.title, time: e.time || null, owner: e.owner || 'shared' });
+    for (const e of state.events) if (e.date === ds && !e.done) items.push({ kind: 'event', title: compactWidgetTitle(e.title), time: e.time || null, owner: e.owner || 'shared' });
     for (const l of (state.leave_periods || [])) {
       if (l.start_date === ds) items.push({ kind: 'leave', title: `${memberName(state.profile, l.member)} ${LEAVE_KIND_LABEL[l.kind] || '휴직'} 시작` });
       if (l.end_date === ds) items.push({ kind: 'leave', title: `${memberName(state.profile, l.member)} ${LEAVE_KIND_LABEL[l.kind] || '휴직'} 종료` });
     }
-    for (const u of ups) if (u.date === ds && ['bill', 'payment', 'maturity', 'cancel', 'expiry'].includes(u.type)) items.push({ kind: u.type, title: u.title });
+    for (const u of ups) if (u.date === ds && ['bill', 'payment', 'maturity', 'cancel', 'expiry'].includes(u.type)) items.push({ kind: u.type, title: compactWidgetTitle(u.title) });
     days.push({ date: ds, label: i === 0 ? '오늘' : i === 1 ? '내일' : weekdayKR(ds), items: items.slice(0, 3), more: Math.max(0, items.length - 3) });
   }
   // 임박 D-day (관리비·휴직·소비기한·생리/가임기·케어)
@@ -26,7 +40,7 @@ export function buildWidgetSnapshot(state) {
     if (u.noDate) continue;
     if (!u.dday) continue;
     if (u.dday.days < 0 || u.dday.days > 21) continue;
-    if (['payment', 'maturity', 'cancel', 'bill', 'leave', 'expiry', 'care', 'edd'].includes(u.type)) urgent.push({ type: u.type, title: u.title, date: u.date, label: u.dday.label, days: u.dday.days });
+    if (['payment', 'maturity', 'cancel', 'bill', 'leave', 'expiry', 'care', 'edd'].includes(u.type)) urgent.push({ type: u.type, title: compactWidgetTitle(u.title), date: u.date, label: u.dday.label, days: u.dday.days });
   }
   const cyc = state.cycles || { periods: [], pills: [], ovulations: [], luteal: 14 };
   const an = computeCycleAnalysis({ periods: cyc.periods, pills: cyc.pills, ovulations: cyc.ovulations, luteal: cyc.luteal, today });
