@@ -1,0 +1,93 @@
+name: Build RAKHOME APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Setup Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Read app version from package.json
+        id: ver
+        run: |
+          VER=$(node -p "require('./package.json').version")
+          echo "app_ver=$VER" >> $GITHUB_OUTPUT
+      - name: Install Capacitor dependencies
+        run: npm install
+      - name: Generate Android project and apply RAKHOME patch
+        run: |
+          npx cap add android
+          node scripts/patch-android.mjs
+          npx cap sync android
+      - name: Prepare signing keystore (from Actions secrets; never in repo)
+        env:
+          KEYSTORE_B64: ${{ secrets.RAKHOME_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            printf '%s' "$KEYSTORE_B64" | base64 -d > android/app/rakhome-release.p12
+            echo "SIGN_MODE=release" >> "$GITHUB_ENV"
+          else
+            echo "SIGN_MODE=debug" >> "$GITHUB_ENV"
+          fi
+      - name: Build Android APK
+        working-directory: android
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.RAKHOME_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.RAKHOME_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.RAKHOME_KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          if [ "$SIGN_MODE" = "release" ]; then
+            ./gradlew assembleRelease
+          else
+            ./gradlew assembleDebug
+          fi
+      - name: Collect APK
+        id: apk
+        run: |
+          VER="${{ steps.ver.outputs.app_ver }}"
+          if [ "$SIGN_MODE" = "release" ]; then SRC="android/app/build/outputs/apk/release/app-release.apk"; else SRC="android/app/build/outputs/apk/debug/app-debug.apk"; fi
+          cp "$SRC" "RAKHOME-v$VER-android.apk"
+          echo "path=RAKHOME-v$VER-android.apk" >> $GITHUB_OUTPUT
+      - name: Verify APK manifest and signature
+        run: |
+          APK="${{ steps.apk.outputs.path }}"
+          ls -l "$APK"
+          sha256sum "$APK"
+          BT=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          echo "build-tools: $BT"
+          "$BT/aapt2" dump badging "$APK" | grep -E "^(package|application-label|sdkVersion|targetSdkVersion)" || true
+          "$BT/apksigner" verify --verbose --print-certs "$APK" || true
+      - name: Upload RAKHOME APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: RAKHOME-v${{ steps.ver.outputs.app_ver }}-APK
+          path: ${{ steps.apk.outputs.path }}
+          retention-days: 30
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          VER="${{ steps.ver.outputs.app_ver }}"
+          APK="${{ steps.apk.outputs.path }}"
+          if gh release view "v$VER" >/dev/null 2>&1; then
+            gh release upload "v$VER" "$APK" --clobber
+          else
+            gh release create "v$VER" "$APK" --title "락홈(RakHome) v$VER" --notes "락홈 v$VER Android APK — GitHub Actions 자동 빌드(${{ github.sha }}). 오프라인 웹 자산 내장 WebView 래퍼, 개인정보 미포함."
+          fi
