@@ -1,0 +1,6968 @@
+{
+ "schema": "rakhome-banchan-v1",
+ "updated_at": "2026-12-20",
+ "note": "일반 가정 한식 반찬 참고 레시피. 재료 수량은 2인 기준 약 4일간 먹는 반찬 1종 분량(base_servings=4)이며, 인원·일수에 맞춰 앱에서 자동 환산합니다. 개인정보 없음.",
+ "categories": [
+  "나물·채소 무침",
+  "볶음",
+  "조림",
+  "전·구이·계란",
+  "마른반찬·장아찌·기타"
+ ],
+ "heat_labels": {
+  "gas": {
+   "low": "약불",
+   "mlow": "중약불",
+   "med": "중불",
+   "mhigh": "중강불",
+   "high": "강불",
+   "boil": "강불로 끓이기"
+  },
+  "induction": {
+   "low": "인덕션 2~3단",
+   "mlow": "인덕션 4단",
+   "med": "인덕션 5~6단",
+   "mhigh": "인덕션 7단",
+   "high": "인덕션 8~9단",
+   "boil": "P(파워부스터)로 끓인 뒤 5~6단으로 조절"
+  }
+ },
+ "induction_tip": "빈 팬에 P(부스터)·8~9단 장시간 예열 금지(팬 코팅 손상), 기름 두른 뒤 4~5단으로 30초~1분 예열",
+ "benefits_count": 60,
+ "items": [
+  {
+   "id": "banchan-001",
+   "name": "시금치 나물",
+   "category": "나물·채소 무침",
+   "method": "무침",
+   "main_type": "채소",
+   "difficulty": "입문",
+   "prep_min": 10,
+   "cook_min": 5,
+   "ingredients": [
+    {
+     "name": "시금치",
+     "qty": 300,
+     "unit": "g",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "간장",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "참기름",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "다진 마늘",
+     "qty": 0.5,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "소금",
+     "qty": 0.3,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "깨소금",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "냄비",
+    "볼",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "냄비에 물을 넉넉히 붓고 소금을 한 꼬집 넣는다.",
+     "heat": "boil"
+    },
+    {
+     "text": "물이 끓으면 시금치 줄기부터 넣고 잎을 밀어 넣어 30초~1분만 데친다. 잎이 선명한 초록이 되고 줄기가 살짝 숨으면 바로 건진다.",
+     "heat": "med"
+    },
+    {
+     "text": "찬물에 헹궈 열기를 빼고 두 손으로 물기를 꼭 짠다.",
+     "heat": "none"
+    },
+    {
+     "text": "볼에 간장·다진 마늘·참기름을 먼저 섞고 시금치를 넣어 가볍게 버무린 뒤 소금으로 간을 맞춘다.",
+     "heat": "none"
+    },
+    {
+     "text": "그릇에 담고 깨소금을 뿌낸다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "데치는 시간이 길면 물러져요. 줄기가 살짝 숨는 순간 바로 건지세요.",
+    "간장 대신 국간장 0.5큰술로 바꾸면 색이 더 맑아요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 3,
+    "tip": "물기를 꼭 짠 뒤 밀폐용기에 담고 3일 안에 드세요. 무친 뒤 오래 두면 물이 생겨요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "밥도둑",
+    "초간단",
+    "채소"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "찜기",
+    "큐커·전자레인지",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "찜기로 5~7분 쪄서 데치기 대체 가능(물이 적어 영양·식감 유지), 전자레인지 사용 시 물 1큰술 넣고 랩을 씌워 2~3분",
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요"
+   ]
+  },
+  {
+   "id": "banchan-002",
+   "name": "콩나물 무침",
+   "category": "나물·채소 무침",
+   "method": "무침",
+   "main_type": "채소",
+   "difficulty": "입문",
+   "prep_min": 5,
+   "cook_min": 8,
+   "ingredients": [
+    {
+     "name": "콩나물",
+     "qty": 300,
+     "unit": "g",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "다진 마늘",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "참기름",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "소금",
+     "qty": 0.5,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "고춧가루",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    },
+    {
+     "name": "대파",
+     "qty": 0.2,
+     "unit": "대",
+     "group": "양념",
+     "optional": true,
+     "pantry": false
+    }
+   ],
+   "tools": [
+    "냄비",
+    "볼",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "냄비에 물 1L를 붓고 뚜껑을 덮어 끓인다.",
+     "heat": "boil"
+    },
+    {
+     "text": "물이 끓으면 콩나물을 넣고 뚜껑을 덮은 채 4~5분 삶는다. 콩나물 비린내가 사라지고 아삭하면 건진다.",
+     "heat": "med"
+    },
+    {
+     "text": "찬물에 헹궈 물기를 뺀다(콩나물은 물기를 살짝 남겨도 괜찮음).",
+     "heat": "none"
+    },
+    {
+     "text": "볼에 마늘·소금·참기름·고춧가루를 섞고 콩나물을 넣어 골고루 버무린다.",
+     "heat": "none"
+    },
+    {
+     "text": "송송 썬 대파를 올린다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "냄비 뚜껑을 계속 열면 비린내가 남아요. 끓인 뒤 4~5분은 뚜껑을 덮어 두세요.",
+    "고춧가루를 빼면 담백하게, 0.5큰술 넣으면 살짝 매콤해요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 3,
+    "tip": "물이 생기면 따라내고 3일 안에 드세요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "초간단",
+    "채소",
+    "밥도둑"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "찜기",
+    "큐커·전자레인지",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "찜기로 5~7분 쪄서 데치기 대체 가능(물이 적어 영양·식감 유지), 전자레인지 사용 시 물 1큰술 넣고 랩을 씌워 2~3분",
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요"
+   ]
+  },
+  {
+   "id": "banchan-003",
+   "name": "무생채",
+   "category": "나물·채소 무침",
+   "method": "무침",
+   "main_type": "채소",
+   "difficulty": "입문",
+   "prep_min": 10,
+   "cook_min": 3,
+   "ingredients": [
+    {
+     "name": "무",
+     "qty": 0.4,
+     "unit": "개",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "고춧가루",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "식초",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 0.7,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "간장",
+     "qty": 0.7,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "다진 마늘",
+     "qty": 0.3,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "소금",
+     "qty": 0.3,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "대파",
+     "qty": 0.2,
+     "unit": "대",
+     "group": "양념",
+     "optional": true,
+     "pantry": false
+    }
+   ],
+   "tools": [
+    "칼",
+    "볼",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "무는 껍질을 벗기고 5cm 길이로 썬 뒤 얇게 채친다(두께 3~4mm).",
+     "heat": "none"
+    },
+    {
+     "text": "볼에 무를 담고 고춧가루를 먼저 넣어 고루 물들게 버무린다.",
+     "heat": "none"
+    },
+    {
+     "text": "식초·설탕·간장·다진 마늘·소금을 넣고 1분간 조물조물 버무린다.",
+     "heat": "none"
+    },
+    {
+     "text": "송송 썬 대파를 넣고 가볍게 섞어 그릇에 담는다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "고춧가루를 먼저 무에 묻혀야 색이 고르고 간이 잘 배요.",
+    "매운 걸 줄이려면 고춧가루를 0.5큰술로 줄이고 식초를 살짝 더하세요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 3,
+    "tip": "물이 생기기 쉬워요 — 물을 따라내고 3일 안에 드세요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "아삭",
+    "채소",
+    "초간단"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "찜기",
+    "큐커·전자레인지",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "찜기로 5~7분 쪄서 데치기 대체 가능(물이 적어 영양·식감 유지), 전자레인지 사용 시 물 1큰술 넣고 랩을 씌워 2~3분",
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요"
+   ]
+  },
+  {
+   "id": "banchan-004",
+   "name": "오이무침",
+   "category": "나물·채소 무침",
+   "method": "무침",
+   "main_type": "채소",
+   "difficulty": "입문",
+   "prep_min": 8,
+   "cook_min": 2,
+   "ingredients": [
+    {
+     "name": "오이",
+     "qty": 2,
+     "unit": "개",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "고춧가루",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "다진 마늘",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "식초",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 0.7,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "간장",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "참기름",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "깨소금",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "칼",
+    "볼",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "오이는 껍질을 벗기지 않고 굵게(0.5cm) 반달 모양으로 썬다.",
+     "heat": "none"
+    },
+    {
+     "text": "볼에 오이를 담고 간을 하기 전에 소금 약간(재료 외)을 뿌려 5분 두었다가 물기가 생기면 가볍게 짠다.",
+     "heat": "none"
+    },
+    {
+     "text": "고춧가루·마늘·식초·설탕·간장·참기름을 섞어 양념장을 만든다.",
+     "heat": "none"
+    },
+    {
+     "text": "오이에 양념장을 넣고 고루 버무린 뒤 깨소금을 뿌린다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "오이는 씨 부분을 살짝 도려내면 물이 덜 생겨요.",
+    "바로 먹으면 아삭하고 하루 재우면 더 잘 배요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 2,
+    "tip": "물이 금방 생기니 2일 안에 드세요. 먹기 직전에 무치는 게 가장 좋아요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "아삭",
+    "초간단",
+    "채소"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "찜기",
+    "큐커·전자레인지",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "찜기로 5~7분 쪄서 데치기 대체 가능(물이 적어 영양·식감 유지), 전자레인지 사용 시 물 1큰술 넣고 랩을 씌워 2~3분",
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요"
+   ]
+  },
+  {
+   "id": "banchan-005",
+   "name": "상추 겉절이",
+   "category": "나물·채소 무침",
+   "method": "무침",
+   "main_type": "채소",
+   "difficulty": "입문",
+   "prep_min": 10,
+   "cook_min": 2,
+   "ingredients": [
+    {
+     "name": "상추",
+     "qty": 200,
+     "unit": "g",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "고춧가루",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "다진 마늘",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "국간장",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "식초",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 0.5,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "참기름",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "대파",
+     "qty": 0.3,
+     "unit": "대",
+     "group": "양념",
+     "optional": true,
+     "pantry": false
+    }
+   ],
+   "tools": [
+    "볼",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "상추는 씻어 물기를 완전히 빼고 먹기 좋은 크기로 뜯는다.",
+     "heat": "none"
+    },
+    {
+     "text": "볼에 고춧가루·마늘·국간장·식초·설탕·참기름을 섞는다.",
+     "heat": "none"
+    },
+    {
+     "text": "상추와 송송 썬 대파를 넣고 손으로 가볍게 뒤집듯 버무린다.",
+     "heat": "none"
+    },
+    {
+     "text": "접시에 담아 바로 낸다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "상추에 물기가 남으면 양념이 묽어져요 — 씻은 뒤 물기를 꼭 털어 주세요.",
+    "먹기 직전에 무쳐야 아삭해요. 남으면 다음 날엔 숨이 죽으니 그날 다 드세요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 1,
+    "tip": "겉절이는 그날 다 먹는 게 좋아요. 남으면 하루 안에 드세요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "초간단",
+    "채소",
+    "아삭"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "찜기",
+    "큐커·전자레인지",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "찜기로 5~7분 쪄서 데치기 대체 가능(물이 적어 영양·식감 유지), 전자레인지 사용 시 물 1큰술 넣고 랩을 씌워 2~3분",
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요"
+   ]
+  },
+  {
+   "id": "banchan-006",
+   "name": "도라지 무침",
+   "category": "나물·채소 무침",
+   "method": "무침",
+   "main_type": "채소",
+   "difficulty": "초급",
+   "prep_min": 15,
+   "cook_min": 6,
+   "ingredients": [
+    {
+     "name": "도라지(손질)",
+     "qty": 250,
+     "unit": "g",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "고춧가루",
+     "qty": 1.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "식초",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "다진 마늘",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "참기름",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "소금",
+     "qty": 0.3,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "깨소금",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "냄비",
+    "볼",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "손질한 도라지를 6cm 길이로 썰어 굵은 것은 반으로 가른다.",
+     "heat": "none"
+    },
+    {
+     "text": "냄비에 물 500ml, 소금 1작은술(재료 외)을 넣고 끓인다.",
+     "heat": "boil"
+    },
+    {
+     "text": "도라지를 넣고 3~4분 데친 뒤 찬물에 헹궈 물기를 짠다(아삭하게 3분, 부드럽게 5분).",
+     "heat": "med"
+    },
+    {
+     "text": "볼에 고춧가루·식초·설탕·마늘·참기름을 섞고 도라지를 넣어 버무린 뒤 소금으로 간한다.",
+     "heat": "none"
+    },
+    {
+     "text": "깨소금을 뿌린다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "도라지는 데친 뒤 찬물에 2~3분 담가 두면 쓴맛이 줄어요.",
+    "쌈장에 비벼 먹어도 좋고 식초를 조금 더하면 오래 두고 먹기 좋아요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 4,
+    "tip": "밀폐용기에 담아 4일 안에 드세요. 식초가 들어가 3~4일까지 맛이 유지돼요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "식감",
+    "채소"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "찜기",
+    "큐커·전자레인지",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "찜기로 5~7분 쪄서 데치기 대체 가능(물이 적어 영양·식감 유지), 전자레인지 사용 시 물 1큰술 넣고 랩을 씌워 2~3분",
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요"
+   ]
+  },
+  {
+   "id": "banchan-007",
+   "name": "고사리볶음",
+   "category": "나물·채소 무침",
+   "method": "볶음",
+   "main_type": "채소",
+   "difficulty": "초급",
+   "prep_min": 10,
+   "cook_min": 8,
+   "ingredients": [
+    {
+     "name": "삶은 고사리",
+     "qty": 250,
+     "unit": "g",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "간장",
+     "qty": 1.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "다진 마늘",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "참기름",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "소금",
+     "qty": 0.2,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "대파",
+     "qty": 0.2,
+     "unit": "대",
+     "group": "양념",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "깨소금",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "삶은 고사리는 물기를 짜고 먹기 좋은 길이로 자른다.",
+     "heat": "none"
+    },
+    {
+     "text": "프라이팬에 참기름을 두르고 다진 마늘을 넣어 향이 오르면 고사리를 넣고 3~4분 볶는다.",
+     "heat": "med"
+    },
+    {
+     "text": "간장을 넣고 고사리가 부드러워질 때까지 2~3분 더 볶는다.",
+     "heat": "mlow"
+    },
+    {
+     "text": "소금으로 간을 맞추고 대파와 깨소금을 넣어 마무리한다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "삶지 않은 생고사리를 쓸 때는 끓는 물에 10분 삶아 찬물에 담가 쓴맛을 빼야 해요.",
+    "간장을 먼저 넣으면 타기 쉬워요 — 고사리를 한 번 볶은 뒤 넣으세요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 4,
+    "tip": "밀폐용기 4일 보관, 냉동도 가능해요(먹을 만큼 소분)."
+   },
+   "freezable": true,
+   "pair_tags": [
+    "밥도둑",
+    "나물"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "찜기",
+    "큐커·전자레인지",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "찜기로 5~7분 쪄서 데치기 대체 가능(물이 적어 영양·식감 유지), 전자레인지 사용 시 물 1큰술 넣고 랩을 씌워 2~3분",
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요"
+   ]
+  },
+  {
+   "id": "banchan-008",
+   "name": "취나물 무침",
+   "category": "나물·채소 무침",
+   "method": "무침",
+   "main_type": "채소",
+   "difficulty": "초급",
+   "prep_min": 10,
+   "cook_min": 5,
+   "ingredients": [
+    {
+     "name": "취나물(삶은 것)",
+     "qty": 250,
+     "unit": "g",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "간장",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "참기름",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "다진 마늘",
+     "qty": 0.5,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "들깨가루",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "소금",
+     "qty": 0.2,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "볼",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "삶은 취나물은 물기를 꼭 짜고 굵은 줄기는 길이 방향으로 한 번 갈라 준다.",
+     "heat": "none"
+    },
+    {
+     "text": "볼에 간장·다진 마늘·참기름·소금을 섞는다.",
+     "heat": "none"
+    },
+    {
+     "text": "취나물을 넣고 손으로 조물조물 버무린다.",
+     "heat": "none"
+    },
+    {
+     "text": "들깨가루를 뿌려 가볍게 섞는다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "생취나물은 끓는 물에 1분 데쳐 찬물에 담가 쓴맛을 빼요. 삶은 것을 쓰면 5분이면 끝나요.",
+    "들깨가루를 넣으면 고소함이 확 올라가요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 3,
+    "tip": "물기를 꼭 짜서 3일 안에 드세요. 남으면 들깨를 더해 볶아 먹어도 좋아요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "나물",
+    "밥도둑"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "찜기",
+    "큐커·전자레인지",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "찜기로 5~7분 쪄서 데치기 대체 가능(물이 적어 영양·식감 유지), 전자레인지 사용 시 물 1큰술 넣고 랩을 씌워 2~3분",
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요"
+   ]
+  },
+  {
+   "id": "banchan-009",
+   "name": "숙주나물",
+   "category": "나물·채소 무침",
+   "method": "무침",
+   "main_type": "채소",
+   "difficulty": "입문",
+   "prep_min": 5,
+   "cook_min": 5,
+   "ingredients": [
+    {
+     "name": "숙주",
+     "qty": 300,
+     "unit": "g",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "참기름",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "다진 마늘",
+     "qty": 0.3,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "소금",
+     "qty": 0.5,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "깨소금",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "냄비",
+    "볼",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "숙주는 씻어 물기를 뺀다.",
+     "heat": "none"
+    },
+    {
+     "text": "냄비에 물 500ml를 끓인다.",
+     "heat": "boil"
+    },
+    {
+     "text": "숙주를 넣고 1~2분만 데친 뒤 바로 건져 찬물에 헹군다(줄기가 아삭할 때 건짐).",
+     "heat": "med"
+    },
+    {
+     "text": "물기를 빼고 참기름·마늘·소금으로 버무린 뒤 깨소금을 뿌린다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "숙주는 데치는 시간이 30초만 길어도 물러져요 — 1분 안에 건지세요.",
+    "데칠 때 소금을 살짝 넣으면 간이 배어요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 2,
+    "tip": "아삭함이 빨리 사라지니 2일 안에 드세요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "초간단",
+    "채소"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "찜기",
+    "큐커·전자레인지",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "찜기로 5~7분 쪄서 데치기 대체 가능(물이 적어 영양·식감 유지), 전자레인지 사용 시 물 1큰술 넣고 랩을 씌워 2~3분",
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요"
+   ]
+  },
+  {
+   "id": "banchan-010",
+   "name": "브로콜리 초장 무침",
+   "category": "나물·채소 무침",
+   "method": "무침",
+   "main_type": "채소",
+   "difficulty": "입문",
+   "prep_min": 8,
+   "cook_min": 5,
+   "ingredients": [
+    {
+     "name": "브로콜리",
+     "qty": 1,
+     "unit": "개",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "초고추장",
+     "qty": 2,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "식초",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "깨소금",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "냄비",
+    "볼",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "브로콜리는 굵은 줄기를 잘라내고 송이를 적당한 크기로 나눠 씻는다.",
+     "heat": "none"
+    },
+    {
+     "text": "냄비에 물을 넉넉히 붓고 소금을 약간(재료 외) 넣어 끓인다.",
+     "heat": "boil"
+    },
+    {
+     "text": "브로콜리를 줄기부터 넣어 2~3분 데친 뒤 찬물에 헹궈 물기를 뺀다(진한 초록색이 되면 건짐).",
+     "heat": "med"
+    },
+    {
+     "text": "볼에 초고추장과 식초를 섞고 브로콜리를 담가 가볍게 버무린 뒤 깨소금을 뿌린다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "초고추장은 잘 섞어야 매운맛이 덜해요. 잘 저어 갈색빛이 돌 때 버무리세요.",
+    "데친 브로콜리는 물기를 완전히 빼야 양념이 묽어지지 않아요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 3,
+    "tip": "데친 브로콜리만 따로 3일 보관, 초고추장은 먹기 직전에 버무리면 더 신선해요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "초간단",
+    "채소"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "찜기",
+    "큐커·전자레인지",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "찜기로 5~7분 쪄서 데치기 대체 가능(물이 적어 영양·식감 유지), 전자레인지 사용 시 물 1큰술 넣고 랩을 씌워 2~3분",
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요"
+   ]
+  },
+  {
+   "id": "banchan-011",
+   "name": "양배추 참깨 무침",
+   "category": "나물·채소 무침",
+   "method": "무침",
+   "main_type": "채소",
+   "difficulty": "입문",
+   "prep_min": 8,
+   "cook_min": 2,
+   "ingredients": [
+    {
+     "name": "양배추",
+     "qty": 250,
+     "unit": "g",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "참기름",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "간장",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "식초",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 0.3,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "깨소금",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "소금",
+     "qty": 0.2,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "칼",
+    "볼",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "양배추는 얇게 채 썰고 당근이 있으면 약간(선택) 넣는다.",
+     "heat": "none"
+    },
+    {
+     "text": "볼에 양배추를 담고 소금을 뿌려 5분 두었다가 가볍게 물기를 짠다.",
+     "heat": "none"
+    },
+    {
+     "text": "참기름·간장·식초·설탕을 넣고 고루 버무린 뒤 깨소금을 넣는다.",
+     "heat": "none"
+    },
+    {
+     "text": "접시에 담는다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "소금에 절이는 시간이 길면 물러져요. 5분만 두고 버무리세요.",
+    "깨소금을 듬뿍 넣으면 고소한 맛이 살아나요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 2,
+    "tip": "2일 안에 드세요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "초간단",
+    "채소"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "찜기",
+    "큐커·전자레인지",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "찜기로 5~7분 쪄서 데치기 대체 가능(물이 적어 영양·식감 유지), 전자레인지 사용 시 물 1큰술 넣고 랩을 씌워 2~3분",
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요"
+   ]
+  },
+  {
+   "id": "banchan-012",
+   "name": "부추 무침",
+   "category": "나물·채소 무침",
+   "method": "무침",
+   "main_type": "채소",
+   "difficulty": "입문",
+   "prep_min": 8,
+   "cook_min": 2,
+   "ingredients": [
+    {
+     "name": "부추",
+     "qty": 200,
+     "unit": "g",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "고춧가루",
+     "qty": 0.7,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "국간장",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "식초",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 0.3,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "참기름",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "깨소금",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "볼",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "부추는 씻어 물기를 완전히 빼고 4cm 길이로 자른다.",
+     "heat": "none"
+    },
+    {
+     "text": "볼에 고춧가루·국간장·식초·설탕·참기름을 섞는다.",
+     "heat": "none"
+    },
+    {
+     "text": "부추를 넣고 가볍게 버무린 뒤 깨소금을 뿌린다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "부추는 물기가 있으면 숨이 금방 죽어요. 씻은 뒤 키친타올로 물기를 꼭 닦아 주세요.",
+    "고기를 구워 먹을 때 곁들이면 좋아요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 1,
+    "tip": "부추는 하루 안에 드는 게 가장 좋아요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "초간단",
+    "채소"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "찜기",
+    "큐커·전자레인지",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "찜기로 5~7분 쪄서 데치기 대체 가능(물이 적어 영양·식감 유지), 전자레인지 사용 시 물 1큰술 넣고 랩을 씌워 2~3분",
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요"
+   ]
+  },
+  {
+   "id": "banchan-013",
+   "name": "어묵 볶음",
+   "category": "볶음",
+   "method": "볶음",
+   "main_type": "어묵·가공",
+   "difficulty": "입문",
+   "prep_min": 8,
+   "cook_min": 8,
+   "ingredients": [
+    {
+     "name": "사각 어묵",
+     "qty": 6,
+     "unit": "장",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "양파",
+     "qty": 0.5,
+     "unit": "개",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "당근",
+     "qty": 0.2,
+     "unit": "개",
+     "group": "주재료",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "간장",
+     "qty": 1.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "고춧가루",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "다진 마늘",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "식용유",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "깨소금",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "어묵은 먹기 좋은 크기로 썰고 양파·당근은 채 썬다.",
+     "heat": "none"
+    },
+    {
+     "text": "프라이팬에 식용유를 두르고 양파가 투명해질 때까지 1~2분 볶는다.",
+     "heat": "med"
+    },
+    {
+     "text": "어묵과 당근을 넣고 2분 볶다가 간장·고춧가루·설탕·다진 마늘을 넣어 골고루 버무리며 볶는다.",
+     "heat": "med"
+    },
+    {
+     "text": "간이 배면 불을 줄여 1분 더 볶고 깨소금을 뿌린다.",
+     "heat": "low"
+    }
+   ],
+   "beginner_tips": [
+    "어묵은 기름에 살짝 볶은 뒤 간장을 넣어야 타지 않아요.",
+    "고춧가루를 빼면 아이도 먹기 좋은 간장 어묵 볶음이 돼요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 3,
+    "tip": "3일 보관 가능, 다음 날에도 맛이 좋아요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "밥도둑",
+    "아이반찬"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요"
+   ]
+  },
+  {
+   "id": "banchan-014",
+   "name": "멸치볶음",
+   "category": "볶음",
+   "method": "볶음",
+   "main_type": "해산물·건어물",
+   "difficulty": "입문",
+   "prep_min": 5,
+   "cook_min": 6,
+   "ingredients": [
+    {
+     "name": "잔멸치",
+     "qty": 100,
+     "unit": "g",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "마늘",
+     "qty": 6,
+     "unit": "쪽",
+     "group": "주재료",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "조청(또는 물엿)",
+     "qty": 1.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "간장",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "식용유",
+     "qty": 1.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "참기름",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    },
+    {
+     "name": "통깨",
+     "qty": 1,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "잔멸치는 마른 팬에 넣어 약한 불에서 2~3분 볶아 비린내를 날리고 따로 덜어 둔다.",
+     "heat": "low"
+    },
+    {
+     "text": "프라이팬에 식용유를 두르고 편 썬 마늘을 넣어 노릇해질 때까지 1~2분 볶는다.",
+     "heat": "mlow"
+    },
+    {
+     "text": "불을 끄고 조청·간장·설탕을 넣어 거품이 나며 섞이면 멸치를 넣고 재빨리 버무린다.",
+     "heat": "low"
+    },
+    {
+     "text": "불을 약하게 켜서 1~2분 더 볶아 윤기가 나게 한 뒤 참기름·통깨를 뿌린다.",
+     "heat": "low"
+    }
+   ],
+   "beginner_tips": [
+    "잔멸치는 마른 팬에 먼저 볶아야 비린내가 안 나요.",
+    "조청은 불을 끈 상태에서 섞어야 타지 않아요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 10,
+    "tip": "식혀서 밀폐용기에 담아 냉장 10일 이상 보관 가능해요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "밥도둑",
+    "마른반찬"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지",
+    "큐커·에어프라이"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요",
+    "냉동 보관 재료는 큐커 해동 모드로 해동 후 조리하세요"
+   ]
+  },
+  {
+   "id": "banchan-015",
+   "name": "감자 채소볶음",
+   "category": "볶음",
+   "method": "볶음",
+   "main_type": "채소",
+   "difficulty": "입문",
+   "prep_min": 10,
+   "cook_min": 10,
+   "ingredients": [
+    {
+     "name": "감자",
+     "qty": 2,
+     "unit": "개",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "양파",
+     "qty": 0.5,
+     "unit": "개",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "당근",
+     "qty": 0.3,
+     "unit": "개",
+     "group": "주재료",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "식용유",
+     "qty": 1.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "소금",
+     "qty": 0.5,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "후춧가루",
+     "qty": 0.2,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    },
+    {
+     "name": "깨소금",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "감자는 0.5cm 두께로 얇게 썰어 찬물에 5분 담가 전분을 뺀 뒤 물기를 닦는다.",
+     "heat": "none"
+    },
+    {
+     "text": "프라이팬에 식용유를 두르고 감자를 넣어 중불에서 앞뒤로 뒤집으며 4~5분 볶는다(젓가락이 쏙 들어가면 익은 것).",
+     "heat": "med"
+    },
+    {
+     "text": "양파·당근을 넣고 2~3분 더 볶는다.",
+     "heat": "med"
+    },
+    {
+     "text": "소금·후춧가루로 간하고 깨소금을 뿌린다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "감자를 얇게 썰고 전분을 빼야 눌어붙지 않아요.",
+    "기름이 부족하면 감자가 타요. 팬 바닥에 얇게 깔릴 만큼 두르세요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 3,
+    "tip": "3일 보관, 식어도 맛있어요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "아이반찬",
+    "채소"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요"
+   ]
+  },
+  {
+   "id": "banchan-016",
+   "name": "애호박 볶음",
+   "category": "볶음",
+   "method": "볶음",
+   "main_type": "채소",
+   "difficulty": "입문",
+   "prep_min": 8,
+   "cook_min": 6,
+   "ingredients": [
+    {
+     "name": "애호박",
+     "qty": 1,
+     "unit": "개",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "양파",
+     "qty": 0.3,
+     "unit": "개",
+     "group": "주재료",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "식용유",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "멸치액젓",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "다진 마늘",
+     "qty": 0.3,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "깨소금",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "애호박은 0.5cm 두께 반달 모양으로 썬다.",
+     "heat": "none"
+    },
+    {
+     "text": "프라이팬에 식용유를 두르고 애호박을 넣어 중불에서 2분간 볶는다.",
+     "heat": "med"
+    },
+    {
+     "text": "애호박이 살짝 투명해지면 양파·다진 마늘을 넣고 1~2분 더 볶는다.",
+     "heat": "med"
+    },
+    {
+     "text": "멸치액젓으로 간하고 깨소금을 뿌린다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "소금 대신 멸치액젓을 쓰면 감칠맛이 나요. 멸치액젓이 없으면 소금 0.3작은술로 대체하세요.",
+    "애호박을 오래 볶으면 물러져요. 3~4분 안에 마무리하세요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 2,
+    "tip": "물이 생기니 2일 안에 드세요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "초간단",
+    "채소"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요"
+   ]
+  },
+  {
+   "id": "banchan-017",
+   "name": "새송이버섯 간장볶음",
+   "category": "볶음",
+   "method": "볶음",
+   "main_type": "채소",
+   "difficulty": "입문",
+   "prep_min": 8,
+   "cook_min": 8,
+   "ingredients": [
+    {
+     "name": "새송이버섯",
+     "qty": 3,
+     "unit": "개",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "식용유",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "간장",
+     "qty": 1.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "다진 마늘",
+     "qty": 0.3,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "참기름",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    },
+    {
+     "name": "통깨",
+     "qty": 0.5,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    },
+    {
+     "name": "대파",
+     "qty": 0.2,
+     "unit": "대",
+     "group": "양념",
+     "optional": true,
+     "pantry": false
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "새송이버섯은 0.5cm 두께로 썬다.",
+     "heat": "none"
+    },
+    {
+     "text": "프라이팬에 식용유를 두르고 버섯을 넓게 펴서 중불에서 2~3분간 뒤집으며 볶는다(수분이 날아가고 노릇해지면 됨).",
+     "heat": "med"
+    },
+    {
+     "text": "간장·설탕·다진 마늘을 넣고 중약불에서 1~2분 조려 간이 배게 한다.",
+     "heat": "mlow"
+    },
+    {
+     "text": "대파와 참기름·통깨를 넣고 마무리한다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "버섯에서 물이 나오므로 처음엔 뒤적이지 말고 넓게 펴서 구우세요.",
+    "버터를 조금 넣어도 고소해요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 4,
+    "tip": "4일 보관 가능. 식으면 간이 더 배어요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "밥도둑",
+    "초간단"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요"
+   ]
+  },
+  {
+   "id": "banchan-018",
+   "name": "김치볶음",
+   "category": "볶음",
+   "method": "볶음",
+   "main_type": "채소",
+   "difficulty": "입문",
+   "prep_min": 5,
+   "cook_min": 8,
+   "ingredients": [
+    {
+     "name": "잘 익은 김치",
+     "qty": 250,
+     "unit": "g",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "대파",
+     "qty": 0.3,
+     "unit": "대",
+     "group": "주재료",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "식용유",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "김칫국물",
+     "qty": 2,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "깨소금",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "김치는 2cm 폭으로 썰고 송송 썬 대파를 준비한다.",
+     "heat": "none"
+    },
+    {
+     "text": "프라이팬에 식용유를 두르고 김치를 넣어 중불에서 3~4분 볶는다.",
+     "heat": "med"
+    },
+    {
+     "text": "김칫국물과 설탕을 넣고 중약불에서 2~3분 더 볶아 깊은 맛을 낸다.",
+     "heat": "mlow"
+    },
+    {
+     "text": "대파를 넣고 30초 볶은 뒤 깨소금을 뿌린다.",
+     "heat": "med"
+    }
+   ],
+   "beginner_tips": [
+    "김치가 너무 신 것보다 살짝 익은 김치가 맛있어요.",
+    "설탕을 조금 넣으면 산미가 둥글어져요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 4,
+    "tip": "4일 보관 가능, 볶음밥·두부 위에 올려 먹어도 좋아요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "밥도둑",
+    "초간단"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요"
+   ]
+  },
+  {
+   "id": "banchan-019",
+   "name": "소시지 야채볶음",
+   "category": "볶음",
+   "method": "볶음",
+   "main_type": "어묵·가공",
+   "difficulty": "입문",
+   "prep_min": 10,
+   "cook_min": 8,
+   "ingredients": [
+    {
+     "name": "프랑크 소시지",
+     "qty": 4,
+     "unit": "개",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "양파",
+     "qty": 0.5,
+     "unit": "개",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "피망 또는 파프리카",
+     "qty": 0.5,
+     "unit": "개",
+     "group": "주재료",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "케첩",
+     "qty": 2,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "간장",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "식용유",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "깨소금",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "소시지는 사선으로 얇게 썰고 양파·피망은 깍둑썰기한다.",
+     "heat": "none"
+    },
+    {
+     "text": "프라이팬에 식용유를 두르고 소시지를 중불에서 2분 볶는다.",
+     "heat": "med"
+    },
+    {
+     "text": "양파와 피망을 넣어 2분 더 볶는다.",
+     "heat": "med"
+    },
+    {
+     "text": "케첩·간장·설탕을 넣고 중약불에서 1분 볶아 양념이 잘 배게 한 뒤 깨소금을 뿌린다.",
+     "heat": "mlow"
+    }
+   ],
+   "beginner_tips": [
+    "소시지는 겉이 살짝 노릇해질 때까지 볶아야 고소해요.",
+    "케첩이 팬에 눌어붙지 않도록 불을 줄이고 재빨리 버무리세요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 3,
+    "tip": "3일 보관 가능, 도시락 반찬으로 좋아요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "아이반찬"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요"
+   ]
+  },
+  {
+   "id": "banchan-020",
+   "name": "돼지고기 고추장볶음",
+   "category": "볶음",
+   "method": "볶음",
+   "main_type": "육류",
+   "difficulty": "보통",
+   "prep_min": 15,
+   "cook_min": 12,
+   "ingredients": [
+    {
+     "name": "돼지고기 앞다리살(얇은 것)",
+     "qty": 300,
+     "unit": "g",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "양파",
+     "qty": 0.5,
+     "unit": "개",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "고추장",
+     "qty": 2,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "고춧가루",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "간장",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "다진 마늘",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "청주(또는 맛술)",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "식용유",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "대파",
+     "qty": 0.3,
+     "unit": "대",
+     "group": "양념",
+     "optional": true,
+     "pantry": false
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "돼지고기는 키친타올로 핏물을 닦고 고추장·고춧가루·간장·설탕·마늘·청주를 섞어 10분 재운다.",
+     "heat": "none"
+    },
+    {
+     "text": "프라이팬에 식용유를 두르고 양파를 중불에서 1~2분 볶아 향을 낸다.",
+     "heat": "med"
+    },
+    {
+     "text": "재운 고기를 넣고 중강불에서 5~6분간 펼쳐 가며 볶는다(고기 겉이 익고 양념이 졸아들면 됨).",
+     "heat": "mhigh"
+    },
+    {
+     "text": "대파를 넣고 1분 더 볶는다.",
+     "heat": "med"
+    }
+   ],
+   "beginner_tips": [
+    "고추장 양념은 처음에 약불에서 살짝 볶으면 탄맛이 덜해요.",
+    "고기가 뭉치지 않게 젓가락으로 펼쳐 가며 볶으세요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 3,
+    "tip": "3일 보관, 냉동도 가능해요(먹을 만큼 소분)."
+   },
+   "freezable": true,
+   "pair_tags": [
+    "밥도둑",
+    "매콤"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지",
+    "큐커·에어프라이"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요",
+    "냉동 보관 재료는 큐커 해동 모드로 해동 후 조리하세요"
+   ]
+  },
+  {
+   "id": "banchan-021",
+   "name": "닭가슴살 간장볶음",
+   "category": "볶음",
+   "method": "볶음",
+   "main_type": "육류",
+   "difficulty": "초급",
+   "prep_min": 10,
+   "cook_min": 10,
+   "ingredients": [
+    {
+     "name": "닭가슴살",
+     "qty": 300,
+     "unit": "g",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "양파",
+     "qty": 0.5,
+     "unit": "개",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "간장",
+     "qty": 1.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "올리고당",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "다진 마늘",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "청주",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "후춧가루",
+     "qty": 0.2,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "식용유",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "통깨",
+     "qty": 0.5,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "닭가슴살은 2cm 두께로 썰고 후춧가루와 청주를 뿌려 5분 둔다.",
+     "heat": "none"
+    },
+    {
+     "text": "프라이팬에 식용유를 두르고 닭고기를 중불에서 앞뒤로 4~5분 굽는다(단면이 하얗게 익으면 됨).",
+     "heat": "med"
+    },
+    {
+     "text": "양파를 넣고 2분 볶다가 간장·올리고당·다진 마늘을 넣고 중약불에서 2~3분 조린다.",
+     "heat": "mlow"
+    },
+    {
+     "text": "국물이 살짝 남을 때 불을 끄고 통깨를 뿌린다.",
+     "heat": "med"
+    }
+   ],
+   "beginner_tips": [
+    "닭가슴살은 너무 오래 익히면 퍽퍽해져요. 단면이 하얗게 변하면 불을 줄이세요.",
+    "밑간에 청주나 생강즙을 조금 넣으면 잡내가 줄어요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 3,
+    "tip": "3일 보관, 냉동 가능. 데우면 다시 부드러워요."
+   },
+   "freezable": true,
+   "pair_tags": [
+    "단백질",
+    "도시락"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지",
+    "큐커·에어프라이"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요",
+    "냉동 보관 재료는 큐커 해동 모드로 해동 후 조리하세요"
+   ]
+  },
+  {
+   "id": "banchan-022",
+   "name": "김치참치볶음",
+   "category": "볶음",
+   "method": "볶음",
+   "main_type": "해산물·건어물",
+   "difficulty": "입문",
+   "prep_min": 5,
+   "cook_min": 7,
+   "ingredients": [
+    {
+     "name": "잘 익은 김치",
+     "qty": 200,
+     "unit": "g",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "참치 통조림",
+     "qty": 1,
+     "unit": "캔",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "양파",
+     "qty": 0.3,
+     "unit": "개",
+     "group": "주재료",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "식용유",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "참기름",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    },
+    {
+     "name": "통깨",
+     "qty": 0.5,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "김치는 잘게 썰고 참치 통조림은 기름을 따라낸다.",
+     "heat": "none"
+    },
+    {
+     "text": "프라이팬에 식용유를 두르고 김치를 중불에서 3분 볶는다.",
+     "heat": "med"
+    },
+    {
+     "text": "참치와 양파를 넣고 중약불에서 2~3분 더 볶는다.",
+     "heat": "mlow"
+    },
+    {
+     "text": "설탕으로 간을 맞추고 참기름·통깨를 뿌린다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "참치는 마지막에 넣어야 부서지지 않아요.",
+    "김치가 짜면 설탕으로, 싱거우면 간장 반 작은술로 맞추세요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 3,
+    "tip": "3일 보관 가능."
+   },
+   "freezable": true,
+   "pair_tags": [
+    "밥도둑",
+    "초간단"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지",
+    "큐커·에어프라이"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요",
+    "냉동 보관 재료는 큐커 해동 모드로 해동 후 조리하세요"
+   ]
+  },
+  {
+   "id": "banchan-023",
+   "name": "잔멸치 아몬드 볶음",
+   "category": "볶음",
+   "method": "볶음",
+   "main_type": "해산물·건어물",
+   "difficulty": "초급",
+   "prep_min": 5,
+   "cook_min": 7,
+   "ingredients": [
+    {
+     "name": "잔멸치",
+     "qty": 80,
+     "unit": "g",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "아몬드 슬라이스",
+     "qty": 30,
+     "unit": "g",
+     "group": "주재료",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "조청",
+     "qty": 1.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "간장",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 0.7,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "식용유",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "통깨",
+     "qty": 1,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "잔멸치는 마른 팬에 약불로 2분 볶아 비린내를 뺀다.",
+     "heat": "low"
+    },
+    {
+     "text": "아몬드는 마른 팬에 1~2분 볶아 고소하게 만든다.",
+     "heat": "mlow"
+    },
+    {
+     "text": "프라이팬에 식용유를 두르고 불을 끈 상태에서 조청·간장·설탕을 섞는다.",
+     "heat": "none"
+    },
+    {
+     "text": "멸치와 아몬드를 넣어 재빨리 버무린 뒤 약불에서 1~2분 볶고 통깨를 뿌린다.",
+     "heat": "low"
+    }
+   ],
+   "beginner_tips": [
+    "조청이 타지 않게 불을 끄고 섞는 게 포인트예요.",
+    "아몬드가 없으면 해바라기씨나 땅콩으로 대체해도 좋아요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 10,
+    "tip": "식혀서 10일 이상 보관 가능, 습기 없는 곳에 두세요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "마른반찬",
+    "밥도둑"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지",
+    "큐커·에어프라이"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요",
+    "냉동 보관 재료는 큐커 해동 모드로 해동 후 조리하세요"
+   ]
+  },
+  {
+   "id": "banchan-024",
+   "name": "표고버섯 볶음",
+   "category": "볶음",
+   "method": "볶음",
+   "main_type": "채소",
+   "difficulty": "입문",
+   "prep_min": 8,
+   "cook_min": 8,
+   "ingredients": [
+    {
+     "name": "표고버섯",
+     "qty": 5,
+     "unit": "개",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "양파",
+     "qty": 0.3,
+     "unit": "개",
+     "group": "주재료",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "식용유",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "간장",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "굴소스",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "설탕",
+     "qty": 0.3,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "다진 마늘",
+     "qty": 0.3,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "참기름",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    },
+    {
+     "name": "통깨",
+     "qty": 0.5,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "표고버섯은 기둥을 떼고 0.5cm 두께로 썬다.",
+     "heat": "none"
+    },
+    {
+     "text": "프라이팬에 식용유를 두르고 버섯을 넓게 펴서 중불에서 2~3분 굽듯이 볶는다.",
+     "heat": "med"
+    },
+    {
+     "text": "양파·다진 마늘을 넣고 1분 볶다가 간장·굴소스·설탕을 넣어 중약불에서 1~2분 조린다.",
+     "heat": "mlow"
+    },
+    {
+     "text": "참기름과 통깨를 넣고 마무리한다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "버섯은 물에 오래 씻지 말고 젖은 키친타올로 닦아 주세요.",
+    "굴소스가 없으면 간장 0.5큰술 더 넣으세요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 4,
+    "tip": "4일 보관 가능."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "밥도둑",
+    "초간단"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요"
+   ]
+  },
+  {
+   "id": "banchan-025",
+   "name": "두부 소시지 야채볶음",
+   "category": "볶음",
+   "method": "볶음",
+   "main_type": "두부·콩",
+   "difficulty": "입문",
+   "prep_min": 10,
+   "cook_min": 10,
+   "ingredients": [
+    {
+     "name": "두부",
+     "qty": 0.5,
+     "unit": "모",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "소시지",
+     "qty": 2,
+     "unit": "개",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "양파",
+     "qty": 0.3,
+     "unit": "개",
+     "group": "주재료",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "대파",
+     "qty": 0.2,
+     "unit": "대",
+     "group": "주재료",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "간장",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "굴소스",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "식용유",
+     "qty": 1.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "참기름",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    },
+    {
+     "name": "통깨",
+     "qty": 0.5,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "두부는 2cm 깍둑으로 썰어 키친타올로 물기를 뺀다. 소시지·양파도 깍둑 썬다.",
+     "heat": "none"
+    },
+    {
+     "text": "프라이팬에 식용유를 두르고 두부를 중불에서 앞뒤로 3~4분 노릇하게 굽고 따로 덜어 둔다.",
+     "heat": "med"
+    },
+    {
+     "text": "같은 팬에 소시지·양파를 넣어 2분 볶다가 두부를 다시 넣고 간장·굴소스를 넣어 중약불에서 1분 볶는다.",
+     "heat": "mlow"
+    },
+    {
+     "text": "대파·참기름·통깨를 넣어 마무리한다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "두부는 물기를 빼야 부서지지 않아요.",
+    "두부를 먼저 구워 두면 모양이 유지돼요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 2,
+    "tip": "2일 안에 드세요. 냉동하면 두부 식감이 변해요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "아이반찬",
+    "단백질"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요"
+   ]
+  },
+  {
+   "id": "banchan-026",
+   "name": "두부 조림",
+   "category": "조림",
+   "method": "조림",
+   "main_type": "두부·콩",
+   "difficulty": "초급",
+   "prep_min": 10,
+   "cook_min": 12,
+   "ingredients": [
+    {
+     "name": "두부",
+     "qty": 1,
+     "unit": "모",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "대파",
+     "qty": 0.3,
+     "unit": "대",
+     "group": "주재료",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "간장",
+     "qty": 2,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "고춧가루",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 0.7,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "다진 마늘",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "물",
+     "qty": 0.5,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "식용유",
+     "qty": 1.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "깨소금",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "두부는 1cm 두께로 썰어 키친타올로 물기를 뺀다.",
+     "heat": "none"
+    },
+    {
+     "text": "프라이팬에 식용유를 두르고 두부를 중불에서 앞뒤로 3~4분 노릇하게 굽는다.",
+     "heat": "med"
+    },
+    {
+     "text": "간장·고춧가루·설탕·다진 마늘·물을 섞어 붓고 중약불에서 4~5분 조린다(국물이 자작해질 때까지).",
+     "heat": "mlow"
+    },
+    {
+     "text": "대파를 넣고 1분 더 조린 뒤 깨소금을 뿌린다.",
+     "heat": "mlow"
+    }
+   ],
+   "beginner_tips": [
+    "두부를 구울 때 자주 뒤집지 말고 한쪽이 노릇해지면 뒤집으세요.",
+    "간장을 먼저 팬에 넣고 살짝 끓여 단맛을 낸 뒤 두부를 넣어도 좋아요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 3,
+    "tip": "3일 보관, 냉동은 식감이 변해요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "밥도둑",
+    "단백질"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요"
+   ]
+  },
+  {
+   "id": "banchan-027",
+   "name": "감자 조림",
+   "category": "조림",
+   "method": "조림",
+   "main_type": "채소",
+   "difficulty": "입문",
+   "prep_min": 10,
+   "cook_min": 15,
+   "ingredients": [
+    {
+     "name": "감자",
+     "qty": 3,
+     "unit": "개",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "간장",
+     "qty": 2.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 1.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "물엿",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "다진 마늘",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "식용유",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "물",
+     "qty": 1,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "통깨",
+     "qty": 0.5,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "냄비",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "감자는 껍질을 벗기고 3cm 크기로 썬 뒤 찬물에 5분 담가 전분을 뺀다.",
+     "heat": "none"
+    },
+    {
+     "text": "냄비에 식용유를 두르고 감자를 중불에서 3분 볶는다.",
+     "heat": "med"
+    },
+    {
+     "text": "간장·설탕·다진 마늘·물을 넣고 끓어오르면 중약불로 줄여 10분 조린다.",
+     "heat": "mlow"
+    },
+    {
+     "text": "물엿을 넣고 중불에서 2~3분 윤기가 나게 조린 뒤 통깨를 뿌린다.",
+     "heat": "med"
+    }
+   ],
+   "beginner_tips": [
+    "감자 썰기를 고르게 해야 익는 속도가 같아요.",
+    "조릴 때 너무 자주 저으면 감자가 부서져요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 4,
+    "tip": "4일 보관 가능, 식으면 단맛이 더 배어요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "밥도둑",
+    "아이반찬"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요"
+   ]
+  },
+  {
+   "id": "banchan-028",
+   "name": "메추리알 장조림",
+   "category": "조림",
+   "method": "조림",
+   "main_type": "계란",
+   "difficulty": "초급",
+   "prep_min": 5,
+   "cook_min": 20,
+   "ingredients": [
+    {
+     "name": "메추리알",
+     "qty": 30,
+     "unit": "개",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "꽈리고추",
+     "qty": 10,
+     "unit": "개",
+     "group": "주재료",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "간장",
+     "qty": 4,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 1.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "맛술",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "다진 마늘",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "물",
+     "qty": 1.5,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "통깨",
+     "qty": 0.5,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "냄비",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "메추리알은 물에 담가 5분 두고 삶아 껍질을 벗긴다(삶은 메추리알을 쓰면 더 간단).",
+     "heat": "boil"
+    },
+    {
+     "text": "냄비에 간장·물·설탕·맛술·다진 마늘을 넣고 끓인다.",
+     "heat": "high"
+    },
+    {
+     "text": "메추리알을 넣고 중약불에서 10분 조린다.",
+     "heat": "mlow"
+    },
+    {
+     "text": "꽈리고추를 넣고 2~3분 더 조린 뒤 통깨를 뿌린다.",
+     "heat": "mlow"
+    }
+   ],
+   "beginner_tips": [
+    "메추리알은 흔들어 껍질에 금을 낸 뒤 삶으면 잘 벗겨져요.",
+    "간장을 간장 2 : 물 1로 조절하면 짜지 않아요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 7,
+    "tip": "밀폐용기에 담아 냉장 7일 보관 가능, 냉동도 가능해요."
+   },
+   "freezable": true,
+   "pair_tags": [
+    "밥도둑",
+    "단백질"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요"
+   ]
+  },
+  {
+   "id": "banchan-029",
+   "name": "소고기 장조림",
+   "category": "조림",
+   "method": "조림",
+   "main_type": "육류",
+   "difficulty": "보통",
+   "prep_min": 10,
+   "cook_min": 40,
+   "ingredients": [
+    {
+     "name": "소고기 홍두깨살(또는 우둔살)",
+     "qty": 300,
+     "unit": "g",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "메추리알",
+     "qty": 15,
+     "unit": "개",
+     "group": "주재료",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "간장",
+     "qty": 5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 2,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "맛술",
+     "qty": 2,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "다진 마늘",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "대파",
+     "qty": 0.5,
+     "unit": "대",
+     "group": "양념",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "통후추",
+     "qty": 5,
+     "unit": "알",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    },
+    {
+     "name": "물",
+     "qty": 3,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    }
+   ],
+   "tools": [
+    "냄비",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "소고기는 덩어리째 찬물에 30분 담가 핏물을 뺀다.",
+     "heat": "none"
+    },
+    {
+     "text": "냄비에 물 3컵, 간장·설탕·맛술·마늘·대파·통후추를 넣고 끓인다.",
+     "heat": "high"
+    },
+    {
+     "text": "소고기를 넣고 끓어오르면 중약불로 줄여 뚜껑을 덮고 25~30분 삶는다(젓가락이 쏙 들어가면 익은 것).",
+     "heat": "mlow"
+    },
+    {
+     "text": "소고기를 건져 결대로 찢고 메추리알을 넣어 국물과 함께 중약불에서 10분 졸인다.",
+     "heat": "mlow"
+    }
+   ],
+   "beginner_tips": [
+    "고기는 결 반대 방향으로 찢어야 부드러워요.",
+    "간장을 줄이고 싶으면 간장 3큰술+소금 약간으로 조절하세요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 5,
+    "tip": "국물에 담가 두면 5일 보관 가능, 냉동도 가능."
+   },
+   "freezable": true,
+   "pair_tags": [
+    "밥도둑",
+    "단백질"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지",
+    "큐커·에어프라이"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요",
+    "냉동 보관 재료는 큐커 해동 모드로 해동 후 조리하세요"
+   ]
+  },
+  {
+   "id": "banchan-030",
+   "name": "연근 조림",
+   "category": "조림",
+   "method": "조림",
+   "main_type": "채소",
+   "difficulty": "초급",
+   "prep_min": 12,
+   "cook_min": 15,
+   "ingredients": [
+    {
+     "name": "연근",
+     "qty": 300,
+     "unit": "g",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "간장",
+     "qty": 2,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 1.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "물엿",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "다진 마늘",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "식용유",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "물",
+     "qty": 1.5,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "통깨",
+     "qty": 0.5,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "연근은 껍질을 벗기고 0.5cm 두께로 썬 뒤 식초를 넣은 물에 5분 담가 갈변을 막는다.",
+     "heat": "none"
+    },
+    {
+     "text": "프라이팬에 식용유를 두르고 연근을 중불에서 3분 볶는다.",
+     "heat": "med"
+    },
+    {
+     "text": "간장·설탕·마늘·물을 붓고 중약불에서 10분 조린다.",
+     "heat": "mlow"
+    },
+    {
+     "text": "물엿을 넣고 중불에서 2~3분 윤기가 나게 조린 뒤 통깨를 뿌린다.",
+     "heat": "med"
+    }
+   ],
+   "beginner_tips": [
+    "연근은 식초물에 담가야 색이 깨끗해요.",
+    "아삭한 식감을 원하면 조리는 8분으로 줄이세요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 4,
+    "tip": "4일 보관 가능."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "식감",
+    "채소"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요"
+   ]
+  },
+  {
+   "id": "banchan-031",
+   "name": "꽁치 통조림 조림",
+   "category": "조림",
+   "method": "조림",
+   "main_type": "해산물·건어물",
+   "difficulty": "입문",
+   "prep_min": 5,
+   "cook_min": 12,
+   "ingredients": [
+    {
+     "name": "꽁치 통조림",
+     "qty": 1,
+     "unit": "캔",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "무",
+     "qty": 100,
+     "unit": "g",
+     "group": "주재료",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "간장",
+     "qty": 2,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "고춧가루",
+     "qty": 1.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "조청",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "다진 마늘",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "대파",
+     "qty": 0.3,
+     "unit": "대",
+     "group": "양념",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "물",
+     "qty": 0.7,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "꽁치 통조림은 기름을 따라내고 꽁치는 한 입 크기로 자른다. 무는 나박썰기한다.",
+     "heat": "none"
+    },
+    {
+     "text": "프라이팬에 간장·고춧가루·조청·마늘·물을 넣어 중불에서 끓인다.",
+     "heat": "med"
+    },
+    {
+     "text": "무를 넣고 5분 조린 뒤 꽁치를 올려 중약불에서 5분 더 조린다(국물이 자작해질 때까지).",
+     "heat": "mlow"
+    },
+    {
+     "text": "대파를 넣고 1분 조린다.",
+     "heat": "mlow"
+    }
+   ],
+   "beginner_tips": [
+    "꽁치는 약불에서 조려야 부서지지 않아요.",
+    "무가 없으면 양파로 대체 가능해요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 3,
+    "tip": "3일 보관 가능."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "밥도둑",
+    "단백질"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지",
+    "큐커·에어프라이"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요",
+    "냉동 보관 재료는 큐커 해동 모드로 해동 후 조리하세요"
+   ]
+  },
+  {
+   "id": "banchan-032",
+   "name": "멸치 고추장 조림",
+   "category": "조림",
+   "method": "조림",
+   "main_type": "해산물·건어물",
+   "difficulty": "초급",
+   "prep_min": 5,
+   "cook_min": 8,
+   "ingredients": [
+    {
+     "name": "잔멸치",
+     "qty": 80,
+     "unit": "g",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "고추장",
+     "qty": 1.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "조청",
+     "qty": 1.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "간장",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 0.7,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "식용유",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "통깨",
+     "qty": 1,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "잔멸치는 마른 팬에 약불로 2분 볶아 비린내를 뺀다.",
+     "heat": "low"
+    },
+    {
+     "text": "프라이팬에 식용유·고추장·조청·간장·설탕을 넣어 약불에서 1분 섞는다.",
+     "heat": "low"
+    },
+    {
+     "text": "멸치를 넣고 약불에서 2~3분 재빨리 버무리며 조린다.",
+     "heat": "low"
+    },
+    {
+     "text": "불을 끄고 통깨를 뿌려 섞는다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "고추장이 타기 쉬워요. 약불에서 재빨리 버무리세요.",
+    "매운맛이 부담되면 고추장을 1큰술로 줄이고 조청을 늘리세요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 10,
+    "tip": "식혀서 10일 보관 가능."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "마른반찬",
+    "밥도둑"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지",
+    "큐커·에어프라이"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요",
+    "냉동 보관 재료는 큐커 해동 모드로 해동 후 조리하세요"
+   ]
+  },
+  {
+   "id": "banchan-033",
+   "name": "깻잎 조림",
+   "category": "조림",
+   "method": "조림",
+   "main_type": "채소",
+   "difficulty": "초급",
+   "prep_min": 10,
+   "cook_min": 15,
+   "ingredients": [
+    {
+     "name": "깻잎",
+     "qty": 50,
+     "unit": "장",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "간장",
+     "qty": 3,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "고춧가루",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "식초",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "다진 마늘",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "물",
+     "qty": 0.5,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "통깨",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "냄비",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "깻잎은 씻어 물기를 완전히 빼고 줄기를 떼어낸다.",
+     "heat": "none"
+    },
+    {
+     "text": "냄비에 간장·고춧가루·식초·설탕·마늘·물을 넣고 중불에서 끓인다.",
+     "heat": "med"
+    },
+    {
+     "text": "깻잎을 한 장씩 겹쳐 담고 양념장을 끼얹어가며 중약불에서 4~5분 조린다.",
+     "heat": "mlow"
+    },
+    {
+     "text": "불을 끄고 식혀가며 양념이 배게 뒤적이고 통깨를 뿌린다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "깻잎 간장조림은 양념을 끼얹어가며 조려야 간이 고르게 배요.",
+    "식초를 조금 넣으면 깻잎의 떫은맛이 줄어요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 5,
+    "tip": "국물과 함께 5일 보관 가능."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "밥도둑",
+    "채소"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요"
+   ]
+  },
+  {
+   "id": "banchan-034",
+   "name": "닭조림",
+   "category": "조림",
+   "method": "조림",
+   "main_type": "육류",
+   "difficulty": "보통",
+   "prep_min": 10,
+   "cook_min": 25,
+   "ingredients": [
+    {
+     "name": "닭 한 마리(또는 닭볶음 부위)",
+     "qty": 500,
+     "unit": "g",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "감자",
+     "qty": 1,
+     "unit": "개",
+     "group": "주재료",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "당근",
+     "qty": 0.3,
+     "unit": "개",
+     "group": "주재료",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "간장",
+     "qty": 3,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 1.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "다진 마늘",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "생강즙(또는 청주)",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "물",
+     "qty": 1.5,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "대파",
+     "qty": 0.5,
+     "unit": "대",
+     "group": "양념",
+     "optional": true,
+     "pantry": false
+    }
+   ],
+   "tools": [
+    "냄비",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "닭고기는 3cm 크기로 자른 뒤 끓는 물에 1~2분 데쳐 잡내를 빼고 물에 헹군다.",
+     "heat": "boil"
+    },
+    {
+     "text": "냄비에 닭고기·간장·설탕·마늘·생강즙·물을 넣고 중불에서 끓인다.",
+     "heat": "high"
+    },
+    {
+     "text": "끓어오르면 감자·당근을 넣고 중약불에서 뚜껑을 덮어 15분 조린다.",
+     "heat": "mlow"
+    },
+    {
+     "text": "대파를 넣고 중불에서 3~4분 국물을 졸이며 윤기를 낸다.",
+     "heat": "med"
+    }
+   ],
+   "beginner_tips": [
+    "닭고기를 데쳐서 잡내를 빼면 훨씬 깔끔한 맛이 나요.",
+    "국물이 밥과 함께 먹어도 좋아요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 3,
+    "tip": "3일 보관, 냉동도 가능."
+   },
+   "freezable": true,
+   "pair_tags": [
+    "밥도둑",
+    "단백질"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지",
+    "큐커·에어프라이"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요",
+    "냉동 보관 재료는 큐커 해동 모드로 해동 후 조리하세요"
+   ]
+  },
+  {
+   "id": "banchan-035",
+   "name": "유부 조림",
+   "category": "조림",
+   "method": "조림",
+   "main_type": "두부·콩",
+   "difficulty": "입문",
+   "prep_min": 5,
+   "cook_min": 10,
+   "ingredients": [
+    {
+     "name": "유부",
+     "qty": 10,
+     "unit": "개",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "간장",
+     "qty": 1.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "맛술",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "물",
+     "qty": 1,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "깨소금",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "냄비",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "유부는 끓는 물에 1분 데쳐 기름기를 빼고 반으로 자른다.",
+     "heat": "boil"
+    },
+    {
+     "text": "냄비에 간장·설탕·맛술·물을 넣고 끓인다.",
+     "heat": "med"
+    },
+    {
+     "text": "유부를 넣고 중약불에서 5~6분 조린다.",
+     "heat": "mlow"
+    },
+    {
+     "text": "국물이 자작해지면 불을 끄고 깨소금을 뿌린다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "유부를 데쳐야 느끼한 맛이 빠져요.",
+    "너무 오래 조리면 짜지니 간장을 줄여 조절하세요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 4,
+    "tip": "4일 보관, 유부주머니·김밥 재료로도 활용해요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "단백질",
+    "아이반찬"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요"
+   ]
+  },
+  {
+   "id": "banchan-036",
+   "name": "계란말이",
+   "category": "전·구이·계란",
+   "method": "구이",
+   "main_type": "계란",
+   "difficulty": "입문",
+   "prep_min": 5,
+   "cook_min": 8,
+   "ingredients": [
+    {
+     "name": "계란",
+     "qty": 4,
+     "unit": "개",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "대파(또는 쪽파)",
+     "qty": 0.3,
+     "unit": "대",
+     "group": "주재료",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "당근",
+     "qty": 0.1,
+     "unit": "개",
+     "group": "주재료",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "소금",
+     "qty": 0.5,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "맛술",
+     "qty": 1,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "식용유",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "계란을 풀어 소금·맛술을 넣고 체에 한 번 거른 뒤 잘게 썬 대파·당근을 섞는다.",
+     "heat": "none"
+    },
+    {
+     "text": "프라이팬을 중불로 달군 뒤 식용유를 두르고 키친타올로 고르게 닦는다.",
+     "heat": "med"
+    },
+    {
+     "text": "계란물의 1/3을 얇게 부어 반쯤 익으면 한쪽에서부터 돌돌 말아 팬 끝으로 옮긴다.",
+     "heat": "mlow"
+    },
+    {
+     "text": "남은 계란물을 나눠 부어가며 2~3번 반복해 말고, 겉이 살짝 노릇해지면 꺼내 한 김 식혀 썬다.",
+     "heat": "mlow"
+    }
+   ],
+   "beginner_tips": [
+    "불이 너무 세면 겉만 타요. 중약불에서 천천히 말아 주세요.",
+    "계란물을 한 번 걸러 부으면 계란말이가 더 매끈해요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 2,
+    "tip": "2일 안에 드세요. 식은 뒤 썰어야 모양이 무너지지 않아요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "아이반찬",
+    "단백질"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·에어프라이",
+    "큐커·그릴"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "큐커 에어프라이 180°C 8~12분(뒤집어 4~5분 추가) 또는 그릴 모드로 팬 부치기 대체 가능"
+   ]
+  },
+  {
+   "id": "banchan-037",
+   "name": "감자 채전",
+   "category": "전·구이·계란",
+   "method": "구이",
+   "main_type": "채소",
+   "difficulty": "초급",
+   "prep_min": 15,
+   "cook_min": 12,
+   "ingredients": [
+    {
+     "name": "감자",
+     "qty": 2,
+     "unit": "개",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "양파",
+     "qty": 0.3,
+     "unit": "개",
+     "group": "주재료",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "대파",
+     "qty": 0.2,
+     "unit": "대",
+     "group": "주재료",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "부침가루",
+     "qty": 3,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "소금",
+     "qty": 0.5,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "식용유",
+     "qty": 2,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "감자·양파·대파는 가늘게 채 썰어 볼에 담는다.",
+     "heat": "none"
+    },
+    {
+     "text": "부침가루와 소금을 넣어 버무리고 물 2~3큰술을 넣어 반죽이 살짝 뭉치게 한다.",
+     "heat": "none"
+    },
+    {
+     "text": "프라이팬에 식용유를 넉넉히 두르고 반죽을 한 수저씩 떠서 중약불에서 앞뒤로 3분씩 부친다.",
+     "heat": "mlow"
+    },
+    {
+     "text": "키친타올에 올려 기름을 빼고 접시에 담는다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "감자 전분이 많아 잘 뭉쳐요. 물을 너무 많이 넣지 마세요.",
+    "초간장(간장 1큰술+식초 0.5큰술)을 곁들이면 맛있어요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 2,
+    "tip": "2일 보관, 팬에 살짝 데우면 바삭함이 돌아와요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "아이반찬",
+    "채소"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·에어프라이",
+    "큐커·그릴"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "큐커 에어프라이 180°C 8~12분(뒤집어 4~5분 추가) 또는 그릴 모드로 팬 부치기 대체 가능"
+   ]
+  },
+  {
+   "id": "banchan-038",
+   "name": "애호박 부침개",
+   "category": "전·구이·계란",
+   "method": "구이",
+   "main_type": "채소",
+   "difficulty": "입문",
+   "prep_min": 10,
+   "cook_min": 10,
+   "ingredients": [
+    {
+     "name": "애호박",
+     "qty": 1,
+     "unit": "개",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "부침가루",
+     "qty": 4,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "물",
+     "qty": 3,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "소금",
+     "qty": 0.3,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "식용유",
+     "qty": 2,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "애호박은 0.5cm 두께로 둥글게 썰어 소금을 살짝 뿌린다.",
+     "heat": "none"
+    },
+    {
+     "text": "부침가루에 물을 조금씩 넣어 되직한 반죽을 만든다.",
+     "heat": "none"
+    },
+    {
+     "text": "애호박에 반죽을 앞뒤로 묻혀 프라이팬에 중약불로 노릇하게 앞뒤 2~3분씩 부친다.",
+     "heat": "mlow"
+    },
+    {
+     "text": "기름을 뺀 뒤 초간장에 찍어 먹는다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "반죽은 너무 묽으면 옷이 벗겨져요. 요거트처럼 되직하게 만드세요.",
+    "애호박에 소금을 살짝 뿌리면 간이 배고 수분이 줄어요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 2,
+    "tip": "2일 보관 가능."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "채소",
+    "초간단"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·에어프라이",
+    "큐커·그릴"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "큐커 에어프라이 180°C 8~12분(뒤집어 4~5분 추가) 또는 그릴 모드로 팬 부치기 대체 가능"
+   ]
+  },
+  {
+   "id": "banchan-039",
+   "name": "부추전",
+   "category": "전·구이·계란",
+   "method": "구이",
+   "main_type": "채소",
+   "difficulty": "입문",
+   "prep_min": 10,
+   "cook_min": 10,
+   "ingredients": [
+    {
+     "name": "부추",
+     "qty": 150,
+     "unit": "g",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "당근",
+     "qty": 0.2,
+     "unit": "개",
+     "group": "주재료",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "부침가루",
+     "qty": 5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "튀김가루(또는 부침가루 추가)",
+     "qty": 2,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "물",
+     "qty": 4,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "소금",
+     "qty": 0.3,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "식용유",
+     "qty": 3,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "부추는 4cm 길이로 자르고 당근은 채 썬다.",
+     "heat": "none"
+    },
+    {
+     "text": "부침가루·물·소금을 섞어 묽은 반죽을 만들고 부추·당근을 넣어 버무린다.",
+     "heat": "none"
+    },
+    {
+     "text": "프라이팬에 식용유를 넉넉히 두르고 반죽을 납작하게 펴서 중약불에서 3분 부친다.",
+     "heat": "mlow"
+    },
+    {
+     "text": "뒤집어 2~3분 더 부치고 기름을 뺀다.",
+     "heat": "mlow"
+    }
+   ],
+   "beginner_tips": [
+    "부추전은 반죽을 묽게 해야 부추가 씹히고 바삭해요.",
+    "식용유가 넉넉해야 바삭해요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 1,
+    "tip": "바로 먹는 게 가장 맛있어요. 남으면 하루 안에 드세요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "채소",
+    "초간단"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·에어프라이",
+    "큐커·그릴"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "큐커 에어프라이 180°C 8~12분(뒤집어 4~5분 추가) 또는 그릴 모드로 팬 부치기 대체 가능"
+   ]
+  },
+  {
+   "id": "banchan-040",
+   "name": "두부 부침",
+   "category": "전·구이·계란",
+   "method": "구이",
+   "main_type": "두부·콩",
+   "difficulty": "입문",
+   "prep_min": 5,
+   "cook_min": 8,
+   "ingredients": [
+    {
+     "name": "두부",
+     "qty": 1,
+     "unit": "모",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "소금",
+     "qty": 0.3,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "식용유",
+     "qty": 2,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "간장",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "식초",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "쪽파",
+     "qty": 0.2,
+     "unit": "대",
+     "group": "양념",
+     "optional": true,
+     "pantry": false
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "두부는 1cm 두께로 썰어 키친타올에 올려 물기를 충분히 뺀다.",
+     "heat": "none"
+    },
+    {
+     "text": "프라이팬에 식용유를 두르고 두부를 중불에서 앞뒤로 2~3분씩 노릇하게 굽는다.",
+     "heat": "med"
+    },
+    {
+     "text": "간장·식초·송송 썬 쪽파를 섞어 초간장을 만든다.",
+     "heat": "none"
+    },
+    {
+     "text": "두부를 접시에 담고 초간장을 곁들인다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "두부 물기를 빼는 게 가장 중요해요. 안 그러면 팬에 눌어붙어요.",
+    "기름을 두른 후 키친타올로 고르게 닦으면 덜 튀어요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 2,
+    "tip": "2일 보관, 냉동은 피하세요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "단백질",
+    "초간단"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·에어프라이",
+    "큐커·그릴"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "큐커 에어프라이 180°C 8~12분(뒤집어 4~5분 추가) 또는 그릴 모드로 팬 부치기 대체 가능"
+   ]
+  },
+  {
+   "id": "banchan-041",
+   "name": "동태전",
+   "category": "전·구이·계란",
+   "method": "구이",
+   "main_type": "해산물·건어물",
+   "difficulty": "보통",
+   "prep_min": 15,
+   "cook_min": 12,
+   "ingredients": [
+    {
+     "name": "동태살",
+     "qty": 300,
+     "unit": "g",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "부침가루",
+     "qty": 4,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "계란",
+     "qty": 2,
+     "unit": "개",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "소금",
+     "qty": 0.5,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "후춧가루",
+     "qty": 0.2,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "식용유",
+     "qty": 3,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "동태살은 키친타올로 물기를 닦고 소금·후춧가루로 밑간한다.",
+     "heat": "none"
+    },
+    {
+     "text": "부침가루를 얇게 묻히고 계란물을 앞뒤로 입힌다.",
+     "heat": "none"
+    },
+    {
+     "text": "프라이팬에 식용유를 두르고 중약불에서 앞뒤로 3~4분씩 노릇하게 부친다.",
+     "heat": "mlow"
+    },
+    {
+     "text": "기름을 빼고 초간장과 함께 낸다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "생선 살이 부서지지 않게 부침가루→계란물 순서로 코팅하세요.",
+    "동태 대신 대구살로 해도 좋아요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 2,
+    "tip": "2일 보관, 냉동 가능."
+   },
+   "freezable": true,
+   "pair_tags": [
+    "단백질"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·에어프라이",
+    "큐커·그릴"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "큐커 에어프라이 180°C 8~12분(뒤집어 4~5분 추가) 또는 그릴 모드로 팬 부치기 대체 가능",
+    "냉동 보관 재료는 큐커 해동 모드로 해동 후 조리하세요"
+   ]
+  },
+  {
+   "id": "banchan-042",
+   "name": "어묵 꼬치전",
+   "category": "전·구이·계란",
+   "method": "구이",
+   "main_type": "어묵·가공",
+   "difficulty": "초급",
+   "prep_min": 10,
+   "cook_min": 10,
+   "ingredients": [
+    {
+     "name": "사각 어묵",
+     "qty": 6,
+     "unit": "장",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "쪽파",
+     "qty": 6,
+     "unit": "대",
+     "group": "주재료",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "부침가루",
+     "qty": 3,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "계란",
+     "qty": 1,
+     "unit": "개",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "식용유",
+     "qty": 2,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "어묵은 5cm 폭으로 썰고 꼬치에 어묵-쪽파를 번갈아 끼운다.",
+     "heat": "none"
+    },
+    {
+     "text": "부침가루를 묻히고 계란물에 담갔다 뺀다.",
+     "heat": "none"
+    },
+    {
+     "text": "프라이팬에 식용유를 두르고 중약불에서 앞뒤로 2~3분 노릇하게 부친다.",
+     "heat": "mlow"
+    },
+    {
+     "text": "기름을 빼고 간장·케첩을 곁들인다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "어묵이 짜니 간장 소금은 따로 하지 않아요.",
+    "꼬치가 없으면 그냥 길게 썰어 부쳐도 돼요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 2,
+    "tip": "2일 보관 가능."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "아이반찬"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·에어프라이",
+    "큐커·그릴"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "큐커 에어프라이 180°C 8~12분(뒤집어 4~5분 추가) 또는 그릴 모드로 팬 부치기 대체 가능"
+   ]
+  },
+  {
+   "id": "banchan-043",
+   "name": "고등어 소금구이",
+   "category": "전·구이·계란",
+   "method": "구이",
+   "main_type": "해산물·건어물",
+   "difficulty": "입문",
+   "prep_min": 5,
+   "cook_min": 12,
+   "ingredients": [
+    {
+     "name": "고등어(손질)",
+     "qty": 1,
+     "unit": "마리",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "소금",
+     "qty": 0.7,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "식용유",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    },
+    {
+     "name": "레몬",
+     "qty": 0.3,
+     "unit": "개",
+     "group": "양념",
+     "optional": true,
+     "pantry": false
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "고등어는 키친타올로 핏물을 닦고 소금을 앞뒤로 뿌려 10분 둔다.",
+     "heat": "none"
+    },
+    {
+     "text": "다시 키친타올로 물기를 닦는다.",
+     "heat": "none"
+    },
+    {
+     "text": "프라이팬을 중불로 달군 뒤 식용유를 두르고 고등어를 껍질부터 넣어 5~6분 굽는다.",
+     "heat": "med"
+    },
+    {
+     "text": "뒤집어 4~5분 더 굽고 레몬을 곁들인다.",
+     "heat": "mlow"
+    }
+   ],
+   "beginner_tips": [
+    "고등어는 껍질부터 굽고 한쪽이 익기 전엔 뒤집지 마세요.",
+    "비린내가 나면 팬에 생강 한 조각을 구워 주세요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 2,
+    "tip": "2일 보관, 냉동 가능."
+   },
+   "freezable": true,
+   "pair_tags": [
+    "단백질"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·에어프라이",
+    "큐커·그릴"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "큐커 에어프라이 180°C 8~12분(뒤집어 4~5분 추가) 또는 그릴 모드로 팬 부치기 대체 가능",
+    "냉동 보관 재료는 큐커 해동 모드로 해동 후 조리하세요"
+   ]
+  },
+  {
+   "id": "banchan-044",
+   "name": "닭가슴살 팬구이",
+   "category": "전·구이·계란",
+   "method": "구이",
+   "main_type": "육류",
+   "difficulty": "입문",
+   "prep_min": 10,
+   "cook_min": 10,
+   "ingredients": [
+    {
+     "name": "닭가슴살",
+     "qty": 300,
+     "unit": "g",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "소금",
+     "qty": 0.5,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "후춧가루",
+     "qty": 0.3,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "올리브오일",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "로즈메리(또는 허브)",
+     "qty": 0.3,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": true,
+     "pantry": false
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "닭가슴살은 두꺼운 부분을 가로로 갈라 두께를 고르게 하고 소금·후춧가루를 뿌려 10분 둔다.",
+     "heat": "none"
+    },
+    {
+     "text": "프라이팬에 올리브오일을 두르고 중불에서 닭고기를 넣어 4~5분 굽는다.",
+     "heat": "med"
+    },
+    {
+     "text": "뒤집어 뚜껑을 덮고 중약불에서 4~5분 더 익힌다(단면이 하얗고 육즙이 맑으면 완성).",
+     "heat": "mlow"
+    },
+    {
+     "text": "한 김 식혀 썰어 담는다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "두께를 고르게 해야 속까지 균일하게 익어요.",
+    "뚜껑을 덮고 익히면 겉은 노릇하고 속은 촉촉해요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 3,
+    "tip": "3일 보관, 냉동 가능. 샐러드·도시락에 활용하세요."
+   },
+   "freezable": true,
+   "pair_tags": [
+    "단백질",
+    "도시락"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·에어프라이",
+    "큐커·그릴"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "큐커 에어프라이 180°C 8~12분(뒤집어 4~5분 추가) 또는 그릴 모드로 팬 부치기 대체 가능",
+    "냉동 보관 재료는 큐커 해동 모드로 해동 후 조리하세요"
+   ]
+  },
+  {
+   "id": "banchan-045",
+   "name": "떡갈비",
+   "category": "전·구이·계란",
+   "method": "구이",
+   "main_type": "육류",
+   "difficulty": "보통",
+   "prep_min": 15,
+   "cook_min": 12,
+   "ingredients": [
+    {
+     "name": "다진 소고기",
+     "qty": 250,
+     "unit": "g",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "다진 돼지고기",
+     "qty": 150,
+     "unit": "g",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "양파",
+     "qty": 0.5,
+     "unit": "개",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "대파",
+     "qty": 0.3,
+     "unit": "대",
+     "group": "주재료",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "간장",
+     "qty": 1.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 0.7,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "맛술",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "다진 마늘",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "식용유",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "양파·대파는 잘게 다져 기름 없는 팬에 1~2분 볶아 식힌다.",
+     "heat": "med"
+    },
+    {
+     "text": "볼에 고기·볶은 채소·간장·설탕·맛술·마늘을 넣고 반죽이 끈적해질 때까지 치댄다.",
+     "heat": "none"
+    },
+    {
+     "text": "반죽을 직사각형으로 납작하게 빚는다.",
+     "heat": "none"
+    },
+    {
+     "text": "프라이팬에 식용유를 두르고 중약불에서 앞뒤로 4~5분씩 굽고, 간장 0.5큰술(재료 외)+물 2큰술을 넣어 소스가 배게 조린다.",
+     "heat": "mlow"
+    }
+   ],
+   "beginner_tips": [
+    "반죽을 치대면 식감이 쫄깃해져요.",
+    "다진 돼지고기 비율이 높으면 더 부드러워요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 3,
+    "tip": "3일 보관, 냉동 가능. 익혀서 냉동하면 데우기만 하면 돼요."
+   },
+   "freezable": true,
+   "pair_tags": [
+    "단백질",
+    "밥도둑"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·에어프라이",
+    "큐커·그릴"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "큐커 에어프라이 180°C 8~12분(뒤집어 4~5분 추가) 또는 그릴 모드로 팬 부치기 대체 가능",
+    "냉동 보관 재료는 큐커 해동 모드로 해동 후 조리하세요"
+   ]
+  },
+  {
+   "id": "banchan-046",
+   "name": "깻잎전",
+   "category": "전·구이·계란",
+   "method": "구이",
+   "main_type": "채소",
+   "difficulty": "초급",
+   "prep_min": 10,
+   "cook_min": 10,
+   "ingredients": [
+    {
+     "name": "깻잎",
+     "qty": 20,
+     "unit": "장",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "부침가루",
+     "qty": 3,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "계란",
+     "qty": 1,
+     "unit": "개",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "소금",
+     "qty": 0.2,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "식용유",
+     "qty": 2,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "깻잎은 씻어 물기를 완전히 뺀다.",
+     "heat": "none"
+    },
+    {
+     "text": "부침가루에 계란·소금을 넣어 반죽을 만든다.",
+     "heat": "none"
+    },
+    {
+     "text": "깻잎에 반죽을 얇게 묻혀 프라이팬에 중약불로 앞뒤 1~2분씩 부친다.",
+     "heat": "mlow"
+    },
+    {
+     "text": "키친타올에 올려 기름을 뺀다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "깻잎은 물기를 빼야 반죽이 잘 붙어요.",
+    "간장에 찍어 먹으면 좋아요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 2,
+    "tip": "2일 보관 가능."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "채소",
+    "초간단"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·에어프라이",
+    "큐커·그릴"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "큐커 에어프라이 180°C 8~12분(뒤집어 4~5분 추가) 또는 그릴 모드로 팬 부치기 대체 가능"
+   ]
+  },
+  {
+   "id": "banchan-047",
+   "name": "진미채 볶음",
+   "category": "마른반찬·장아찌·기타",
+   "method": "볶음",
+   "main_type": "해산물·건어물",
+   "difficulty": "입문",
+   "prep_min": 5,
+   "cook_min": 6,
+   "ingredients": [
+    {
+     "name": "진미채",
+     "qty": 120,
+     "unit": "g",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "고추장",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "고춧가루",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "조청",
+     "qty": 2,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "간장",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 0.7,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "마요네즈",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "통깨",
+     "qty": 1,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    },
+    {
+     "name": "식용유",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "진미채는 마른 팬에 약불로 1~2분 볶아 부드럽게 풀고 따로 둔다.",
+     "heat": "low"
+    },
+    {
+     "text": "프라이팬에 식용유·조청·고추장·고춧가루·간장·설탕을 넣고 약불에서 1분 섞는다.",
+     "heat": "low"
+    },
+    {
+     "text": "진미채를 넣고 약불에서 2분 재빨리 버무린다.",
+     "heat": "low"
+    },
+    {
+     "text": "불을 끄고 마요네즈와 통깨를 넣어 마무리한다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "진미채를 먼저 마른 팬에 볶으면 부드러워져요.",
+    "마요네즈를 살짝 넣으면 매운맛이 부드러워져요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 10,
+    "tip": "식혀서 밀폐용기에 담아 10일 보관 가능."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "마른반찬",
+    "밥도둑"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지",
+    "큐커·전자레인지",
+    "큐커·에어프라이"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요",
+    "냉동 보관 재료는 큐커 해동 모드로 해동 후 조리하세요"
+   ]
+  },
+  {
+   "id": "banchan-048",
+   "name": "건새우 마늘 볶음",
+   "category": "마른반찬·장아찌·기타",
+   "method": "볶음",
+   "main_type": "해산물·건어물",
+   "difficulty": "초급",
+   "prep_min": 5,
+   "cook_min": 6,
+   "ingredients": [
+    {
+     "name": "건새우",
+     "qty": 80,
+     "unit": "g",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "마늘",
+     "qty": 10,
+     "unit": "쪽",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "조청",
+     "qty": 1.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "간장",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "고춧가루",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    },
+    {
+     "name": "식용유",
+     "qty": 1.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "통깨",
+     "qty": 1,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "건새우는 마른 팬에 약불로 2분 볶아 비린내를 뺀다.",
+     "heat": "low"
+    },
+    {
+     "text": "마늘은 편썰기해서 프라이팬에 식용유를 두르고 중약불에서 노릇해질 때까지 3~4분 볶는다.",
+     "heat": "mlow"
+    },
+    {
+     "text": "건새우를 넣고 1분 볶다가 불을 끄고 조청·간장·고춧가루를 넣어 버무린다.",
+     "heat": "low"
+    },
+    {
+     "text": "약불에서 1분 더 볶고 통깨를 뿌린다.",
+     "heat": "low"
+    }
+   ],
+   "beginner_tips": [
+    "마늘은 타기 쉬워요. 노릇해지기 직전에 불을 줄이세요.",
+    "건새우 대신 건멸치로도 같은 방법으로 만들어요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 10,
+    "tip": "10일 보관 가능, 술안주·도시락 반찬으로 좋아요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "마른반찬",
+    "밥도둑"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지",
+    "큐커·전자레인지",
+    "큐커·에어프라이"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요",
+    "냉동 보관 재료는 큐커 해동 모드로 해동 후 조리하세요"
+   ]
+  },
+  {
+   "id": "banchan-049",
+   "name": "오이지",
+   "category": "마른반찬·장아찌·기타",
+   "method": "절임",
+   "main_type": "채소",
+   "difficulty": "입문",
+   "prep_min": 10,
+   "cook_min": 15,
+   "ingredients": [
+    {
+     "name": "오이",
+     "qty": 5,
+     "unit": "개",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "물",
+     "qty": 4,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "식초",
+     "qty": 1,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "소금",
+     "qty": 0.7,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 0.5,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "고추",
+     "qty": 2,
+     "unit": "개",
+     "group": "양념",
+     "optional": true,
+     "pantry": false
+    }
+   ],
+   "tools": [
+    "냄비",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "오이는 깨끗이 씻어 꼭지를 떼고 길이로 반 가른다.",
+     "heat": "none"
+    },
+    {
+     "text": "냄비에 물·식초·소금·설탕을 넣고 끓여 식힌다.",
+     "heat": "boil"
+    },
+    {
+     "text": "밀폐용기에 오이와 고추를 담고 식힌 절임물을 붓는다.",
+     "heat": "none"
+    },
+    {
+     "text": "실온에서 하루, 냉장에서 3~4일 두고 꺼내 아삭해지면 완성(오래 둘수록 짜짐).",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "절임물을 식혀서 붓는 게 포인트예요. 뜨거우면 오이가 물러져요.",
+    "3일 뒤부터 먹기 시작하고 2주 안에 드세요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 14,
+    "tip": "냉장 14일 이상 보관 가능, 절임물은 2~3회 재사용할 수 있어요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "장아찌",
+    "아삭"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "전자레인지 재가열은 30초~1분 짧게, 타지 않게 주의"
+   ]
+  },
+  {
+   "id": "banchan-050",
+   "name": "무 장아찌",
+   "category": "마른반찬·장아찌·기타",
+   "method": "절임",
+   "main_type": "채소",
+   "difficulty": "입문",
+   "prep_min": 10,
+   "cook_min": 10,
+   "ingredients": [
+    {
+     "name": "무",
+     "qty": 1,
+     "unit": "개",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "간장",
+     "qty": 1,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "식초",
+     "qty": 1,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 1,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "물",
+     "qty": 1,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "마늘",
+     "qty": 5,
+     "unit": "쪽",
+     "group": "양념",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "청양고추",
+     "qty": 2,
+     "unit": "개",
+     "group": "양념",
+     "optional": true,
+     "pantry": false
+    }
+   ],
+   "tools": [
+    "냄비",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "무는 2cm 두께로 썰거나 큰 덩어리로 썰어 소금(재료 외)에 2~3시간 절인다.",
+     "heat": "none"
+    },
+    {
+     "text": "냄비에 간장·식초·설탕·물을 넣고 한 번 끓여 식힌다.",
+     "heat": "boil"
+    },
+    {
+     "text": "절인 무는 물기를 짜지 않고 헹궈 용기에 담고 마늘·청양고추를 넣는다.",
+     "heat": "none"
+    },
+    {
+     "text": "식힌 절임물을 붓고 냉장에서 3일 두면 아삭하게 절여진다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "무를 얇게 썰면 2~3일, 크게 썰면 5~7일 걸려요.",
+    "설탕·식초 1:1이 맛의 기본이에요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 30,
+    "tip": "냉장 30일 이상 보관 가능, 국물은 재사용할 수 있어요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "장아찌",
+    "아삭"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "전자레인지 재가열은 30초~1분 짧게, 타지 않게 주의"
+   ]
+  },
+  {
+   "id": "banchan-051",
+   "name": "양파 장아찌",
+   "category": "마른반찬·장아찌·기타",
+   "method": "절임",
+   "main_type": "채소",
+   "difficulty": "입문",
+   "prep_min": 10,
+   "cook_min": 5,
+   "ingredients": [
+    {
+     "name": "양파",
+     "qty": 3,
+     "unit": "개",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "간장",
+     "qty": 1,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "식초",
+     "qty": 0.8,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 0.6,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "물",
+     "qty": 1,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    }
+   ],
+   "tools": [
+    "냄비",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "양파는 껍질을 벗기고 반으로 잘라 1cm 폭으로 썬다.",
+     "heat": "none"
+    },
+    {
+     "text": "냄비에 간장·식초·설탕·물을 넣고 끓여 식힌다.",
+     "heat": "boil"
+    },
+    {
+     "text": "양파를 용기에 담고 식힌 절임물을 붓는다.",
+     "heat": "none"
+    },
+    {
+     "text": "냉장에서 하루~2일 두면 아삭하고 매콤달콤하게 절여진다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "양파는 자르자마자 절임물에 담아야 매운맛이 덜해요.",
+    "볶음밥·불고기 곁들임용으로도 좋아요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 14,
+    "tip": "냉장 14일 이상 보관 가능."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "장아찌",
+    "아삭"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "전자레인지 재가열은 30초~1분 짧게, 타지 않게 주의"
+   ]
+  },
+  {
+   "id": "banchan-052",
+   "name": "깻잎 장아찌",
+   "category": "마른반찬·장아찌·기타",
+   "method": "절임",
+   "main_type": "채소",
+   "difficulty": "입문",
+   "prep_min": 10,
+   "cook_min": 5,
+   "ingredients": [
+    {
+     "name": "깻잎",
+     "qty": 60,
+     "unit": "장",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "간장",
+     "qty": 1,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "식초",
+     "qty": 0.5,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 0.5,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "물",
+     "qty": 0.5,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "청양고추",
+     "qty": 2,
+     "unit": "개",
+     "group": "양념",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "마늘",
+     "qty": 5,
+     "unit": "쪽",
+     "group": "양념",
+     "optional": true,
+     "pantry": false
+    }
+   ],
+   "tools": [
+    "냄비",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "깻잎은 씻어 물기를 완전히 뺀다.",
+     "heat": "none"
+    },
+    {
+     "text": "냄비에 간장·식초·설탕·물을 넣고 끓여 완전히 식힌다.",
+     "heat": "boil"
+    },
+    {
+     "text": "깻잎을 한 장씩 겹쳐 담고 청양고추·마늘을 사이에 넣는다.",
+     "heat": "none"
+    },
+    {
+     "text": "절임물을 붓고 냉장에서 2~3일 두면 맛이 배어든다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "겨자 0.5작은술을 넣으면 향이 좋아요(선택).",
+    "간장을 1:1로 물과 섞어 조금 덜 짜게 해도 좋아요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 14,
+    "tip": "냉장 14일 이상 보관 가능."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "장아찌",
+    "밥도둑"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "전자레인지 재가열은 30초~1분 짧게, 타지 않게 주의"
+   ]
+  },
+  {
+   "id": "banchan-053",
+   "name": "마늘 장아찌",
+   "category": "마른반찬·장아찌·기타",
+   "method": "절임",
+   "main_type": "채소",
+   "difficulty": "초급",
+   "prep_min": 15,
+   "cook_min": 5,
+   "ingredients": [
+    {
+     "name": "마늘",
+     "qty": 30,
+     "unit": "쪽",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "간장",
+     "qty": 1,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "식초",
+     "qty": 0.8,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 0.8,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "물",
+     "qty": 1,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    }
+   ],
+   "tools": [
+    "냄비",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "마늘은 껍질을 벗기고 크면 반으로 가른다.",
+     "heat": "none"
+    },
+    {
+     "text": "간장·식초·설탕·물을 냄비에 넣고 끓여 식힌다.",
+     "heat": "boil"
+    },
+    {
+     "text": "마늘을 용기에 담고 식힌 절임물을 붓는다.",
+     "heat": "none"
+    },
+    {
+     "text": "냉장에서 1주일 이상 두면 매운맛이 빠지고 아삭해진다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "마늘의 싹을 제거하면 변색이 적어요.",
+    "오래 둘수록 매운맛이 줄고 단맛이 올라요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 30,
+    "tip": "냉장 30일 이상 보관 가능."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "장아찌",
+    "아삭"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "전자레인지 재가열은 30초~1분 짧게, 타지 않게 주의"
+   ]
+  },
+  {
+   "id": "banchan-054",
+   "name": "땅콩 조림",
+   "category": "마른반찬·장아찌·기타",
+   "method": "조림",
+   "main_type": "두부·콩",
+   "difficulty": "초급",
+   "prep_min": 5,
+   "cook_min": 10,
+   "ingredients": [
+    {
+     "name": "볶은 땅콩(무염)",
+     "qty": 150,
+     "unit": "g",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "조청",
+     "qty": 2,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "간장",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "물",
+     "qty": 2,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "식용유",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "통깨",
+     "qty": 1,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "프라이팬에 간장·조청·설탕·물·식용유를 넣고 약불에서 거품이 나며 섞이게 한다.",
+     "heat": "low"
+    },
+    {
+     "text": "땅콩을 넣고 약불에서 3~4분 조청이 땅콩에 고르게 코팅되도록 버무린다.",
+     "heat": "low"
+    },
+    {
+     "text": "불을 끄고 통깨를 뿌려 식힌다(식으면서 바삭해짐).",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "땅콩은 이미 볶은 무염 땅콩을 쓰세요.",
+    "식히면 서로 달라붙지 않게 한 번씩 떼어 주세요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 10,
+    "tip": "식혀서 10일 보관 가능, 습기 없이 냉장 보관하세요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "마른반찬",
+    "밥도둑"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요"
+   ]
+  },
+  {
+   "id": "banchan-055",
+   "name": "김자반 볶음",
+   "category": "마른반찬·장아찌·기타",
+   "method": "볶음",
+   "main_type": "해산물·건어물",
+   "difficulty": "입문",
+   "prep_min": 5,
+   "cook_min": 5,
+   "ingredients": [
+    {
+     "name": "김",
+     "qty": 5,
+     "unit": "장",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "간장",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "참기름",
+     "qty": 1.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "깨소금",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    },
+    {
+     "name": "소금",
+     "qty": 0.2,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "김은 가위로 잘게 썰거나 손으로 찢는다.",
+     "heat": "none"
+    },
+    {
+     "text": "프라이팬에 참기름을 두르고 약불에서 김을 넣어 1~2분 볶는다.",
+     "heat": "low"
+    },
+    {
+     "text": "간장·설탕을 넣고 재빨리 버무린 뒤 1분 더 볶는다(김에서 소리가 바삭하게 나면 완성).",
+     "heat": "low"
+    },
+    {
+     "text": "불을 끄고 깨소금과 소금으로 간을 맞춘다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "불을 끄고 볶아도 남은 열로 익어요. 약불에서 빠르게 끝내세요.",
+    "간장 대신 소금·설탕만으로 간을 해도 좋아요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 7,
+    "tip": "식혀서 밀폐용기에 담아 냉장 7일 보관."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "마른반찬",
+    "밥도둑"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지",
+    "큐커·전자레인지",
+    "큐커·에어프라이"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요",
+    "냉동 보관 재료는 큐커 해동 모드로 해동 후 조리하세요"
+   ]
+  },
+  {
+   "id": "banchan-056",
+   "name": "오징어채 조림",
+   "category": "마른반찬·장아찌·기타",
+   "method": "조림",
+   "main_type": "해산물·건어물",
+   "difficulty": "초급",
+   "prep_min": 5,
+   "cook_min": 8,
+   "ingredients": [
+    {
+     "name": "오징어채",
+     "qty": 120,
+     "unit": "g",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "고추장",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "조청",
+     "qty": 2,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "간장",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 0.7,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "식용유",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "통깨",
+     "qty": 1,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    },
+    {
+     "name": "마요네즈",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": true,
+     "pantry": false
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "오징어채는 길게 자른 뒤 마른 팬에 약불로 1~2분 볶아 부드럽게 한다.",
+     "heat": "low"
+    },
+    {
+     "text": "프라이팬에 식용유·고추장·조청·간장·설탕을 넣고 약불에서 1분 섞는다.",
+     "heat": "low"
+    },
+    {
+     "text": "오징어채를 넣고 약불에서 2~3분 버무리며 조린다.",
+     "heat": "low"
+    },
+    {
+     "text": "불을 끄고 마요네즈·통깨를 넣어 마무리한다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "오징어채는 오래 볶으면 질겨져요. 약불에서 2분 안에 끝내세요.",
+    "고추장을 줄이고 간장·조청만으로 순한 맛도 가능해요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 10,
+    "tip": "10일 보관 가능."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "마른반찬",
+    "밥도둑"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지",
+    "큐커·전자레인지",
+    "큐커·에어프라이"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요",
+    "냉동 보관 재료는 큐커 해동 모드로 해동 후 조리하세요"
+   ]
+  },
+  {
+   "id": "banchan-057",
+   "name": "감자채 볶음",
+   "category": "볶음",
+   "method": "볶음",
+   "main_type": "채소",
+   "difficulty": "입문",
+   "prep_min": 10,
+   "cook_min": 8,
+   "ingredients": [
+    {
+     "name": "감자",
+     "qty": 2,
+     "unit": "개",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "양파",
+     "qty": 0.3,
+     "unit": "개",
+     "group": "주재료",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "식용유",
+     "qty": 1.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "소금",
+     "qty": 0.5,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "후춧가루",
+     "qty": 0.2,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "깨소금",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "프라이팬",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "감자는 채 썰어 찬물에 5분 담가 전분을 뺀 뒤 물기를 닦는다.",
+     "heat": "none"
+    },
+    {
+     "text": "프라이팬에 식용유를 두르고 감자를 중불에서 3~4분 볶는다.",
+     "heat": "med"
+    },
+    {
+     "text": "양파를 넣고 2분 더 볶은 뒤 소금·후춧가루로 간한다.",
+     "heat": "med"
+    },
+    {
+     "text": "깨소금을 뿌린다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "감자를 채 썰어 전분을 빼면 팬에 덜 눌어붙어요.",
+    "불이 약하면 감자가 물러지니 중불을 유지하세요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 3,
+    "tip": "3일 보관 가능."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "초간단",
+    "채소",
+    "아이반찬"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요"
+   ]
+  },
+  {
+   "id": "banchan-058",
+   "name": "버섯 겉절이",
+   "category": "나물·채소 무침",
+   "method": "무침",
+   "main_type": "채소",
+   "difficulty": "입문",
+   "prep_min": 8,
+   "cook_min": 3,
+   "ingredients": [
+    {
+     "name": "새송이버섯",
+     "qty": 2,
+     "unit": "개",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "오이",
+     "qty": 0.5,
+     "unit": "개",
+     "group": "주재료",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "고춧가루",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "국간장",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "식초",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 0.5,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "참기름",
+     "qty": 0.5,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "통깨",
+     "qty": 0.5,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": true,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "볼",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "버섯은 끓는 물에 1분 데쳐 찬물에 헹군 뒤 결대로 찢는다.",
+     "heat": "boil"
+    },
+    {
+     "text": "볼에 고춧가루·국간장·식초·설탕·참기름을 섞는다.",
+     "heat": "none"
+    },
+    {
+     "text": "버섯과 채 썬 오이를 넣고 가볍게 버무린 뒤 통깨를 뿌린다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "버섯을 데쳐 물기를 꼭 짜야 양념이 묽어지지 않아요.",
+    "생버섯을 그대로 넣어도 되지만 데치면 식감이 부드러워요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 2,
+    "tip": "2일 안에 드세요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "초간단",
+    "채소"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "찜기",
+    "큐커·전자레인지",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "찜기로 5~7분 쪄서 데치기 대체 가능(물이 적어 영양·식감 유지), 전자레인지 사용 시 물 1큰술 넣고 랩을 씌워 2~3분",
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요"
+   ]
+  },
+  {
+   "id": "banchan-059",
+   "name": "두부 견과류 무침? 두부 참깨 무침",
+   "category": "나물·채소 무침",
+   "method": "무침",
+   "main_type": "두부·콩",
+   "difficulty": "입문",
+   "prep_min": 8,
+   "cook_min": 3,
+   "ingredients": [
+    {
+     "name": "두부",
+     "qty": 0.5,
+     "unit": "모",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "참기름",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "간장",
+     "qty": 0.7,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "깨소금",
+     "qty": 1,
+     "unit": "큰술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "쪽파",
+     "qty": 0.2,
+     "unit": "대",
+     "group": "양념",
+     "optional": true,
+     "pantry": false
+    },
+    {
+     "name": "소금",
+     "qty": 0.2,
+     "unit": "작은술",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    }
+   ],
+   "tools": [
+    "볼",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "두부는 끓는 물에 1분 데쳐 식힌 뒤 키친타올로 물기를 뺀다.",
+     "heat": "boil"
+    },
+    {
+     "text": "볼에 두부를 담고 으깨듯 부순다.",
+     "heat": "none"
+    },
+    {
+     "text": "참기름·간장·깨소금·송송 썬 쪽파를 넣고 버무린 뒤 소금으로 간한다.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "두부 물기를 빼면 싱거워지지 않아요.",
+    "밥에 비벼 먹어도 좋아요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 2,
+    "tip": "2일 안에 드세요."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "단백질",
+    "초간단"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "찜기",
+    "큐커·전자레인지",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "찜기로 5~7분 쪄서 데치기 대체 가능(물이 적어 영양·식감 유지), 전자레인지 사용 시 물 1큰술 넣고 랩을 씌워 2~3분",
+    "재데우기는 큐커 전자레인지 1분 30초~2분(뚜껑 덮고), 기름진 볶음·구이는 에어프라이 160°C 3~5분이 더 바삭해요"
+   ]
+  },
+  {
+   "id": "banchan-060",
+   "name": "표고 장아찌",
+   "category": "마른반찬·장아찌·기타",
+   "method": "절임",
+   "main_type": "채소",
+   "difficulty": "초급",
+   "prep_min": 10,
+   "cook_min": 8,
+   "ingredients": [
+    {
+     "name": "표고버섯",
+     "qty": 10,
+     "unit": "개",
+     "group": "주재료",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "간장",
+     "qty": 0.8,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "식초",
+     "qty": 0.5,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "설탕",
+     "qty": 0.5,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": true
+    },
+    {
+     "name": "물",
+     "qty": 0.5,
+     "unit": "컵",
+     "group": "양념",
+     "optional": false,
+     "pantry": false
+    },
+    {
+     "name": "다시마",
+     "qty": 1,
+     "unit": "조각",
+     "group": "양념",
+     "optional": true,
+     "pantry": false
+    }
+   ],
+   "tools": [
+    "냄비",
+    "밀폐용기"
+   ],
+   "steps": [
+    {
+     "text": "표고는 기둥을 떼고 반으로 가른다.",
+     "heat": "none"
+    },
+    {
+     "text": "냄비에 간장·식초·설탕·물·다시마를 넣고 끓인 뒤 식힌다.",
+     "heat": "boil"
+    },
+    {
+     "text": "표고를 용기에 담고 식힌 절임물을 부어 냉장에서 3일 둔다.",
+     "heat": "none"
+    },
+    {
+     "text": "3일 뒤부터 아삭하게 먹을 수 있어요.",
+     "heat": "none"
+    }
+   ],
+   "beginner_tips": [
+    "표고를 살짝 데쳐 절이면 빨리 간이 배요.",
+    "절임물을 재사용하면 더 진해져요."
+   ],
+   "storage": {
+    "method": "냉장",
+    "days": 20,
+    "tip": "냉장 20일 이상 보관 가능."
+   },
+   "freezable": false,
+   "pair_tags": [
+    "장아찌",
+    "식감"
+   ],
+   "base_servings": 4,
+   "base_note": "2인 기준 약 4일간 먹는 반찬 1종 분량",
+   "appliances": [
+    "인덕션",
+    "큐커·전자레인지"
+   ],
+   "oven_required": false,
+   "alt_tips": [
+    "전자레인지 재가열은 30초~1분 짧게, 타지 않게 주의"
+   ]
+  }
+ ]
+}

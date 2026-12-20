@@ -1,0 +1,974 @@
+// 보조 서랍(집 관리 수첩·경조사·혜택·계절·만기·합의 보드·진료 메모·목표) · 설정 · 혜택 매칭 · 경제지표 · PIN
+import {
+  esc, fmtWon, fmtMan, todayKST, currentMonthKST, prettyDate, ddayInfo, ddayChip, uid, textOrNull, numOrNull,
+  sha256Hex, downloadText, readFileText, processImageSquare, APP_VERSION, memberName, memberInitial,
+} from './util.js';
+import { computeAllocation, getFixedSummary, applyAllocation, getMacro, regimeOf, REGIME_LABEL, STAGE_LABEL, WORK_LABEL, HOUSING_LABEL } from './engine.js';
+import { openSheet, closeSheet, toast, confirmSheet } from './ui.js';
+import { loadBundledBenefits, getBenefitsData, matchBenefits, estimateBracket, medianIncome, STATUS_LABEL, STATUS_TONE, stageFromProfile } from './benefits.js';
+import * as Supa from '../lib/supabase-adapter.js';
+import { openRoutineSheet as _openRoutineSheet } from './tabs-care.js';
+import { buildWidgetSnapshot } from './widgets.js';
+
+function store() { return window.__rakhome.store; }
+function rerender() { try { window.__rakhome.store.emit('rerender'); } catch (e) {} }
+export function openRoutineSheet(state, ctx) {
+  const robot = state.appliances.find(a => a.status === 'active' && (a.kind || '').includes('로봇청소기'));
+  _openRoutineSheet(state, ctx, robot ? robot.id : null, null);
+}
+
+// ── 보조 서랍 ───────────────────────────────
+export function openDrawerSheet(ctx) {
+  const s = store().state;
+  const count = (fn) => fn();
+  const items = [
+    ['open-benefits', '🎁', '받을 수 있는 혜택', '가구원·지역·소득·생애주기 맞춤 정책 + 신청 방법'],
+    ['open-widgets', '📱', '홈 위젯 미리보기 & 구성', '위젯 3종(4×2 일정 · 2×2 예산 · 2×2 D-day) + widget-snapshot.json'],
+    ['open-media-diary', '📚', '문화·게임·일기장', `${count(() => (s.media_diary || []).length)}건 · 게임·책·드라마·영화·콘텐츠·일기 · 별점·후기·취향 분석`],
+    ['open-baby-journal', '🍼', '육아수첩 · 육아일기', '출생 전 준비 단계 — 아기 정보·사진 육아일기·성장·수유/수면/기저귀·예방접종·초보 부모 가이드(접힘)'],
+    ['drawer-notes', '📒', '집 관리 수첩 · 비상 연락처', `${count(() => s.notes.filter(n => n.category !== 'clinic').length)}개 메모 · 보일러·밸브·배출 요일·AS·응급 병원`],
+    ['drawer-gifts', '🎀', '경조사 · 선물 기록장', `${count(() => s.gifts.length)}건 · 인물별 합계 검색`],
+    ['drawer-benefitlist', '✅', '혜택 체크리스트(직접 관리)', `${count(() => s.reminders.filter(r => r.kind === 'benefit').length)}개 항목 · 공식 링크 + 신청 완료 체크`],
+    ['drawer-season', '🍂', '계절 점검 체크리스트', `${count(() => s.reminders.filter(r => r.kind === 'season').length)}개 항목 · 봄·여름·가을·겨울`],
+    ['drawer-reminders', '⏳', '만기 · 행정 · 해지 D-day', `${count(() => s.reminders.filter(r => r.kind !== 'benefit' && r.kind !== 'season' && !r.done).length)}건 예정`],
+    ['drawer-decisions', '🤝', '공동 구매 · 결정 합의 보드', `${count(() => s.decisions.length)}건 · 상의 중/보류/확정`],
+    ['drawer-clinic', '🏥', '진료 · 복약 메모', `${count(() => s.notes.filter(n => n.category === 'clinic').length)}개 메모 · 다음 진료일은 캘린더 일정으로`],
+    ['drawer-shopping', '🛒', '공유 장보기 목록', `${count(() => s.shopping.filter(x => !x.checked).length)}개 남음`],
+    ['drawer-goals', '🎯', '공동 목표 저축 · 기념일', `${count(() => s.goals.length)}개 목표`],
+  ];
+  const html = `<div class="stack">${items.map(([act, icon, title, sub]) => `<button type="button" class="card tight" style="display:flex;align-items:center;gap:10px;text-align:left;width:100%;min-height:56px" data-act="${act}">
+    <span class="summary-ico" aria-hidden="true">${icon}</span><span class="grow"><span class="bold" style="font-size:14px">${esc(title)}</span><br><span class="tiny muted">${esc(sub)}</span></span><span class="summary-arrow">›</span>
+  </button>`).join('')}</div>`;
+  openSheet({ title: '보조 서랍', html, wide: true });
+}
+
+// ── 혜택 매칭 ───────────────────────────────
+let benefitNoneOpen = false;
+let benefitViewMode = false;
+
+export async function openBenefitsSheet(state, ctx) {
+  await loadBundledBenefits();
+  let noneOpen = false;
+  const paint = (sheet) => {
+    if (!sheet || !sheet.isConnected) return;
+    const st = store().state;
+    const data = getBenefitsData(st);
+    const bp = st.benefit_profile;
+    const m = matchBenefits(data, st, bp);
+    const est = m.bracket;
+    const isHoliday = st.profile.work_status_me !== 'normal' || st.profile.work_status_wife !== 'normal';
+    const list = m.results.filter(r => noneOpen || r.status !== 'none');
+    const regionOpts = (data.regions || ['전국']).map(r => `<option value="${esc(r)}"${bp.region === r ? ' selected' : ''}>${esc(r)}</option>`).join('');
+    const bracketAuto = bp.bracket_pct == null;
+    const incomeType = bp.income_net != null ? 'net' : (bp.income_gross != null ? 'gross' : 'net');
+    const incomeVal = incomeType === 'net' ? bp.income_net : bp.income_gross;
+    const med = medianIncome(data, st, Number(bp.households || 2));
+    const html = `<div class="stack">
+      <div class="row between wrap">
+        <div><span class="badge tone-accent">정책 데이터 기준일: ${esc(data.updated_at || '미확인')}</span> ${st.settings.benefits_override ? '<span class="badge tone-ok">최신본 적용됨</span>' : '<span class="badge tone-muted">기본 내장본</span>'}</div>
+        <div class="row" style="gap:6px">
+          <button class="btn ghost sq" type="button" data-bn="guide">❓ 조회하는 법</button>
+          <button class="btn soft sq" type="button" data-bn="load-json">JSON 최신본 불러오기</button>
+          <input type="file" id="bn-json-file" accept=".json,application/json" class="hidden">
+        </div>
+      </div>
+      <div class="card">
+        <div class="small bold" style="margin-bottom:6px">내 조건 (앱에만 저장 · 외부 전송 없음)</div>
+        <div class="form-grid">
+          <div class="field"><label for="bn-households">가구원 수</label><select class="input" id="bn-households">${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}"${Number(bp.households) === n ? ' selected' : ''}>${n}인</option>`).join('')}</select></div>
+          <div class="field"><label for="bn-region">거주 지역</label><select class="input" id="bn-region"><option value="">지역 선택</option>${regionOpts}</select></div>
+          <div class="field"><label for="bn-stage">생애주기 단계</label><input class="input" id="bn-stage" value="${esc(stageFromProfile(st.profile).label)}" readonly></div>
+          <div class="field"><label for="bn-bracket">중위소득 구간</label><select class="input" id="bn-bracket">
+            <option value=""${bracketAuto ? ' selected' : ''}>자동 추정 (소득 입력 기준)</option>
+            ${[60, 100, 120, 150, 180, 200].map(p => `<option value="${p}"${bp.bracket_pct != null && Number(bp.bracket_pct) === p ? ' selected' : ''}>약 ${p}% 이하</option>`).join('')}
+            <option value="999"${bp.bracket_pct != null && Number(bp.bracket_pct) >= 999 ? ' selected' : ''}>200% 초과</option>
+          </select></div>
+          <div class="field"><label for="bn-income-type">월 가구소득 기준</label><select class="input" id="bn-income-type"><option value="net"${incomeType === 'net' ? ' selected' : ''}>세후(실수령)</option><option value="gross"${incomeType === 'gross' ? ' selected' : ''}>세전</option></select></div>
+          <div class="field"><label for="bn-income">월 가구소득 (${incomeType === 'net' ? '세후' : '세전'})</label><div class="input-wrap"><input class="input" id="bn-income" inputmode="numeric" value="${incomeVal != null ? Number(incomeVal).toLocaleString('ko-KR') : ''}" placeholder="모르면 비워 두세요"><span class="suffix">원</span></div></div>
+          <div class="field"><label for="bn-nhis-type">건강보험료 유형</label><select class="input" id="bn-nhis-type"><option value="">선택 안 함</option><option value="work"${bp.nhis_type === 'work' ? ' selected' : ''}>직장가입자</option><option value="region"${bp.nhis_type === 'region' ? ' selected' : ''}>지역가입자</option></select></div>
+          <div class="field"><label for="bn-nhis">건강보험료 본인부담금 (장기요양 제외)</label><div class="input-wrap"><input class="input" id="bn-nhis" inputmode="numeric" value="${bp.nhis_premium != null ? Number(bp.nhis_premium).toLocaleString('ko-KR') : ''}" placeholder="미확인 — 조회하는 법 참고"><span class="suffix">원</span></div></div>
+        </div>
+        <div class="card soft tight mt8">
+          <div class="small bold">자동 추정: ${esc(est.label)}</div>
+          ${est.source === 'estimated' ? `<div class="tiny muted mt4">${Number(bp.households || 2)}인 기준 중위소득 100% = ${esc(fmtWon(est.median))}${est.usingNet ? ' (세후 실수령 기준)' : ' (세전 기준)'}${est.tableConfirmed ? '' : ' · <span class="check-need">기준표 확인 필요</span>'}</div>` : ''}
+          ${!est.tableConfirmed ? `<div class="row wrap mt4" style="gap:6px"><span class="tiny muted">${esc(est.medianNote || '')}</span>${Number(bp.households || 2) === 2 ? `<span class="row" style="gap:4px"><input class="input" id="bn-median" inputmode="numeric" style="min-height:40px;width:130px;font-size:13px" value="${med.value != null ? Number(med.value).toLocaleString('ko-KR') : ''}" aria-label="2인 기준 중위소득 100% 수정"><button class="btn ghost sq" type="button" data-bn="save-median">기준값 수정</button></span>` : ''}</div>` : `<div class="tiny muted mt4">${esc(est.medianSource || '')}</div>`}
+        </div>
+        ${isHoliday ? '<div class="check-need mt8">휴직 중에는 실수령액과 건강보험료 부과 기준(보수월액)이 다를 수 있어요 — 최종 신청 전 실제 건강보험료 본인부담금 확인 권장</div>' : ''}
+        <div class="row wrap mt8" style="gap:6px">
+          <button class="btn primary sq" type="button" data-bn="match">이 조건으로 다시 매칭</button>
+          <span class="small muted">해당 가능 <b>${m.counts.eligible}</b> · 확인 필요 <b>${m.counts.check}</b> · 해당 없음 <b>${m.counts.none}</b></span>
+        </div>
+      </div>
+      <div class="stack" id="bn-results">
+        ${list.map(r => `<button type="button" class="card item-card" style="display:block;width:100%;text-align:left" data-bn-detail="${esc(r.item.id)}">
+          <div class="item-head"><div class="grow"><div class="item-title">${esc(r.item.title)}</div>
+            <div class="item-line"><span class="badge tone-muted">${esc(r.item.level)}</span><span class="badge tone-muted">${esc(r.item.region)}</span><span class="badge tone-accent">${esc(r.item.category)}</span></div></div>
+            <span class="badge tone-${STATUS_TONE[r.status]}">${STATUS_LABEL[r.status]}</span></div>
+          <div class="item-sub mt4">${esc(r.item.summary)}</div>
+          ${r.reasons.length ? `<div class="tiny muted mt4">${esc(r.reasons[0])}</div>` : ''}
+        </button>`).join('')}
+        ${!list.length ? '<div class="empty">조건에 맞는 혜택이 없어요 — 지역·소득을 입력해 보세요</div>' : ''}
+        ${m.counts.none > 0 ? `<button class="btn ghost block" type="button" data-bn="toggle-none">${noneOpen ? '해당 없음 접기' : `해당 없음 ${m.counts.none}건 보기`}</button>` : ''}
+      </div>
+      <div class="tiny muted">※ 금액·요건은 연도·지자체별로 바뀔 수 있어요. 신청 전 공식 사이트 확인. 정책 JSON만 갱신하면 앱 코드 재빌드 없이 최신 정책이 반영돼요.</div>
+    </div>`;
+    sheet.querySelector('.sheet-body').innerHTML = html;
+  };
+
+  openSheet({
+    title: '🎁 받을 수 있는 혜택', html: '<div class="empty">불러오는 중…</div>', wide: true, id: 'benefits-sheet',
+    onMount(sheet) {
+      paint(sheet);
+      const collect = () => {
+        const q = s => sheet.querySelector(s);
+        const st = store();
+        const bp = st.state.benefit_profile;
+        bp.households = Number(q('#bn-households').value) || 2;
+        bp.region = q('#bn-region').value || '';
+        const br = q('#bn-bracket').value;
+        bp.bracket_pct = br === '' ? null : Number(br);
+        const type = q('#bn-income-type').value;
+        const inc = numOrNull(q('#bn-income').value);
+        if (type === 'net') { bp.income_net = inc; bp.income_gross = null; } else { bp.income_gross = inc; bp.income_net = null; }
+        bp.nhis_type = q('#bn-nhis-type').value || null;
+        bp.nhis_premium = numOrNull(q('#bn-nhis').value);
+        st.save('benefit-profile');
+      };
+      sheet.addEventListener('change', async (e) => {
+        const t = e.target;
+        if (!t || !t.closest) return;
+        if (t.id === 'bn-json-file') {
+          if (!t.files || !t.files[0]) return;
+          try {
+            const txt = await readFileText(t.files[0]);
+            const json = JSON.parse(txt);
+            if (!json || !Array.isArray(json.benefits)) throw new Error('benefits 배열이 없어요');
+            const st = store();
+            st.state.settings.benefits_override = json;
+            st.save('benefits-json');
+            if (sheet.isConnected) paint(sheet);
+            toast(`정책 최신본 적용 · 기준일 ${json.updated_at || '미확인'}`);
+          } catch (err) { toast('JSON을 읽지 못했어요: ' + (err.message || '')); }
+          return;
+        }
+        if (t.closest('#bn-results')) return;
+        collect();
+        // 파일 선택창으로 포커스가 넘어가며 발생하는 blur성 change는 다시 그리지 않음(파일 change 유실·DOM 교체 충돌 방지)
+        if (document.activeElement && document.activeElement.id === 'bn-json-file') return;
+        // 이벤트 전파 중에 innerHTML을 동기로 바꾸면 브라우저가 노드를 제거하다 충돌하므로 다음 틱에 다시 그린다
+        setTimeout(() => { if (sheet.isConnected) paint(sheet); }, 0);
+      });
+      sheet.addEventListener('click', async (e) => {
+        const btn = e.target.closest('[data-bn]');
+        if (btn) {
+          const act = btn.dataset.bn;
+          if (act === 'match') { collect(); paint(sheet); toast('조건을 저장하고 다시 매칭했어요'); }
+          else if (act === 'toggle-none') { collect(); noneOpen = !noneOpen; paint(sheet); }
+          else if (act === 'guide') { openBenefitsGuideSheet(); }
+          else if (act === 'load-json') { sheet.querySelector('#bn-json-file').click(); }
+          else if (act === 'save-median') {
+            const v = numOrNull(sheet.querySelector('#bn-median').value);
+            if (!v || v < 1000000) { toast('2인 기준 중위소득(월)을 입력해 주세요'); return; }
+            const st = store(); st.state.settings.median_override_2p = v; st.save('median-override'); paint(sheet); toast('2인 기준 중위소득 기준값을 수정했어요');
+          }
+          return;
+        }
+        const card = e.target.closest('[data-bn-detail]');
+        if (card) {
+          const st = store().state;
+          const data = getBenefitsData(st);
+          const m = matchBenefits(data, st, st.benefit_profile);
+          const r = m.results.find(x => x.item.id === card.dataset.bnDetail);
+          if (r) openBenefitDetailSheet(r, m.bracket);
+        }
+      });
+    },
+  });
+}
+
+function openBenefitsGuideSheet() {
+  const html = `<div class="stack">
+    <div class="card">
+      <div class="section-title" style="font-size:15px">건강보험료 본인부담금 조회 (직장가입자)</div>
+      <ol style="margin:8px 0 0;padding-left:20px;font-size:13.5px;line-height:1.7">
+        <li><b>The건강보험</b> 앱(또는 <b>nhis.or.kr</b>)에 로그인 (간편인증·공동인증서)</li>
+        <li><b>민원여기요</b> → <b>조회</b> → <b>보험료 조회</b> → <b>직장보험료</b></li>
+        <li>본인부담 건강보험료를 확인하세요. <b>장기요양보험료 제외</b> 금액인지 꼭 확인!</li>
+        <li>확인한 금액을 락홈의 건강보험료 본인부담금 칸에 입력</li>
+      </ol>
+    </div>
+    <div class="card">
+      <div class="section-title" style="font-size:15px">공무원 급여명세서로 확인</div>
+      <div class="small mt4" style="line-height:1.7"><b>나이스(교육)</b> 또는 <b>인사랑(e-사람)</b> 급여명세서의 공제 항목 중 <b>건강보험료</b> 칸을 확인하세요. (노인장기요양보험료 제외)</div>
+    </div>
+    <div class="card">
+      <div class="section-title" style="font-size:15px">중위소득 구간 · 소득·재산 모의계산 (공식)</div>
+      <div class="small mt4" style="line-height:1.7"><b>복지로(bokjiro.go.kr)</b> → <b>복지서비스</b> → <b>모의계산</b>에서 가구원 수·소득·재산을 넣으면 내 가구의 기준 중위소득 대비 비율과 받을 수 있는 서비스를 확인할 수 있어요.</div>
+      <a class="btn soft block mt8" href="https://www.bokjiro.go.kr" target="_blank" rel="noopener noreferrer">복지로 모의계산 열기 ↗</a>
+      <a class="btn ghost block mt4" href="https://www.nhis.or.kr" target="_blank" rel="noopener noreferrer">국민건강보험공단 열기 ↗</a>
+    </div>
+    <div class="card">
+      <div class="section-title" style="font-size:15px">📷 캡처로 자동 채우기</div>
+      <div class="small mt4" style="line-height:1.7">급여명세서나 건강보험료 조회 화면을 캡처해서 <b>📷 사진으로 추가 → 급여명세서·건강보험료</b>에 올리면 로컬 OCR로 금액 후보를 읽어 입력을 도와줘요. 인식값은 항상 <b>확인 필요</b> 표시 후 검증해야 저장돼요.</div>
+    </div>
+    <div class="card soft tight small">휴직(질병·난임 등) 중에는 실수령액과 건강보험료 부과 기준(보수월액)이 달라질 수 있어요. 최종 신청 전 실제 건강보험료 본인부담금을 꼭 확인하세요.</div>
+  </div>`;
+  openSheet({ title: '❓ 내 건강보험료 · 중위소득 구간 조회하는 법', html, wide: true });
+}
+
+function openBenefitDetailSheet(r, bracket) {
+  const it = r.item;
+  const st = store().state;
+  const m = matchBenefits(getBenefitsData(st), st, st.benefit_profile);
+  const bp = st.benefit_profile;
+  const html = `<div class="stack">
+    <div class="row wrap"><span class="badge tone-${STATUS_TONE[r.status]}">${STATUS_LABEL[r.status]}</span><span class="badge tone-muted">${esc(it.level)}</span><span class="badge tone-muted">${esc(it.region)}</span><span class="badge tone-accent">${esc(it.category)}</span></div>
+    <div class="card tight"><div class="small bold muted">지원 내용</div><div class="small mt4" style="line-height:1.6">${esc(it.benefit_detail)}</div></div>
+    <div class="card tight"><div class="small bold muted">소득 · 건강보험료 기준</div>
+      <div class="small mt4">${esc(it.income_rule)}</div>
+      <div class="tiny muted mt4">내 추정: ${esc(m.bracket.label)}${bp.nhis_premium != null ? ` · 건강보험료 ${esc(fmtWon(bp.nhis_premium))} (${bp.nhis_type === 'region' ? '지역' : '직장'})` : ' · 건강보험료 미입력'}</div>
+      ${r.reasons.length ? `<div class="tiny mt4">${r.reasons.map(x => `· ${esc(x)}`).join('<br>')}</div>` : ''}
+    </div>
+    <div class="card tight"><div class="small bold muted">신청 방법</div>
+      <ol style="margin:6px 0 0;padding-left:20px;font-size:13.5px;line-height:1.7">${(it.apply_method || []).map(s => `<li>${esc(s)}</li>`).join('')}</ol>
+    </div>
+    <div class="card tight"><div class="small bold muted">준비 서류</div>
+      <ul style="margin:6px 0 0;padding-left:20px;font-size:13.5px;line-height:1.7">${(it.required_docs || []).map(s => `<li>${esc(s)}</li>`).join('')}</ul>
+    </div>
+    <a class="btn primary block big" href="${esc(it.official_url)}" target="_blank" rel="noopener noreferrer">공식 신청·안내 페이지 열기 ↗</a>
+    <div class="tiny muted">${esc(it.note || '')} · 정책 데이터 기준일 ${esc(it.updated_at || '미확인')}</div>
+  </div>`;
+  openSheet({ title: it.title, html, wide: true });
+}
+
+// ── 보조 서랍 하위 시트들 ───────────────────────────────
+function simpleListSheet({ title, items, addForm, note, onAdd, onDelete, onToggle }) {
+  openSheet({
+    title, wide: true,
+    html: `<div class="stack">${note ? `<div class="small muted">${esc(note)}</div>` : ''}${addForm ? `<div class="card">${addForm}</div>` : ''}<div id="simple-list">${items}</div></div>`,
+    onMount(sheet) {
+      sheet.addEventListener('click', (e) => {
+        const add = e.target.closest('[data-sl-add]');
+        if (add) { onAdd(sheet); return; }
+        const del = e.target.closest('[data-sl-del]');
+        if (del) { onDelete(del.dataset.slDel); return; }
+        const tg = e.target.closest('[data-sl-toggle]');
+        if (tg) { onToggle(tg.dataset.slToggle); }
+      });
+    },
+  });
+}
+
+function openNotesSheet(category = 'home') {
+  const isClinic = category === 'clinic';
+  const renderList = () => {
+    const list = store().state.notes.filter(n => isClinic ? n.category === 'clinic' : n.category !== 'clinic');
+    return list.length ? list.map(n => `<div class="card tight"><div class="row between"><span class="bold small">${esc(n.title)}</span><button type="button" class="btn icon ghost" data-sl-del="${esc(n.id)}" aria-label="삭제">🗑️</button></div>${n.content ? `<div class="small muted mt4" style="white-space:pre-line">${esc(n.content)}</div>` : ''}${n.phone ? `<div class="small mt4">📞 <a href="tel:${esc(n.phone.replace(/[^0-9+]/g, ''))}">${esc(n.phone)}</a></div>` : ''}</div>`).join('') : '<div class="empty">메모가 없어요</div>';
+  };
+  const form = `<div class="form-stack">
+    <div class="form-grid">
+      <div class="field full"><label for="nt-title">제목</label><input class="input" id="nt-title" placeholder="${isClinic ? '예: 다음 산부인과 예약 · 영양제 메모' : '예: 보일러 — 현관 벽 안쪽'}"></div>
+      <div class="field full"><label for="nt-content">내용</label><textarea class="input" id="nt-content" placeholder="상세 주소·비밀번호는 적지 마세요"></textarea></div>
+      ${!isClinic ? `<div class="field"><label for="nt-phone">전화(선택)</label><input class="input" id="nt-phone" inputmode="tel" placeholder="예: 관리사무소·AS 번호"></div>` : ''}
+      <div class="field"><label for="nt-cat">종류</label><select class="input" id="nt-cat">${isClinic ? '<option value="clinic">진료·복약</option>' : [['emergency', '비상·응급(게코 응급병원 포함)'], ['utility', '보일러·수도·분전함'], ['waste', '쓰레기·재활용·음식물 배출'], ['as', '가전 AS·보증'], ['contact', '연락처·기타']].map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select></div>
+    </div>
+    <button class="btn soft block" type="button" data-sl-add>+ 메모 추가</button>
+  </div>`;
+  simpleListSheet({
+    title: isClinic ? '🏥 진료 · 복약 메모' : '📒 집 관리 수첩 · 비상 연락처',
+    note: isClinic ? '다음 진료일은 캘린더 일정으로도 등록해 두세요. 민감한 의료 내용은 내보내기에서 기본 제외돼요.' : '상세 주소·동호수·비밀번호는 저장하지 않아요. 비상·야간 진료와 특수동물(게코) 응급 병원을 상단에 적어 두세요.',
+    addForm: form, items: renderList(),
+    onAdd(sheet) {
+      const title = textOrNull(sheet.querySelector('#nt-title').value);
+      if (!title) { toast('제목을 입력해 주세요'); return; }
+      const st = store();
+      st.state.notes.push({ id: uid('note'), category: sheet.querySelector('#nt-cat').value, title, content: textOrNull(sheet.querySelector('#nt-content').value), phone: sheet.querySelector('#nt-phone') ? textOrNull(sheet.querySelector('#nt-phone').value) : null, sort_order: st.state.notes.length, updated_by: 'local', updated_at: todayKST() });
+      st.save('note');
+      sheet.querySelector('#simple-list').innerHTML = renderList();
+      sheet.querySelector('#nt-title').value = ''; sheet.querySelector('#nt-content').value = ''; if (sheet.querySelector('#nt-phone')) sheet.querySelector('#nt-phone').value = '';
+      toast('메모를 추가했어요');
+    },
+    onDelete(id) { const st = store(); st.state.notes = st.state.notes.filter(n => n.id !== id); st.save('note-del'); sheetRefresh(); },
+    onToggle() {},
+  });
+}
+function sheetRefresh() { const b = document.querySelector('.sheet-backdrop'); if (b) { const closeBtn = b.querySelector('[data-sheet-close]'); if (closeBtn) closeBtn.click(); } }
+
+function openGiftsSheet() {
+  const listHTML = () => {
+    const list = [...store().state.gifts].sort((a, b) => (b.given_on || '').localeCompare(a.given_on || ''));
+    if (!list.length) return '<div class="empty">기록이 없어요</div>';
+    const totals = {};
+    for (const g of list) { const t = totals[g.person] = totals[g.person] || { received: 0, given: 0 }; t[g.direction] += Number(g.amount || 0); }
+    return `<div class="card tight"><div class="small bold">인물별 합계</div>${Object.entries(totals).map(([p, t]) => `<div class="row between small" style="padding:3px 0"><span>${esc(p)}</span><span class="num">받음 ${esc(fmtWon(t.received))} · 줌 ${esc(fmtWon(t.given))}</span></div>`).join('')}</div>` +
+      list.map(g => `<div class="card tight"><div class="row between"><span class="bold small">${esc(g.person)} · ${g.direction === 'received' ? '받음' : '줌'} ${g.occasion ? '· ' + esc(g.occasion) : ''}</span><button type="button" class="btn icon ghost" data-sl-del="${esc(g.id)}" aria-label="삭제">🗑️</button></div><div class="tiny muted mt4">${esc(g.given_on || '날짜 미입력')}${g.kind ? ' · ' + esc(g.kind) : ''}${g.amount != null ? ' · ' + esc(fmtWon(g.amount)) : ''}${g.memo ? ' · ' + esc(g.memo) : ''}</div></div>`).join('');
+  };
+  const form = `<div class="form-grid">
+    <div class="field"><label for="gf-person">인물</label><input class="input" id="gf-person" placeholder="예: 친구 이름"></div>
+    <div class="field"><label for="gf-dir">받음/줌</label><select class="input" id="gf-dir"><option value="received">받음</option><option value="given">줌</option></select></div>
+    <div class="field"><label for="gf-occ">경사/조사/생일/명절</label><input class="input" id="gf-occ" placeholder="예: 결혼·생일"></div>
+    <div class="field"><label for="gf-kind">품목</label><input class="input" id="gf-kind" placeholder="예: 현금·선물"></div>
+    <div class="field"><label for="gf-amount">금액</label><input class="input" id="gf-amount" inputmode="numeric" placeholder="원"></div>
+    <div class="field"><label for="gf-date">날짜</label><input class="input" id="gf-date" type="date" value="${todayKST()}"></div>
+    <div class="field full"><label for="gf-memo">메모</label><input class="input" id="gf-memo" placeholder="비워도 돼요"></div>
+  </div><button class="btn soft block mt8" type="button" data-sl-add>+ 기록 추가</button>`;
+  simpleListSheet({
+    title: '🎀 경조사 · 선물 기록장', addForm: form, items: listHTML(), note: '인물별로 얼마 받았고 줬는지 합계를 보여줘요.',
+    onAdd(sheet) {
+      const person = textOrNull(sheet.querySelector('#gf-person').value);
+      if (!person) { toast('인물을 입력해 주세요'); return; }
+      const st = store();
+      st.state.gifts.push({ id: uid('gf'), person, direction: sheet.querySelector('#gf-dir').value, occasion: textOrNull(sheet.querySelector('#gf-occ').value), kind: textOrNull(sheet.querySelector('#gf-kind').value), amount: numOrNull(sheet.querySelector('#gf-amount').value), given_on: textOrNull(sheet.querySelector('#gf-date').value), memo: textOrNull(sheet.querySelector('#gf-memo').value) });
+      st.save('gift'); sheet.querySelector('#simple-list').innerHTML = listHTML();
+      sheet.querySelector('#gf-person').value = ''; sheet.querySelector('#gf-amount').value = ''; sheet.querySelector('#gf-memo').value = '';
+      toast('기록했어요');
+    },
+    onDelete(id) { const st = store(); st.state.gifts = st.state.gifts.filter(g => g.id !== id); st.save('gift-del'); const b = document.querySelector('.sheet-backdrop'); if (b) b.querySelector('.sheet-body').innerHTML = `<div class="stack"><div id="simple-list">${listHTML()}</div></div>`; },
+    onToggle() {},
+  });
+}
+
+function openRemindersSheet(kindFilter) {
+  // kindFilter: 'benefit' | 'season' | 'admin'
+  const match = (r) => kindFilter === 'benefit' ? r.kind === 'benefit' : kindFilter === 'season' ? r.kind === 'season' : (r.kind !== 'benefit' && r.kind !== 'season');
+  const title = kindFilter === 'benefit' ? '✅ 혜택 체크리스트' : kindFilter === 'season' ? '🍂 계절 점검 체크리스트' : '⏳ 만기 · 행정 · 해지 D-day';
+  const listHTML = () => {
+    const list = store().state.reminders.filter(match).sort((a, b) => Number(a.done) - Number(b.done) || (a.due_date || '9999').localeCompare(b.due_date || '9999'));
+    if (!list.length) return '<div class="empty">항목이 없어요</div>';
+    return list.map(r => `<div class="card tight"><div class="row" style="gap:8px">
+      <button type="button" class="check-circle${r.done ? ' done' : ''}" data-sl-toggle="${esc(r.id)}" aria-label="완료">${r.done ? '✓' : ''}</button>
+      <div class="grow"><div class="bold small" ${r.done ? 'style="text-decoration:line-through;color:var(--muted)"' : ''}>${esc(r.title)}</div>
+        <div class="tiny muted">${r.due_date ? esc(r.due_date) + ' ' + (ddayInfo(r.due_date) ? `<span class="dday tone-${ddayInfo(r.due_date).tone}">${esc(ddayInfo(r.due_date).label)}</span>` : '') : ''}${r.repeat_rule ? ' · ' + esc(r.repeat_rule) : ''}${r.memo ? ' · ' + esc(r.memo) : ''}</div>
+        ${r.link ? `<a class="tiny" href="${esc(r.link)}" target="_blank" rel="noopener noreferrer">공식 확인 링크 ↗</a>` : ''}</div>
+      <button type="button" class="btn icon ghost" data-sl-del="${esc(r.id)}" aria-label="삭제">🗑️</button>
+    </div></div>`).join('');
+  };
+  const form = `<div class="form-grid">
+    <div class="field full"><label for="rm-title">항목</label><input class="input" id="rm-title" placeholder="${kindFilter === 'benefit' ? '예: 산후조리비 지원 신청' : kindFilter === 'season' ? '예: 에어컨 가동 전 전문 청소' : '예: 자동차 보험 만기'}"></div>
+    <div class="field"><label for="rm-date">날짜(선택)</label><input class="input" id="rm-date" type="date"></div>
+    <div class="field"><label for="rm-repeat">반복/분류(선택)</label><input class="input" id="rm-repeat" placeholder="${kindFilter === 'season' ? '예: 봄·장마·겨울' : '예: 전월세 갱신청구권 D-90'}"></div>
+    <div class="field full"><label for="rm-link">공식 링크(선택)</label><input class="input" id="rm-link" inputmode="url" placeholder="https://..."></div>
+    <div class="field full"><label for="rm-memo">메모</label><input class="input" id="rm-memo" placeholder="비워도 돼요"></div>
+  </div><button class="btn soft block mt8" type="button" data-sl-add>+ 항목 추가</button>`;
+  const repaint = (sheet) => { const box = sheet.querySelector('#simple-list'); if (box) box.innerHTML = listHTML(); };
+  simpleListSheet({
+    title, addForm: form, items: listHTML(),
+    note: kindFilter === 'benefit' ? '금액은 시점·지자체별로 달라질 수 있어요 — 공식 링크로 확인하고 신청 완료만 체크하세요.' : kindFilter === 'season' ? '계절마다 반복 점검 — 체크하면 완료 처리돼요.' : '임박하면 홈 D-day 배지에 표시돼요.',
+    onAdd(sheet) {
+      const t = textOrNull(sheet.querySelector('#rm-title').value);
+      if (!t) { toast('항목을 입력해 주세요'); return; }
+      const st = store();
+      st.state.reminders.push({ id: uid('rm'), kind: kindFilter === 'benefit' ? 'benefit' : kindFilter === 'season' ? 'season' : 'admin_expiry', title: t, due_date: textOrNull(sheet.querySelector('#rm-date').value), repeat_rule: textOrNull(sheet.querySelector('#rm-repeat').value), link: textOrNull(sheet.querySelector('#rm-link').value), memo: textOrNull(sheet.querySelector('#rm-memo').value), done: false });
+      st.save('reminder'); repaint(sheet);
+      sheet.querySelector('#rm-title').value = ''; sheet.querySelector('#rm-memo').value = '';
+      toast('추가했어요');
+    },
+    onDelete(id) { const st = store(); st.state.reminders = st.state.reminders.filter(r => r.id !== id); st.save('reminder-del'); const sheet = document.querySelector('.sheet-body'); const list = document.querySelector('#simple-list'); if (list) list.innerHTML = listHTML(); },
+    onToggle(id) { const st = store(); const r = st.state.reminders.find(x => x.id === id); if (r) { r.done = !r.done; st.save('reminder-toggle'); const list = document.querySelector('#simple-list'); if (list) list.innerHTML = listHTML(); } },
+  });
+}
+
+function openDecisionsSheet() {
+  const listHTML = () => {
+    const list = store().state.decisions;
+    if (!list.length) return '<div class="empty">합의 중인 항목이 없어요</div>';
+    const tone = { discussing: 'warn', hold: 'muted', decided: 'ok' };
+    const label = { discussing: '상의 중', hold: '보류', decided: '확정' };
+    return list.map(d => `<div class="card tight"><div class="row between"><span class="bold small">${esc(d.title)}</span><span class="row" style="gap:4px"><span class="badge tone-${tone[d.status]}">${label[d.status]}</span><button type="button" class="btn icon ghost" data-sl-del="${esc(d.id)}" aria-label="삭제">🗑️</button></span></div>
+      <div class="tiny muted mt4">${d.est_price != null ? '예상가 ' + esc(fmtWon(d.est_price)) : '예상가 미입력'}${d.memo ? ' · ' + esc(d.memo) : ''}</div>
+      <div class="chip-row mt4">${Object.entries(label).map(([k, l]) => `<button type="button" class="chip${d.status === k ? ' active' : ''}" style="min-height:44px;font-size:12px" data-sl-status="${esc(d.id)}" data-status="${k}">${l}</button>`).join('')}</div></div>`).join('');
+  };
+  const form = `<div class="form-grid">
+    <div class="field full"><label for="dc-title">품목</label><input class="input" id="dc-title" placeholder="예: 로봇청소기 업그레이드 · 출산용품"></div>
+    <div class="field"><label for="dc-price">예상가</label><input class="input" id="dc-price" inputmode="numeric" placeholder="원"></div>
+    <div class="field"><label for="dc-memo">메모</label><input class="input" id="dc-memo" placeholder="비워도 돼요"></div>
+  </div><button class="btn soft block mt8" type="button" data-sl-add>+ 항목 추가</button>`;
+  openSheet({
+    title: '🤝 공동 구매 · 결정 합의 보드', wide: true,
+    html: `<div class="stack"><div class="small muted">가전·출산용품·이사 조건 등 중·고가 항목을 상태 칩으로 함께 정해요.</div><div class="card">${form}</div><div id="simple-list">${listHTML()}</div></div>`,
+    onMount(sheet) {
+      const repaint = () => { const l = sheet.querySelector('#simple-list'); if (l) l.innerHTML = listHTML(); };
+      sheet.addEventListener('click', (e) => {
+        if (e.target.closest('[data-sl-add]')) {
+          const title = textOrNull(sheet.querySelector('#dc-title').value);
+          if (!title) { toast('품목을 입력해 주세요'); return; }
+          const st = store();
+          st.state.decisions.push({ id: uid('dc'), title, est_price: numOrNull(sheet.querySelector('#dc-price').value), status: 'discussing', memo: textOrNull(sheet.querySelector('#dc-memo').value), updated_at: todayKST() });
+          st.save('decision'); repaint(); sheet.querySelector('#dc-title').value = ''; sheet.querySelector('#dc-price').value = '';
+          return;
+        }
+        const del = e.target.closest('[data-sl-del]');
+        if (del) { const st = store(); st.state.decisions = st.state.decisions.filter(d => d.id !== del.dataset.slDel); st.save('decision-del'); repaint(); return; }
+        const stBtn = e.target.closest('[data-sl-status]');
+        if (stBtn) { const st = store(); const d = st.state.decisions.find(x => x.id === stBtn.dataset.slStatus); if (d) { d.status = stBtn.dataset.status; st.save('decision-status'); repaint(); } }
+      });
+    },
+  });
+}
+
+function openGoalsSheet() {
+  const listHTML = () => {
+    const list = store().state.goals;
+    if (!list.length) return '<div class="empty">목표가 없어요</div>';
+    return list.map(g => {
+      const pct = g.target_amount > 0 ? Math.min(100, Math.round((g.saved_amount || 0) / g.target_amount * 100)) : 0;
+      return `<div class="card tight"><div class="row between"><span class="bold small">${esc(g.name)}</span><button type="button" class="btn icon ghost" data-sl-del="${esc(g.id)}" aria-label="삭제">🗑️</button></div>
+        <div class="tiny muted mt4">${esc(fmtWon(g.saved_amount || 0))} / ${esc(fmtWon(g.target_amount))}${g.due_date ? ' · ' + esc(g.due_date) + ' ' + ddayChip(g.due_date) : ''}</div>
+        <div class="progress mt4"><i style="width:${pct}%"></i></div></div>`;
+    }).join('');
+  };
+  const form = `<div class="form-grid">
+    <div class="field full"><label for="gl-name">목표 이름</label><input class="input" id="gl-name" placeholder="예: 비상금 · 출산 준비 · 여행"></div>
+    <div class="field"><label for="gl-target">목표액</label><input class="input" id="gl-target" inputmode="numeric" placeholder="원"></div>
+    <div class="field"><label for="gl-saved">현재 적립</label><input class="input" id="gl-saved" inputmode="numeric" placeholder="원"></div>
+    <div class="field"><label for="gl-date">D-day(선택)</label><input class="input" id="gl-date" type="date"></div>
+  </div><button class="btn soft block mt8" type="button" data-sl-add>+ 목표 추가</button>`;
+  openSheet({
+    title: '🎯 공동 목표 저축 · 기념일', wide: true,
+    html: `<div class="stack"><div class="card">${form}</div><div id="simple-list">${listHTML()}</div><div class="card tight tiny muted">기념일(결혼기념일·생일)은 캘린더 [+ 일정]에 반복 일정으로 등록해 두면 매년 표시돼요.</div></div>`,
+    onMount(sheet) {
+      const repaint = () => { const l = sheet.querySelector('#simple-list'); if (l) l.innerHTML = listHTML(); };
+      sheet.addEventListener('click', (e) => {
+        if (e.target.closest('[data-sl-add]')) {
+          const name = textOrNull(sheet.querySelector('#gl-name').value);
+          const target = numOrNull(sheet.querySelector('#gl-target').value);
+          if (!name || !target) { toast('이름과 목표액을 입력해 주세요'); return; }
+          const st = store();
+          st.state.goals.push({ id: uid('gl'), name, target_amount: target, saved_amount: numOrNull(sheet.querySelector('#gl-saved').value) || 0, due_date: textOrNull(sheet.querySelector('#gl-date').value) });
+          st.save('goal'); repaint(); sheet.querySelector('#gl-name').value = ''; sheet.querySelector('#gl-target').value = '';
+          return;
+        }
+        const del = e.target.closest('[data-sl-del]');
+        if (del) { const st = store(); st.state.goals = st.state.goals.filter(g => g.id !== del.dataset.slDel); st.save('goal-del'); repaint(); }
+      });
+    },
+  });
+}
+
+// ── 경제지표 (수동 입력) ───────────────────────────────
+export function openMacroSheet() {
+  const m = getMacro(store().state);
+  const ind = m.indicators || {};
+  const num = (k) => ind[k] && ind[k].value != null ? ind[k].value : '';
+  const html = `<div class="stack">
+    <div class="card soft tight small">기준금리·CPI·예금금리·환율은 추천 시점에 공식 출처로 갱신하는 값이에요. 여기서는 수동으로 입력하거나 초기화할 수 있어요. 비워 두면 문구에서 생략돼요(수치 지어내지 않음).</div>
+    <div class="form-grid">
+      <div class="field"><label for="mc-asof">기준일</label><input class="input" id="mc-asof" type="date" value="${esc(m.as_of || '')}"></div>
+      <div class="field"><label for="mc-status">상태</label><select class="input" id="mc-status"><option value="manual"${(m.fetch_status || 'manual') === 'manual' ? ' selected' : ''}>수동 입력</option><option value="ok"${m.fetch_status === 'ok' ? ' selected' : ''}>자동 갱신됨</option><option value="stale"${m.fetch_status === 'stale' ? ' selected' : ''}>이전 값(갱신 실패)</option></select></div>
+      <div class="field"><label for="mc-base">기준금리 (%)</label><input class="input" id="mc-base" inputmode="decimal" value="${esc(num('base_rate'))}" placeholder="미입력"></div>
+      <div class="field"><label for="mc-cpi">소비자물가 상승률 (%)</label><input class="input" id="mc-cpi" inputmode="decimal" value="${esc(num('cpi_yoy'))}" placeholder="미입력"></div>
+      <div class="field"><label for="mc-dep">예금·파킹 금리 (%)</label><input class="input" id="mc-dep" inputmode="decimal" value="${esc(num('deposit_rate'))}" placeholder="미입력"></div>
+      <div class="field"><label for="mc-fx">원/달러 환율 (원)</label><input class="input" id="mc-fx" inputmode="decimal" value="${esc(num('usd_krw'))}" placeholder="미입력"></div>
+    </div>
+    <div class="field"><label for="mc-note">메모(선택)</label><input class="input" id="mc-note" value="${esc(m.notes || '')}" placeholder="예: 출처·확인 메모"></div>
+  </div>`;
+  openSheet({
+    title: '📈 경제지표 입력', html, foot: '<button class="btn ghost auto" type="button" data-reset>초기화</button><button class="btn ghost auto" type="button" data-cancel>취소</button><button class="btn primary" type="button" data-save>저장</button>',
+    onMount(sheet) {
+      sheet.querySelector('[data-cancel]').addEventListener('click', () => closeSheet(true));
+      sheet.querySelector('[data-reset]').addEventListener('click', () => { const st = store(); st.state.settings.macro = null; st.save('macro-reset'); closeSheet(true); toast('경제지표를 초기화했어요'); });
+      sheet.querySelector('[data-save]').addEventListener('click', () => {
+        const q = s => sheet.querySelector(s);
+        const mk = (k, prev) => ({ value: numOrNull(q(k).value), prev: prev != null ? prev : null, unit: '', source: '', as_of: q('#mc-asof').value || null });
+        const base = numOrNull(q('#mc-base').value);
+        const macro = {
+          as_of: textOrNull(q('#mc-asof').value), fetched_at: null, fetch_status: q('#mc-status').value,
+          indicators: {
+            base_rate: { value: base, prev: null, unit: '%', source: '수동 입력', as_of: textOrNull(q('#mc-asof').value) },
+            cpi_yoy: { value: numOrNull(q('#mc-cpi').value), prev: null, unit: '%', source: '수동 입력', as_of: textOrNull(q('#mc-asof').value) },
+            deposit_rate: { value: numOrNull(q('#mc-dep').value), prev: null, unit: '%', source: '수동 입력', as_of: textOrNull(q('#mc-asof').value) },
+            usd_krw: { value: numOrNull(q('#mc-fx').value), prev: null, unit: '원', source: '수동 입력', as_of: textOrNull(q('#mc-asof').value) },
+          },
+          thresholds: { tight_cpi: 3.0, tight_base_rate: 3.5, easing_cpi: 2.5 },
+          benefits: [], notes: textOrNull(q('#mc-note').value),
+        };
+        const st = store(); st.state.settings.macro = macro; st.save('macro');
+        closeSheet(true);
+        toast(`경제지표 저장 · 국면 ${REGIME_LABEL[regimeOf(macro)]}`);
+      });
+    },
+  });
+}
+
+// ── 설정 ───────────────────────────────
+export function openSettingsSheet(ctx) {
+  let includeSensitive = false;
+  const renderBody = (sheet) => {
+    const st = store().state;
+    const s = st.settings, p = st.profile;
+    const sel = (v, cur) => String(cur) === String(v) ? ' selected' : '';
+    const html = `<div class="stack">
+      <div class="card">
+        <div class="section-title" style="font-size:15px">테마 · 포인트 색</div>
+        <div class="seg mt8" role="group" aria-label="테마">
+          <button type="button" class="${s.theme === 'light' ? 'active' : ''}" data-set-theme="light">☀️ 라이트</button>
+          <button type="button" class="${s.theme === 'dark' ? 'active' : ''}" data-set-theme="dark">🌙 다크</button>
+          <button type="button" class="${s.theme === 'system' ? 'active' : ''}" data-set-theme="system">🖥️ 시스템</button>
+        </div>
+        <div class="seg mt8" role="group" aria-label="포인트 색">
+          <button type="button" class="${s.accent !== 'emerald' ? 'active' : ''}" data-set-accent="coral">코랄</button>
+          <button type="button" class="${s.accent === 'emerald' ? 'active' : ''}" data-set-accent="emerald">에메랄드</button>
+        </div>
+        <div class="small bold mt12" style="margin-bottom:6px">달력 시작</div>
+        <div class="seg" role="group" aria-label="달력 시작 요일">
+          <button type="button" class="${s.week_start !== 'mon' ? 'active' : ''}" data-set-week-start="sun">일요일</button>
+          <button type="button" class="${s.week_start === 'mon' ? 'active' : ''}" data-set-week-start="mon">월요일</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="font-size:15px">이름 · 사진</div>
+        <div class="row wrap mt8" style="gap:10px">
+          <div class="center"><div class="avatar lg">${p.me_photo ? `<img src="${esc(p.me_photo)}" alt="">` : esc(memberInitial(p, 'me'))}</div><button class="btn ghost sq mt4" type="button" data-set-pick="me">사진 1</button></div>
+          <div class="center"><div class="avatar lg">${p.wife_photo ? `<img src="${esc(p.wife_photo)}" alt="">` : esc(memberInitial(p, 'wife'))}</div><button class="btn ghost sq mt4" type="button" data-set-pick="wife">사진 2</button></div>
+          <div class="grow"><div class="field"><label for="set-name-me">이름 1</label><input class="input" id="set-name-me" value="${esc(p.display_name_me || '')}" placeholder="예: 이름"></div>
+            <div class="field mt4"><label for="set-name-wife">이름 2</label><input class="input" id="set-name-wife" value="${esc(p.display_name_wife || '')}" placeholder="예: 이름"></div></div>
+        </div>
+        <input type="file" id="set-file-me" accept="image/*" class="hidden"><input type="file" id="set-file-wife" accept="image/*" class="hidden"><input type="file" id="set-file-cover" accept="image/*" class="hidden">
+        <div class="row mt8"><button class="btn ghost sq" type="button" data-set-pick="cover">커버 사진 ${p.cover_photo ? '변경' : '추가'}</button>${p.cover_photo ? '<button class="btn ghost sq" type="button" data-set-clear="cover">제거</button>' : ''}<span class="tiny muted">기기에만 저장</span></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="font-size:15px">생애주기 · 거주 · 프로필</div>
+        <div class="form-grid mt8">
+          <div class="field"><label for="set-stage">자녀 단계</label><select class="input" id="set-stage">${Object.entries(STAGE_LABEL).map(([v, l]) => `<option value="${v}"${sel(v, p.child_stage)}>${l}</option>`).join('')}</select></div>
+          <div class="field"><label for="set-edd">출산예정일(임신 중일 때)</label><input class="input" id="set-edd" type="date" value="${esc(p.expected_due_date || '')}"></div>
+          <div class="field"><label for="set-me-birth">${esc(memberName(p, 'me'))} 생년월일</label><input class="input" id="set-me-birth" type="date" value="${esc(p.me_birth_date || '')}"></div>
+          <div class="field"><label for="set-wife-birth">${esc(memberName(p, 'wife'))} 생년월일</label><input class="input" id="set-wife-birth" type="date" value="${esc(p.wife_birth_date || '')}"></div>
+          <div class="field"><label for="set-work-me">${esc(memberName(p, 'me'))} 근무</label><select class="input" id="set-work-me">${Object.entries(WORK_LABEL).map(([v, l]) => `<option value="${v}"${sel(v, p.work_status_me)}>${l}</option>`).join('')}</select></div>
+          <div class="field"><label for="set-work-wife">${esc(memberName(p, 'wife'))} 근무</label><select class="input" id="set-work-wife">${Object.entries(WORK_LABEL).map(([v, l]) => `<option value="${v}"${sel(v, p.work_status_wife)}>${l}</option>`).join('')}</select></div>
+          <div class="field"><label for="set-housing">거주 형태</label><select class="input" id="set-housing">${Object.entries(HOUSING_LABEL).map(([v, l]) => `<option value="${v}"${sel(v, p.housing_type)}>${l}</option>`).join('')}</select></div>
+          <div class="field"><label for="set-hplan">향후 거주 계획</label><select class="input" id="set-hplan"><option value=""${!p.housing_plan ? ' selected' : ''}>미정</option><option value="stay"${p.housing_plan === 'stay' ? ' selected' : ''}>현 거주 유지</option><option value="independent"${p.housing_plan === 'independent' ? ' selected' : ''}>독립·분가</option><option value="jeonse_move"${p.housing_plan === 'jeonse_move' ? ' selected' : ''}>전세 이사</option><option value="purchase"${p.housing_plan === 'purchase' ? ' selected' : ''}>매매</option></select></div>
+          <div class="field"><label for="set-hreserve">주거 전환 예비비 월 목표(선택)</label><input class="input" id="set-hreserve" inputmode="numeric" value="${p.transition_reserve_monthly != null ? p.transition_reserve_monthly : ''}" placeholder="비워 두면 비활성"></div>
+          <div class="field"><label for="set-btarget">출산 준비 목표액(임신 중, 선택)</label><input class="input" id="set-btarget" inputmode="numeric" value="${p.birth_reserve_target != null ? p.birth_reserve_target : ''}" placeholder="예: 산전검사·용품·조리원"></div>
+          <div class="field"><label for="set-bsaved">출산 준비 현재 적립</label><input class="input" id="set-bsaved" inputmode="numeric" value="${p.birth_reserve_saved != null ? p.birth_reserve_saved : ''}" placeholder="원"></div>
+          <div class="field"><label for="set-region">거주 지역(혜택 매칭용)</label><input class="input" id="set-region" value="${esc(p.region || '')}" placeholder="예: 경기도 ○○시"></div>
+          <div class="field"><label for="set-gecko">게코 사육장 형태</label><select class="input" id="set-gecko"><option value="paper"${sel('paper', p.gecko_enclosure_type)}>일반(키친타올)</option><option value="bioactive"${sel('bioactive', p.gecko_enclosure_type)}>바이오액티브</option></select></div>
+        </div>
+        <div class="field mt8"><label for="set-family-note">민감 메모(내보내기 기본 제외 · 메모리에 저장하지 마세요)</label><input class="input" id="set-family-note" value="${esc(p.family_note || '')}" placeholder="거주 관련 참고 메모"></div>
+        <button class="btn primary block mt8" type="button" data-set-save-profile>프로필 저장</button>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="font-size:15px">생활비 · 버퍼 기준</div>
+        <div class="form-grid mt8">
+          <div class="field"><label for="set-living">생활비 기준(월)</label><input class="input" id="set-living" inputmode="numeric" value="${s.living_budget != null ? s.living_budget : ''}"></div>
+          <div class="field"><label for="set-hbudget">관리비 예산(월, 생활비 내)</label><input class="input" id="set-hbudget" inputmode="numeric" value="${s.housing_budget != null ? s.housing_budget : ''}" placeholder="미설정"></div>
+          <div class="field"><label for="set-buffer">의료비 버퍼 월 목표</label><input class="input" id="set-buffer" inputmode="numeric" value="${s.buffer_target != null ? s.buffer_target : ''}"></div>
+        </div>
+        <button class="btn primary block mt8" type="button" data-set-save-budget>기준 저장</button>
+      </div>
+
+      <div class="card">
+        <div class="row between"><div><div class="section-title" style="font-size:15px">경제지표</div><div class="tiny muted">${esc(getMacro(st).as_of || '미입력')} · 국면 ${esc(REGIME_LABEL[regimeOf(getMacro(st))])}</div></div><button class="btn ghost sq" type="button" data-act="open-macro">입력 · 수정</button></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="font-size:15px">앱 잠금 (4자리 PIN · 선택)</div>
+        <div class="small muted mt4">${s.pin_hash ? 'PIN 잠금이 설정되어 있어요 (SHA-256 해시로만 저장).' : '잠금 꺼짐 — 켜면 앱을 열 때 PIN을 물어요.'}</div>
+        <div class="row mt8" style="gap:6px"><input class="input grow" id="set-pin" inputmode="numeric" maxlength="4" placeholder="4자리 숫자" type="password" autocomplete="off"><button class="btn soft sq" type="button" data-set-pin>${s.pin_hash ? 'PIN 변경' : '잠금 켜기'}</button>${s.pin_hash ? '<button class="btn ghost sq" type="button" data-set-pin-off>잠금 끄기</button>' : ''}</div>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="font-size:15px">알림</div>
+        <div class="small muted mt4">Web Push(VAPID)는 Supabase 연결 후 활성화돼요. 지금은 브라우저 알림 권한과 테스트 알림만 확인할 수 있어요.</div>
+        <div class="row mt8" style="gap:6px"><button class="btn ghost sq" type="button" data-set-notify>알림 권한 요청 · 테스트</button><span class="small muted" id="set-notify-status">${typeof Notification !== 'undefined' ? '권한: ' + Notification.permission : '지원 안 함'}</span></div>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="font-size:15px">데이터 백업 · 초기 시드 불러오기</div>
+        <label class="row small bold mt8" style="gap:6px;min-height:44px"><input type="checkbox" id="set-include-sensitive" ${includeSensitive ? 'checked' : ''} style="width:20px;height:20px"> 민감 메모 포함해서 내보내기(clinic·family_note)</label>
+        <button class="btn soft block" type="button" data-set-export>백업 JSON 내보내기</button>
+        <hr class="divider">
+        <div class="small bold">백업 / 초기 시드 JSON 불러오기</div>
+        <div class="tiny muted mt4">공개 앱에는 빈 템플릿만 들어 있어요. 비공개 초기 시드 JSON을 고르면 두 분의 실제 초기값이 한 번에 채워져요.</div>
+        <div class="row mt8" style="gap:6px"><select class="input grow" id="set-import-mode"><option value="replace">전체 교체(초기 시드·백업)</option><option value="merge">빈 항목만 병합</option></select><button class="btn primary sq" type="button" data-set-import>JSON 고르기</button></div>
+        <input type="file" id="set-import-file" accept=".json,application/json" class="hidden">
+        <hr class="divider">
+        <button class="btn danger block" type="button" data-set-reset>빈 템플릿으로 초기화</button>
+      </div>
+
+      <div class="card">
+        <div class="section-title" style="font-size:15px">Supabase 2인 실시간 동기화 (선택)</div>
+        <div class="small muted mt4">지금은 <b>로컬 저장 모드</b>로 이 기기에 바로 저장돼요. Supabase 무료 프로젝트를 만들고 아래 주소·anon 키를 넣으면 2인 실시간 동기화·Storage 사진·Web Push로 전환할 수 있어요. (schema.sql·Edge Function 키트는 저장소 supabase/ 폴더)</div>
+        <div class="row between mt8"><span class="small bold">연결 상태</span><span class="badge ${s.supabase.connected ? 'tone-ok' : 'tone-muted'}" id="supa-status">${s.supabase.connected ? '연결됨' : '로컬 모드 (미연결)'}</span></div>
+        <div class="form-grid mt8">
+          <div class="field full"><label for="set-supa-url">Supabase URL</label><input class="input" id="set-supa-url" value="${esc(s.supabase.url || '')}" placeholder="https://xxxx.supabase.co"></div>
+          <div class="field full"><label for="set-supa-key">anon public key</label><input class="input" id="set-supa-key" value="${esc(s.supabase.anon_key || '')}" placeholder="eyJhbGciOi..."></div>
+        </div>
+        <div class="row mt8" style="gap:6px"><button class="btn ghost sq" type="button" data-supa-test>연결 테스트</button><button class="btn soft sq" type="button" data-supa-save>저장</button><span class="small muted" id="supa-test-msg"></span></div>
+      </div>
+
+      <div class="card tight center small muted">락홈 (RakHome) v${esc(APP_VERSION)} · 로컬 저장 모드 · 검색 차단(noindex) · 비밀번호·카드번호 저장 안 함</div>
+    </div>`;
+    sheet.querySelector('.sheet-body').innerHTML = html;
+  };
+
+  openSheet({
+    title: '⚙ 설정', html: '', wide: true,
+    onMount(sheet) {
+      renderBody(sheet);
+      const q = s => sheet.querySelector(s);
+      const st = () => store();
+      sheet.addEventListener('click', async (e) => {
+        const t = e.target;
+        const th = t.closest('[data-set-theme]');
+        if (th) { st().state.settings.theme = th.dataset.setTheme; st().save('theme'); window.__rakhome.applyTheme(); window.__rakhome.refreshThemeFromSettings(); renderBody(sheet); return; }
+        const ac = t.closest('[data-set-accent]');
+        if (ac) { st().state.settings.accent = ac.dataset.setAccent; st().save('accent'); window.__rakhome.applyTheme(); window.__rakhome.refreshThemeFromSettings(); renderBody(sheet); return; }
+        const ws = t.closest('[data-set-week-start]');
+        if (ws) { st().state.settings.week_start = ws.dataset.setWeekStart === 'mon' ? 'mon' : 'sun'; st().save('week-start'); renderBody(sheet); toast(`달력 시작: ${st().state.settings.week_start === 'mon' ? '월요일' : '일요일'}`); return; }
+        const pick = t.closest('[data-set-pick]');
+        if (pick) { const k = pick.dataset.setPick; q(k === 'cover' ? '#set-file-cover' : k === 'me' ? '#set-file-me' : '#set-file-wife').click(); return; }
+        const clr = t.closest('[data-set-clear]');
+        if (clr) { st().state.profile.cover_photo = null; st().save('cover-clear'); renderBody(sheet); return; }
+        if (t.closest('[data-set-save-profile]')) {
+          const s = st().state; const p = s.profile;
+          const stage = q('#set-stage').value;
+          const edd = textOrNull(q('#set-edd').value);
+          if (stage === 'pregnant' && !edd) { toast('임신 중이면 출산예정일(EDD)을 입력해 주세요'); return; }
+          p.child_stage = stage; p.expected_due_date = stage === 'pregnant' ? edd : null;
+          p.me_birth_date = textOrNull(q('#set-me-birth').value); p.wife_birth_date = textOrNull(q('#set-wife-birth').value);
+          p.work_status_me = q('#set-work-me').value; p.work_status_wife = q('#set-work-wife').value;
+          p.housing_type = q('#set-housing').value; p.housing_plan = textOrNull(q('#set-hplan').value);
+          p.transition_reserve_monthly = numOrNull(q('#set-hreserve').value);
+          p.birth_reserve_target = numOrNull(q('#set-btarget').value); p.birth_reserve_saved = numOrNull(q('#set-bsaved').value);
+          p.region = textOrNull(q('#set-region').value);
+          p.gecko_enclosure_type = q('#set-gecko').value;
+          p.family_note = textOrNull(q('#set-family-note').value);
+          p.display_name_me = textOrNull(q('#set-name-me').value); p.display_name_wife = textOrNull(q('#set-name-wife').value);
+          if (p.region && !s.benefit_profile.region) {
+            // 지역 표기 정규화: 입력한 시/군을 혜택 데이터(regions)의 지역명과 일치시켜 선택
+            const opts = (getBenefitsData(st().state).regions || ['전국', '경기도']);
+            const hit = opts.find(o => o !== '전국' && p.region.startsWith(o)) || (p.region.includes('경기도') ? '경기도' : '');
+            if (hit) s.benefit_profile.region = hit;
+          }
+          st().save('profile'); renderBody(sheet); toast('프로필을 저장했어요');
+          return;
+        }
+        if (t.closest('[data-set-save-budget]')) {
+          const s = st().state;
+          s.settings.living_budget = numOrNull(q('#set-living').value) ?? s.settings.living_budget;
+          s.settings.housing_budget = numOrNull(q('#set-hbudget').value);
+          s.settings.buffer_target = numOrNull(q('#set-buffer').value) ?? s.settings.buffer_target;
+          st().save('budget'); toast('기준을 저장했어요');
+          return;
+        }
+        if (t.closest('[data-set-pin]')) {
+          const pin = q('#set-pin').value;
+          if (!/^\d{4}$/.test(pin)) { toast('4자리 숫자를 입력해 주세요'); return; }
+          const hash = await sha256Hex(pin + '|rakhome');
+          st().state.settings.pin_hash = hash; sessionStorage.setItem('rakhome_unlocked', hash.slice(0, 16));
+          st().save('pin'); renderBody(sheet); toast('PIN 잠금을 설정했어요');
+          return;
+        }
+        if (t.closest('[data-set-pin-off]')) {
+          st().state.settings.pin_hash = null; sessionStorage.removeItem('rakhome_unlocked'); st().save('pin-off'); renderBody(sheet); toast('잠금을 껐어요');
+          return;
+        }
+        if (t.closest('[data-set-notify]')) {
+          if (typeof Notification === 'undefined') { toast('이 브라우저는 알림을 지원하지 않아요'); return; }
+          try {
+            const perm = await Notification.requestPermission();
+            const el = q('#set-notify-status'); if (el) el.textContent = '권한: ' + perm;
+            if (perm === 'granted') { new Notification('락홈 테스트 알림', { body: '아침 요약 알림이 이렇게 도착해요.' }); toast('테스트 알림을 보냈어요'); }
+            else toast('알림 권한이 허용되지 않았어요');
+          } catch (err) { toast('알림 권한 요청에 실패했어요'); }
+          return;
+        }
+        if (t.closest('[data-set-export]')) {
+          const payload = st().exportPayload({ includeSensitive });
+          downloadText(`rakhome_backup_${todayKST()}.json`, JSON.stringify(payload, null, 2));
+          toast('백업 JSON을 내보냈어요');
+          return;
+        }
+        if (t.closest('[data-set-import]')) { q('#set-import-file').click(); return; }
+        const testBtn = t.closest('[data-supa-test]');
+        if (testBtn) {
+          const url = q('#set-supa-url').value.trim(), key = q('#set-supa-key').value.trim();
+          if (!url || !key) { toast('URL과 anon 키를 입력해 주세요'); return; }
+          const msg = q('#supa-test-msg'); msg.textContent = '확인 중…';
+          const res = await Supa.testConnection(url, key);
+          msg.textContent = res.ok ? '연결 성공' : `실패: ${res.message || res.status}`;
+          q('#supa-status').textContent = res.ok ? '연결 가능' : '연결 실패';
+          q('#supa-status').className = `badge ${res.ok ? 'tone-ok' : 'tone-danger'}`;
+          return;
+        }
+        if (t.closest('[data-supa-save]')) {
+          const s = st().state.settings;
+          s.supabase = { ...s.supabase, url: q('#set-supa-url').value.trim(), anon_key: q('#set-supa-key').value.trim() };
+          st().save('supabase'); toast('Supabase 설정을 저장했어요 (연결 테스트로 확인하세요)');
+          return;
+        }
+        if (t.closest('[data-set-reset]')) {
+          confirmSheet({ title: '빈 템플릿으로 초기화', lines: ['이 기기의 모든 락홈 데이터가 지워져요. 되돌릴 수 없어요.'], confirmText: '초기화', tone: 'danger', onConfirm: () => { st().reset(); window.__rakhome.applyTheme(); closeSheet(true); toast('초기화했어요'); } });
+        }
+      });
+      sheet.addEventListener('change', async (e) => {
+        const f = e.target;
+        if (f.id === 'set-include-sensitive') { includeSensitive = f.checked; return; }
+        if (f.id === 'set-import-file' && f.files && f.files[0]) {
+          try {
+            const txt = await readFileText(f.files[0]);
+            const obj = JSON.parse(txt);
+            const mode = q('#set-import-mode').value;
+            st().importPayload(obj, { mode });
+            window.__rakhome.applyTheme(); window.__rakhome.refreshThemeFromSettings();
+            closeSheet(true);
+            toast(mode === 'replace' ? 'JSON을 불러왔어요' : '빈 항목을 병합했어요');
+          } catch (err) { toast('JSON을 읽지 못했어요: ' + (err.message || '')); }
+          return;
+        }
+        if (f.id === 'set-file-me' || f.id === 'set-file-wife' || f.id === 'set-file-cover') {
+          if (!f.files || !f.files[0]) return;
+          try {
+            const size = f.id === 'set-file-cover' ? 1200 : 512;
+            const dataUrl = await processImageSquare(f.files[0], size, 0.8);
+            const s = st().state;
+            if (f.id === 'set-file-me') s.profile.me_photo = dataUrl;
+            else if (f.id === 'set-file-wife') s.profile.wife_photo = dataUrl;
+            else s.profile.cover_photo = dataUrl;
+            st().save('photo'); window.__rakhome.refreshThemeFromSettings(); renderBody(sheet); toast('사진을 저장했어요');
+          } catch (err) { toast('사진을 처리하지 못했어요'); }
+        }
+      });
+    },
+  });
+}
+
+// ── 홈 위젯 미리보기 & 구성 ───────────────────────────────
+export function openWidgetsSheet(ctx) {
+  let style = 'transparent';
+  const snap = () => buildWidgetSnapshot(store().state);
+  const previewHTML = () => {
+    const s = snap();
+    const up = s.widgets.upcoming_4x2, bg = s.widgets.budget_2x2, dd = s.widgets.dday_2x2;
+    const wcls = `widget-preview w-${style}`;
+    const w = (extra = '') => style === 'dark' ? wcls : style === 'light' ? wcls : wcls;
+    return `<div class="stack">
+      <div class="card soft tight small">실제 지금 데이터로 미리 보여줘요. 웹 PWA 단독으로는 OS 홈 화면 위젯을 만들 수 없어요. <b>안드로이드</b>는 추후 Capacitor APK로 래핌할 때 위젯을 추가합니다(저장소 <b>android-widget-spec.md</b>). <b>iOS</b>는 Safari PWA 위젯 미지원 → 단축어/Scriptable에서 이 JSON을 받아 표시하는 대안이 있어요.</div>
+      <div class="row wrap between" style="gap:6px"><div class="seg" style="max-width:300px;width:100%"><button type="button" class="${style === 'transparent' ? 'active' : ''}" data-wg-style="transparent">투명</button><button type="button" class="${style === 'light' ? 'active' : ''}" data-wg-style="light">라이트</button><button type="button" class="${style === 'dark' ? 'active' : ''}" data-wg-style="dark">다크</button></div><button class="btn primary sq" type="button" data-wg-export>widget-snapshot.json 내보내기</button></div>
+      <div class="small bold muted">① 4×2 다가오는 4일 일정 + 오늘 지출·남은 생활비 + 빠른 입력</div>
+      <div class="${w()}" data-widget="upcoming_4x2">
+        <div class="row between"><b style="font-size:13.5px">${esc(up.title)}</b><span class="widget-sub">4×2</span></div>
+        ${up.days.map(d => `<div class="widget-day"><b>${esc(d.label)}</b><span class="grow">${d.items.length ? d.items.map(i => esc(i.title)).join(' · ') : '<span class="widget-sub">일정 없음</span>'}${d.more ? ` <span class="widget-sub">+${d.more}</span>` : ''}</span></div>`).join('')}
+        <div class="row between" style="margin-top:6px"><span class="widget-sub">오늘 지출 ${esc(fmtWon(up.today_spent))} · 남은 생활비 ${esc(fmtWon(up.remaining_living))}</span><span class="widget-chip">+ 빠른 입력</span></div>
+      </div>
+      <div class="row wrap" style="gap:12px;align-items:flex-start">
+        <div style="width:180px;max-width:100%"><div class="small bold muted" style="margin-bottom:6px">② 2×2 남은 생활비 · 예산 게이지</div>
+          <div class="${w()} widget-2x2" data-widget="budget_2x2">
+            <div><div class="widget-sub">${esc(bg.title)}</div><div class="widget-num">${esc(fmtWon(bg.remaining_living))}</div></div>
+            <div><div class="progress"><i style="width:${Math.min(100, Math.max(0, bg.pct))}%"></i></div><div class="widget-sub" style="margin-top:4px">예산 ${esc(fmtMan(bg.living_budget))} · ${bg.pct}% 사용 · 하루 ${esc(fmtMan(bg.per_day))}</div></div>
+          </div></div>
+        <div style="width:180px;max-width:100%"><div class="small bold muted" style="margin-bottom:6px">③ 2×2 임박 D-day (관리비·휴직·소비기한·생리/가임기·케어)</div>
+          <div class="${w()} widget-2x2" data-widget="dday_2x2">
+            <div><div class="widget-sub">${esc(dd.title)}</div></div>
+            <div>${dd.items.length ? dd.items.map(i => `<div class="row between" style="padding:2px 0;font-size:11.5px;font-weight:700"><span class="ellipsis grow">${esc(i.title)}</span><span class="widget-chip">${esc(i.label || '')}</span></div>`).join('') : '<div class="widget-sub">임박 항목 없음</div>'}</div>
+            <div class="widget-sub">${esc(s.generated_at)} 기준</div>
+          </div></div>
+      </div>
+      <div class="tiny muted">테마 토글은 위 미리보기 배경만 바꿔요. 위젯 색은 앱의 테마·포인트 색(코랄/에메랄드)을 따릅니다.</div>
+    </div>`;
+  };
+  openSheet({
+    title: '📱 홈 위젯 미리보기 & 구성', html: '', wide: true,
+    onMount(sheet) {
+      const paint = () => { sheet.querySelector('.sheet-body').innerHTML = previewHTML(); };
+      paint();
+      sheet.addEventListener('click', (e) => {
+        const sb = e.target.closest('[data-wg-style]');
+        if (sb) { style = sb.dataset.wgStyle; paint(); return; }
+        if (e.target.closest('[data-wg-export]')) {
+          downloadText('widget-snapshot.json', JSON.stringify(snap(), null, 2));
+          toast('widget-snapshot.json 을 내보냈어요');
+        }
+      });
+    },
+  });
+}
+
+export const actions = {
+  'open-benefits': (ds, el, e, ctx) => { const st = store(); openBenefitsSheet(st.state, ctx); },
+  'open-widgets': (ds, el, e, ctx) => { openWidgetsSheet(ctx); },
+  'drawer-notes': () => openNotesSheet('home'),
+  'drawer-clinic': () => openNotesSheet('clinic'),
+  'drawer-gifts': () => openGiftsSheet(),
+  'drawer-benefitlist': () => openRemindersSheet('benefit'),
+  'drawer-season': () => openRemindersSheet('season'),
+  'drawer-reminders': () => openRemindersSheet('admin'),
+  'drawer-decisions': () => openDecisionsSheet(),
+  'drawer-goals': () => openGoalsSheet(),
+  'drawer-shopping': () => { closeSheet(true); if (window.__rakhome && window.__rakhome.store) { store().state.settings.care_filter = 'shopping'; store().save('care-filter'); window.__rakhome.store.emit('rerender'); } const ev = new CustomEvent('rakhome:tab', { detail: 'care' }); document.querySelector('.nav-btn[data-tab="care"]')?.click(); },
+  'open-macro': () => openMacroSheet(),
+  'open-media-diary': (ds, el, e, ctx) => openMediaDiarySheet(ctx),
+  'open-baby-journal': () => { import('./baby.js').then(m => m.openBabyJournalSheet()); },
+  'media-add': () => openMediaSheet(null),
+  'media-edit': (ds) => openMediaSheet(ds.id),
+  'media-filter': (ds) => { mediaFilterKind = ds.kind; mediaFilterStatus = ds.status || 'all'; openMediaDiarySheet(window.__rakhome.ctx || {}); },
+};
+
+// ── 📚 문화·게임·일기장 (미디어 다이어리) ───────────────────────────────
+// 유형: 게임 / 책 / 드라마·시리즈 / 영화 / 콘텐츠 / 일기 · 별점 0.5~5.0 · 장르 태그 · 취향 분석(별점 5건 이상)
+export const MEDIA_KINDS = ['게임', '책', '드라마·시리즈', '영화', '콘텐츠', '일기'];
+export const MEDIA_STATUS = ['진행 중', '완료', '잠시 멈춤', '위시'];
+export const MEDIA_OWNERS = [['me', '이름1'], ['wife', '이름2'], ['shared', '함께']];
+export const MEDIA_TAGS = ['액션/RPG', '힐링', '스릴러/추리', '로맨스', 'SF/판타지', '드라마/일상', '다큐/교양', '자기계발', '코미디'];
+export const MEDIA_RATINGS = [0, 0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5];
+let mediaFilterKind = 'all';
+let mediaFilterStatus = 'all';
+
+// 별점 기록 ≥5건일 때만 취향 요약 활성화 (별점 0·미입력·위시 제외)
+export function analyzeMediaTaste(entries, profile = null) {
+  const rated = (entries || []).filter(e => typeof e.rating === 'number' && e.rating >= 0.5 && e.rating <= 5 && e.status !== '위시');
+  const out = { ready: false, count: rated.length, need: 5 };
+  if (rated.length < 5) return out;
+  const avgOf = arr => Math.round((arr.reduce((a, x) => a + (typeof x === 'number' ? x : x.rating), 0) / arr.length) * 10) / 10;
+  const group = (keyFn) => {
+    const m = {};
+    for (const e of rated) { const k = keyFn(e); if (!k) continue; (m[k] = m[k] || []).push(e.rating); }
+    return Object.entries(m).map(([k, arr]) => ({ key: k, avg: avgOf(arr), n: arr.length })).sort((a, b) => b.avg - a.avg || b.n - a.n);
+  };
+  const tagAgg = {};
+  for (const e of rated) for (const t of (e.tags || [])) (tagAgg[t] = tagAgg[t] || []).push(e.rating);
+  const topTags = Object.entries(tagAgg).map(([tag, arr]) => ({ tag, avg: avgOf(arr), n: arr.length }))
+    .sort((a, b) => (b.n >= 2) - (a.n >= 2) || b.avg - a.avg || b.n - a.n).slice(0, 3);
+  const topWorks = rated.slice().sort((a, b) => b.rating - a.rating).slice(0, 3).map(e => ({ id: e.id, title: e.title, kind: e.kind, rating: e.rating }));
+  const ownerTags = (owner) => {
+    const s = new Set();
+    for (const e of rated) if (e.rating >= 4 && (e.owner === owner || e.owner === 'shared')) for (const t of (e.tags || [])) s.add(t);
+    return s;
+  };
+  const meSet = ownerTags('me'), wifeSet = ownerTags('wife');
+  const coupleOverlap = Array.from(meSet).filter(t => wifeSet.has(t));
+  out.ready = true;
+  out.avg = avgOf(rated);
+  out.byKind = group(e => e.kind);
+  out.byOwner = group(e => (e.owner === 'shared' ? '함께' : memberName(profile, e.owner)));
+  out.topTags = topTags;
+  out.topWorks = topWorks;
+  out.coupleOverlap = coupleOverlap;
+  return out;
+}
+
+function mediaRatingText(r) { return typeof r === 'number' && r >= 0.5 ? `★ ${Number.isInteger(r) ? r.toFixed(1) : r}` : '별점 미입력'; }
+
+export function openMediaDiarySheet(ctx) {
+  const paint = (sheet) => {
+    const st = store().state;
+    const list = st.media_diary || [];
+    const taste = analyzeMediaTaste(list, store().state.profile);
+    const filtered = list.filter(e => (mediaFilterKind === 'all' || e.kind === mediaFilterKind) && (mediaFilterStatus === 'all' || e.status === mediaFilterStatus))
+      .sort((a, b) => (b.updated_at || b.created_at || '').localeCompare(a.updated_at || a.created_at || ''));
+    const tasteHtml = taste.ready ? `<div class="card soft tight">
+        <div class="small bold">🎯 우리 취향 요약 <span class="tiny muted">(별점 ${taste.count}건 기준 · 평균 ${taste.avg})</span></div>
+        <div class="row wrap mt4" style="gap:4px">${taste.byKind.slice(0, 6).map(x => `<span class="badge tone-muted">${esc(x.key)} ${x.avg} <span class="tiny">(${x.n}건)</span></span>`).join('')}</div>
+        <div class="row wrap mt4" style="gap:4px">${taste.byOwner.map(x => `<span class="badge tone-accent">${esc(x.key)} ${x.avg}</span>`).join('')}</div>
+        <div class="tiny muted mt4">선호 태그 TOP3: ${taste.topTags.length ? taste.topTags.map(x => `<b>${esc(x.tag)}</b> ${x.avg}`).join(' · ') : '태그 기록 없음'}</div>
+        <div class="tiny muted mt4">최고 평점 TOP3: ${taste.topWorks.map(x => `${esc(x.title)}(${x.rating})`).join(' · ')}</div>
+        <div class="tiny muted mt4">부부 취향 겹침(둘 다 4.0↑): ${taste.coupleOverlap.length ? taste.coupleOverlap.map(esc).join(', ') : '아직 없음'}</div>
+      </div>` : `<div class="card tight tiny muted">🎯 취향 분석: 별점 기록 ${taste.count}/${taste.need}건 — ${taste.need}건부터 취향 요약이 열립니다</div>`;
+    const html = `<div class="stack">
+      ${tasteHtml}
+      <div class="row between"><button type="button" class="btn primary sq" data-act="media-add">+ 기록 추가</button></div>
+      <div class="chip-row">${['all', ...MEDIA_KINDS].map(k => `<button type="button" class="chip${mediaFilterKind === k ? ' active' : ''}" data-act="media-filter" data-kind="${esc(k)}" data-status="${esc(mediaFilterStatus)}" style="min-height:44px">${k === 'all' ? '전체' : esc(k)}</button>`).join('')}</div>
+      <div class="chip-row">${['all', ...MEDIA_STATUS].map(k => `<button type="button" class="chip${mediaFilterStatus === k ? ' active' : ''}" data-act="media-filter" data-kind="${esc(mediaFilterKind)}" data-status="${esc(k)}" style="min-height:44px">${k === 'all' ? '상태 전체' : esc(k)}</button>`).join('')}</div>
+      <div class="stack">${filtered.map(e => `<button type="button" class="card tight" style="text-align:left;width:100%" data-act="media-edit" data-id="${esc(e.id)}">
+        <div class="row between wrap" style="gap:6px"><span class="bold small">${esc(e.title)}</span><span class="row" style="gap:4px"><span class="badge tone-accent">${esc(e.kind)}</span><span class="badge tone-muted">${esc((MEDIA_OWNERS.find(o => o[0] === e.owner) || [0, '함께'])[1])}</span><span class="badge tone-${e.status === '완료' ? 'ok' : e.status === '진행 중' ? 'accent' : 'muted'}">${esc(e.status)}</span></span></div>
+        <div class="tiny muted mt4">${e.start_date ? '시작 ' + esc(e.start_date) : '시작일 —'}${e.end_date ? ' · 종료 ' + esc(e.end_date) : ''} · ${esc(mediaRatingText(e.rating))}${e.progress_note ? ' · ' + esc(e.progress_note) : ''}</div>
+        ${(e.tags || []).length ? `<div class="row wrap mt4" style="gap:3px">${e.tags.map(t => `<span class="badge tone-muted">#${esc(t)}</span>`).join('')}</div>` : ''}
+        ${e.review ? `<div class="tiny mt4" style="color:var(--text);white-space:pre-wrap">${esc(e.review.slice(0, 120))}${e.review.length > 120 ? '…' : ''}</div>` : ''}
+      </button>`).join('') || '<div class="empty">기록이 없어요 — [+ 기록 추가]로 게임·책·드라마·영화·일기를 남겨 보세요</div>'}</div>
+      <div class="tiny muted">부부 공유 기록이에요. 별점 0.5~5.0(0.5 단위) · 장르 태그 · 후기·독서록·일기를 자유롭게 적을 수 있어요.</div>
+    </div>`;
+    sheet.querySelector('.sheet-body').innerHTML = html;
+  };
+  openSheet({
+    title: '📚 문화·게임·일기장', html: '', wide: true, id: 'media-sheet',
+    onMount(sheet) {
+      paint(sheet);
+      sheet.addEventListener('click', (ev) => {
+        const k = ev.target.closest('[data-act="media-filter"]');
+        if (k) { mediaFilterKind = k.dataset.kind; mediaFilterStatus = k.dataset.status || 'all'; paint(sheet); return; }
+        const add = ev.target.closest('[data-act="media-add"]'); if (add) { openMediaSheet(null); return; }
+        const ed = ev.target.closest('[data-act="media-edit"]'); if (ed) { openMediaSheet(ed.dataset.id); return; }
+      });
+    },
+  });
+}
+
+function openMediaSheet(id) {
+  let draft = null;
+  let customTag = '';
+  const existing = id ? (store().state.media_diary || []).find(x => x.id === id) : null;
+  draft = existing ? JSON.parse(JSON.stringify(existing)) : { id: null, kind: '게임', title: '', owner: 'shared', status: '진행 중', start_date: todayKST(), end_date: null, progress_note: null, rating: 0, tags: [], review: null, diary: null };
+  draft.tags = Array.isArray(draft.tags) ? draft.tags : [];
+  const allTags = () => Array.from(new Set([...MEDIA_TAGS, ...draft.tags]));
+  const paint = (sheet) => {
+    const isDiary = draft.kind === '일기';
+    const html = `<div class="stack">
+      <div class="form-grid">
+        <div class="field"><label for="md-kind">유형</label><select class="input" id="md-kind">${MEDIA_KINDS.map(k => `<option value="${k}"${draft.kind === k ? ' selected' : ''}>${k}</option>`).join('')}</select></div>
+        <div class="field"><label for="md-status">상태</label><select class="input" id="md-status">${MEDIA_STATUS.map(k => `<option value="${k}"${draft.status === k ? ' selected' : ''}>${k}</option>`).join('')}</select></div>
+        <div class="field full"><label for="md-title">${isDiary ? '제목 (일기 제목)' : '제목'}</label><input class="input" id="md-title" value="${esc(draft.title || '')}" placeholder="${isDiary ? '예: 12월 20일 일기' : '예: 제목'}"></div>
+        <div class="field"><label for="md-owner">기록자</label><select class="input" id="md-owner">${MEDIA_OWNERS.map(([v, l]) => `<option value="${v}"${draft.owner === v ? ' selected' : ''}>${esc(v === 'shared' ? l : memberName(store().state.profile, v))}</option>`).join('')}</select></div>
+        <div class="field"><label for="md-prog">진행 메모</label><input class="input" id="md-prog" value="${esc(draft.progress_note || '')}" placeholder="예: 5화 / 120쪽 / 플레이 12시간"></div>
+        <div class="field"><label for="md-start">시작일</label><input class="input" id="md-start" type="date" value="${esc(draft.start_date || '')}"></div>
+        <div class="field"><label for="md-end">종료일</label><input class="input" id="md-end" type="date" value="${esc(draft.end_date || '')}"></div>
+      </div>
+      <div class="card tight">
+        <div class="small bold">별점 (0.5 단위 · 미입력 가능)</div>
+        <div class="chip-row mt4">${MEDIA_RATINGS.map(r => `<button type="button" class="chip${Number(draft.rating) === r ? ' active' : ''}" data-md-rating="${r}" style="min-height:44px;min-width:44px">${r === 0 ? '미입력' : r.toFixed(1)}</button>`).join('')}</div>
+      </div>
+      ${isDiary ? '' : `<div class="card tight">
+        <div class="small bold">장르·분위기 태그 (여러 개 선택)</div>
+        <div class="chip-row mt4">${allTags().map(t => `<button type="button" class="chip${draft.tags.includes(t) ? ' active' : ''}" data-md-tag="${esc(t)}" style="min-height:44px">${esc(t)}</button>`).join('')}</div>
+        <div class="row mt4" style="gap:6px"><input class="input grow" id="md-custom-tag" placeholder="직접 추가 (예: 공포·퍼즐)" value="${esc(customTag)}"><button type="button" class="btn ghost sq" data-md-addtag>태그 추가</button></div>
+      </div>`}
+      <div class="field"><label for="md-review">${isDiary ? '일기 내용' : '상세 후기 · 독서록'}</label><textarea class="input" id="md-review" rows="5" placeholder="${isDiary ? '오늘 있었던 일·생각을 자유롭게' : '좋았던 점·아쉬운 점·기억하고 싶은 장면·인용구'}">${esc(draft.review || '')}</textarea></div>
+      <div class="row wrap" style="gap:6px">
+        <button type="button" class="btn primary grow" data-md-save>저장</button>
+        ${draft.id ? '<button type="button" class="btn danger sq" data-md-del>삭제</button>' : ''}
+      </div>
+    </div>`;
+    sheet.querySelector('.sheet-body').innerHTML = html;
+    sheet.querySelector('.sheet-title').textContent = draft.id ? '기록 수정' : '기록 추가';
+  };
+  const collect = (sheet) => {
+    const q = s => sheet.querySelector(s);
+    draft.kind = q('#md-kind').value; draft.status = q('#md-status').value;
+    draft.title = (q('#md-title').value || '').trim();
+    draft.owner = q('#md-owner').value;
+    draft.progress_note = textOrNull(q('#md-prog').value);
+    draft.start_date = textOrNull(q('#md-start').value); draft.end_date = textOrNull(q('#md-end').value);
+    draft.review = textOrNull(q('#md-review').value);
+  };
+  openSheet({
+    title: draft.id ? '기록 수정' : '기록 추가', html: '', wide: true, id: 'media-edit-sheet',
+    onMount(sheet) {
+      paint(sheet);
+      sheet.addEventListener('change', (e) => { if (e.target.id === 'md-kind') { collect(sheet); paint(sheet); } });
+      sheet.addEventListener('input', (e) => { if (e.target.id === 'md-custom-tag') customTag = e.target.value; });
+      sheet.addEventListener('click', (e) => {
+        const t = e.target;
+        const rb = t.closest('[data-md-rating]'); if (rb) { collect(sheet); draft.rating = Number(rb.dataset.mdRating); paint(sheet); return; }
+        const tg = t.closest('[data-md-tag]'); if (tg) { collect(sheet); const v = tg.dataset.mdTag; draft.tags = draft.tags.includes(v) ? draft.tags.filter(x => x !== v) : [...draft.tags, v]; paint(sheet); return; }
+        if (t.closest('[data-md-addtag]')) { collect(sheet); const v = (sheet.querySelector('#md-custom-tag').value || '').trim(); if (v && !draft.tags.includes(v)) { draft.tags.push(v); } customTag = ''; paint(sheet); return; }
+        if (t.closest('[data-md-save]')) {
+          collect(sheet);
+          if (!draft.title) { toast('제목을 입력해 주세요'); return; }
+          const st = store();
+          st.state.media_diary = st.state.media_diary || [];
+          const now = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16);
+          if (draft.id) { const i = st.state.media_diary.findIndex(x => x.id === draft.id); if (i >= 0) st.state.media_diary[i] = { ...st.state.media_diary[i], ...draft, updated_at: now }; }
+          else { st.state.media_diary.push({ ...draft, id: uid('md'), created_at: now, updated_at: now }); }
+          st.save('media-save'); closeSheet(true); toast(draft.kind === '일기' ? '일기 저장 완료' : '기록 저장 완료'); return;
+        }
+        if (t.closest('[data-md-del]')) {
+          const st = store();
+          st.state.media_diary = (st.state.media_diary || []).filter(x => x.id !== draft.id);
+          st.save('media-del'); closeSheet(true); toast('기록을 삭제했어요'); return;
+        }
+      });
+    },
+  });
+}

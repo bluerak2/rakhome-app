@@ -1,0 +1,12 @@
+{
+  "appId": "app.rakhome.couple",
+  "appName": "락홈",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https"
+  },
+  "android": {
+    "backgroundColor": "#F8F9FB",
+    "allowMixedContent": false
+  }
+}

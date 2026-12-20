@@ -1,0 +1,532 @@
+{
+ "schema": "rakhome-supplements-v1",
+ "updated_at": "2026-12-20",
+ "note": "일반 성인 대상 과학적·임상적으로 연구된 영양제 참고 정보(공개). 개인의 질환·복용 약에 따라 달라질 수 있으며, 임신·난임 치료 중 복용은 담당 의사·약사 상담이 필수입니다. 상한섭취량·제품 표시를 우선 확인하세요.",
+ "disclaimer": "일반 참고 정보이며 임신·난임 치료 중 복용은 담당 의사/약사 상담 필수. 질환·복용 약에 따라 달라질 수 있어요.",
+ "categories": [
+  "기초",
+  "운동",
+  "눈·간·피로",
+  "임신 준비·난임 참고"
+ ],
+ "items": [
+  {
+   "id": "multivitamin",
+   "name": "멀티비타민·미네랄",
+   "category": "기초",
+   "evidence_level": "높음(강한 근거)",
+   "benefit_1line": "하루 부족하기 쉬운 비타민·미네랄을 한 번에 보충",
+   "best_timing": "식후",
+   "caution_ul": "지용성 비타민(A·D·E·K) 포함 제품은 다른 지용성 보충제와 중복 주의 · 남성용은 보통 철분 없음",
+   "overlap_tags": [
+    "vit_a",
+    "vit_d",
+    "vit_e",
+    "zinc",
+    "selenium",
+    "b12",
+    "folate",
+    "b6"
+   ]
+  },
+  {
+   "id": "vitamin_d",
+   "name": "비타민D",
+   "category": "기초",
+   "evidence_level": "높음(강한 근거)",
+   "benefit_1line": "칼슘 흡수·뼈 건강·면역 기능 유지에 필요",
+   "best_timing": "식후(지방 포함 식사)",
+   "caution_ul": "성인 상한 4,000IU/일 — 제품 표시와 합산해 확인",
+   "overlap_tags": [
+    "vit_d"
+   ]
+  },
+  {
+   "id": "omega3",
+   "name": "오메가3(EPA/DHA)",
+   "category": "기초",
+   "evidence_level": "높음(강한 근거)",
+   "benefit_1line": "중성지방 감소·혈관 및 뇌 건강 참고",
+   "best_timing": "식후",
+   "caution_ul": "출혈 경향·수술 전·항응고제 복용 시 전문가 상담",
+   "overlap_tags": [
+    "omega3"
+   ]
+  },
+  {
+   "id": "magnesium",
+   "name": "마그네슘",
+   "category": "기초",
+   "evidence_level": "보통(제한적 근거)",
+   "benefit_1line": "근육 이완·수면·신경 기능 참고",
+   "best_timing": "취침 전 또는 식후",
+   "caution_ul": "설사·위장 불편 시 감량 · 신장 질환자는 상담",
+   "overlap_tags": [
+    "magnesium"
+   ]
+  },
+  {
+   "id": "zinc",
+   "name": "아연",
+   "category": "기초",
+   "evidence_level": "높음(강한 근거)",
+   "benefit_1line": "면역 기능·단백질 대사·정자 형성에 관여",
+   "best_timing": "식후",
+   "caution_ul": "보충제 상한 35mg/일 · 장기 복용 시 구리와 균형",
+   "overlap_tags": [
+    "zinc"
+   ]
+  },
+  {
+   "id": "selenium",
+   "name": "셀레늄",
+   "category": "기초",
+   "evidence_level": "보통(제한적 근거)",
+   "benefit_1line": "항산화 효소·갑상선 기능 참고",
+   "best_timing": "식후",
+   "caution_ul": "상한 400μg/일 · 멀티비타민·비타민E 제품과 중복 주의",
+   "overlap_tags": [
+    "selenium"
+   ]
+  },
+  {
+   "id": "vitamin_c",
+   "name": "비타민C",
+   "category": "기초",
+   "evidence_level": "보통(제한적 근거)",
+   "benefit_1line": "항산화·철분 흡수 보조",
+   "best_timing": "식후",
+   "caution_ul": "상한 2,000mg/일 · 위장 불편 시 분복",
+   "overlap_tags": [
+    "vit_c"
+   ]
+  },
+  {
+   "id": "b_complex",
+   "name": "비타민B군",
+   "category": "기초",
+   "evidence_level": "보통(제한적 근거)",
+   "benefit_1line": "에너지 대사·신경 기능 참고",
+   "best_timing": "아침 식후",
+   "caution_ul": "고용량 B6 장기 복용 주의 · 공복 시 메스꺼움 가능",
+   "overlap_tags": [
+    "b1",
+    "b2",
+    "b6",
+    "b12",
+    "folate"
+   ]
+  },
+  {
+   "id": "probiotics",
+   "name": "프로바이오틱스(유산균)",
+   "category": "기초",
+   "evidence_level": "보통(제한적 근거)",
+   "benefit_1line": "장내 유익균 보충·배변 리듬 참고",
+   "best_timing": "식후 또는 취침 전",
+   "caution_ul": "면역저하·중증 질환자는 상담",
+   "overlap_tags": [
+    "probiotics"
+   ]
+  },
+  {
+   "id": "calcium",
+   "name": "칼슘",
+   "category": "기초",
+   "evidence_level": "높음(강한 근거)",
+   "benefit_1line": "뼈·치아 형성에 필요",
+   "best_timing": "식후(분복)",
+   "caution_ul": "상한 2,500mg/일 · 철분·아연과 흡수 경쟁 → 시간 간격",
+   "overlap_tags": [
+    "calcium"
+   ]
+  },
+  {
+   "id": "iron",
+   "name": "철분",
+   "category": "기초",
+   "evidence_level": "높음(강한 근거)",
+   "benefit_1line": "혈색소 생성·산소 운반에 필요",
+   "best_timing": "식후(비타민C와 함께)",
+   "caution_ul": "상한 45mg/일 · 공복 시 위장 불편 · 남성은 결핍 확인 후",
+   "overlap_tags": [
+    "iron"
+   ]
+  },
+  {
+   "id": "fiber",
+   "name": "식이섬유(차전자피 등)",
+   "category": "기초",
+   "evidence_level": "보통(제한적 근거)",
+   "benefit_1line": "배변·포만감·혈당 완만한 상승 참고",
+   "best_timing": "물 충분히, 식전/식후",
+   "caution_ul": "다른 약·보충제 흡수 지연 → 2시간 간격",
+   "overlap_tags": [
+    "fiber"
+   ]
+  },
+  {
+   "id": "vitamin_k",
+   "name": "비타민K",
+   "category": "기초",
+   "evidence_level": "높음(강한 근거)",
+   "benefit_1line": "혈액 응고·뼈 건강 참고",
+   "best_timing": "식후",
+   "caution_ul": "와파린 복용 시 섭취량 일정 유지 · 상담",
+   "overlap_tags": [
+    "vit_k"
+   ]
+  },
+  {
+   "id": "vitamin_a",
+   "name": "비타민A(베타카로틴)",
+   "category": "기초",
+   "evidence_level": "보통(제한적 근거)",
+   "benefit_1line": "시력·피부·면역 기능 참고",
+   "best_timing": "식후",
+   "caution_ul": "상한 3,000μg RAE/일 · 임신 중 고용량 금지",
+   "overlap_tags": [
+    "vit_a"
+   ]
+  },
+  {
+   "id": "vitamin_b12",
+   "name": "비타민B12",
+   "category": "기초",
+   "evidence_level": "높음(강한 근거)",
+   "benefit_1line": "신경·혈액 생성·엽산 대사에 필요",
+   "best_timing": "식후",
+   "caution_ul": "채식·메트포르민 복용자는 부족 위험",
+   "overlap_tags": [
+    "b12"
+   ]
+  },
+  {
+   "id": "vitamin_b1",
+   "name": "비타민B1",
+   "category": "기초",
+   "evidence_level": "보통(제한적 근거)",
+   "benefit_1line": "탄수화물 대사·피로 참고",
+   "best_timing": "식후",
+   "caution_ul": "과량은 대부분 배설",
+   "overlap_tags": [
+    "b1"
+   ]
+  },
+  {
+   "id": "vitamin_b2",
+   "name": "비타민B2(리보플라빈)",
+   "category": "기초",
+   "evidence_level": "보통(제한적 근거)",
+   "benefit_1line": "에너지 대사·구내염 보조",
+   "best_timing": "식후",
+   "caution_ul": "소변이 노래지는 것은 정상",
+   "overlap_tags": [
+    "b2"
+   ]
+  },
+  {
+   "id": "creatine",
+   "name": "크레아틴 모노하이드레이트",
+   "category": "운동",
+   "evidence_level": "높음(강한 근거)",
+   "benefit_1line": "고강도 운동 수행·근력·근육량 증가 보조",
+   "best_timing": "운동 전후(매일 같은 시간)",
+   "caution_ul": "수분 충분히 · 신장 질환자는 상담 · 1일 3~5g 일반",
+   "overlap_tags": [
+    "creatine"
+   ]
+  },
+  {
+   "id": "whey",
+   "name": "유청단백질(WPI/WPC)",
+   "category": "운동",
+   "evidence_level": "높음(강한 근거)",
+   "benefit_1line": "단백질 섭취 보충·근육 회복 참고",
+   "best_timing": "운동 후 또는 식간",
+   "caution_ul": "유당불내증은 WPI 선택 · 신장 질환자는 상담",
+   "overlap_tags": [
+    "protein"
+   ]
+  },
+  {
+   "id": "caffeine",
+   "name": "카페인",
+   "category": "운동",
+   "evidence_level": "높음(강한 근거)",
+   "benefit_1line": "각성·운동 수행 보조",
+   "best_timing": "운동 30~60분 전",
+   "caution_ul": "하루 400mg 이하 · 오후 늦게 복용 시 수면 방해",
+   "overlap_tags": [
+    "caffeine"
+   ]
+  },
+  {
+   "id": "beta_alanine",
+   "name": "베타알라닌",
+   "category": "운동",
+   "evidence_level": "보통(제한적 근거)",
+   "benefit_1line": "고강도 운동 지속 능력 보조",
+   "best_timing": "운동 30분 전",
+   "caution_ul": "손발 저림은 흔한 반응 · 위장 불편 시 분복",
+   "overlap_tags": [
+    "beta_alanine"
+   ]
+  },
+  {
+   "id": "citrulline",
+   "name": "시트룰린/L-아르기닌",
+   "category": "운동",
+   "evidence_level": "보통(제한적 근거)",
+   "benefit_1line": "혈류·운동 후 펌핑 보조",
+   "best_timing": "운동 30~60분 전",
+   "caution_ul": "혈압약 복용 시 상담 · 위장 불편 시 감량",
+   "overlap_tags": [
+    "nitric_oxide"
+   ]
+  },
+  {
+   "id": "l_carnitine",
+   "name": "L-카르니틴",
+   "category": "운동",
+   "evidence_level": "보통(제한적 근거)",
+   "benefit_1line": "지방 대사·운동 후 회복 참고",
+   "best_timing": "운동 전",
+   "caution_ul": "위장 불편 시 소량부터",
+   "overlap_tags": [
+    "l_carnitine"
+   ]
+  },
+  {
+   "id": "electrolyte",
+   "name": "전해질(나트륨·칼륨)",
+   "category": "운동",
+   "evidence_level": "보통(제한적 근거)",
+   "benefit_1line": "땀으로 잃는 전해질 보충",
+   "best_timing": "운동 중·후",
+   "caution_ul": "고혈압·신장 질환자는 나트륨량 상담",
+   "overlap_tags": [
+    "sodium",
+    "potassium"
+   ]
+  },
+  {
+   "id": "taurine",
+   "name": "타우린",
+   "category": "운동",
+   "evidence_level": "보통(제한적 근거)",
+   "benefit_1line": "항산화·운동 수행 참고",
+   "best_timing": "운동 전",
+   "caution_ul": "에너지음료로 섭취 시 카페인·당류 함께 주의",
+   "overlap_tags": [
+    "taurine"
+   ]
+  },
+  {
+   "id": "glucosamine",
+   "name": "글루코사민",
+   "category": "운동",
+   "evidence_level": "보통(제한적 근거)",
+   "benefit_1line": "관절 불편감 참고",
+   "best_timing": "식후",
+   "caution_ul": "갑각류 알레르기 주의 · 항응고제 복용 시 상담",
+   "overlap_tags": [
+    "glucosamine"
+   ]
+  },
+  {
+   "id": "msm",
+   "name": "MSM",
+   "category": "운동",
+   "evidence_level": "보통(제한적 근거)",
+   "benefit_1line": "관절·운동 후 회복 참고",
+   "best_timing": "식후",
+   "caution_ul": "위장 불편 시 분복",
+   "overlap_tags": [
+    "msm"
+   ]
+  },
+  {
+   "id": "lutein",
+   "name": "루테인·지아잔틴",
+   "category": "눈·간·피로",
+   "evidence_level": "높음(강한 근거)",
+   "benefit_1line": "황반색소 밀도·눈 피로 보호 참고",
+   "best_timing": "식후",
+   "caution_ul": "베타카로틴 제품과 중복 주의 · 흡연자는 베타카로틴 고용량 금지",
+   "overlap_tags": [
+    "lutein",
+    "carotenoid"
+   ]
+  },
+  {
+   "id": "milk_thistle",
+   "name": "밀크씨슬(실리마린)",
+   "category": "눈·간·피로",
+   "evidence_level": "보통(제한적 근거)",
+   "benefit_1line": "간 효소 수치·간 보호 참고",
+   "best_timing": "식후",
+   "caution_ul": "국화과 알레르기 주의 · 복용 중인 약 있으면 상담",
+   "overlap_tags": [
+    "silymarin"
+   ]
+  },
+  {
+   "id": "coq10",
+   "name": "코엔자임Q10",
+   "category": "눈·간·피로",
+   "evidence_level": "보통(제한적 근거)",
+   "benefit_1line": "세포 에너지 생산·항산화 참고",
+   "best_timing": "식후(지방 포함)",
+   "caution_ul": "와파린 등 항응고제 복용 시 상담",
+   "overlap_tags": [
+    "coq10"
+   ]
+  },
+  {
+   "id": "theanine",
+   "name": "L-테아닌",
+   "category": "눈·간·피로",
+   "evidence_level": "보통(제한적 근거)",
+   "benefit_1line": "이완·집중·수면 질 참고",
+   "best_timing": "취침 전 또는 긴장 시",
+   "caution_ul": "카페인과 함께 각성-이완 균형",
+   "overlap_tags": [
+    "theanine"
+   ]
+  },
+  {
+   "id": "ashwagandha",
+   "name": "아슈와간다",
+   "category": "눈·간·피로",
+   "evidence_level": "보통(제한적 근거)",
+   "benefit_1line": "스트레스 반응·수면·회복 참고",
+   "best_timing": "취침 전 또는 식후",
+   "caution_ul": "임신·수유부·갑상선 질환자는 상담",
+   "overlap_tags": [
+    "ashwagandha"
+   ]
+  },
+  {
+   "id": "nac",
+   "name": "NAC(N-아세틸시스테인)",
+   "category": "눈·간·피로",
+   "evidence_level": "보통(제한적 근거)",
+   "benefit_1line": "항산화·점액·간 해독 보조",
+   "best_timing": "식후",
+   "caution_ul": "아세트아미노펜 복용 시 전문가 상담",
+   "overlap_tags": [
+    "nac"
+   ]
+  },
+  {
+   "id": "biotin",
+   "name": "비오틴",
+   "category": "눈·간·피로",
+   "evidence_level": "보통(제한적 근거)",
+   "benefit_1line": "모발·손톱·각질 대사 참고",
+   "best_timing": "식후",
+   "caution_ul": "혈액검사(갑상선 등) 결과 왜곡 가능 — 검사 전 중단 상담",
+   "overlap_tags": [
+    "biotin"
+   ]
+  },
+  {
+   "id": "collagen",
+   "name": "콜라겐 펩타이드",
+   "category": "눈·간·피로",
+   "evidence_level": "보통(제한적 근거)",
+   "benefit_1line": "피부 탄력·수분 참고",
+   "best_timing": "취침 전 또는 식후",
+   "caution_ul": "단백질 보충제와 함께 먹으면 단백질 총량 계산",
+   "overlap_tags": [
+    "collagen"
+   ]
+  },
+  {
+   "id": "folate",
+   "name": "엽산(활성엽산)",
+   "category": "임신 준비·난임 참고",
+   "evidence_level": "높음(강한 근거)",
+   "benefit_1line": "태아 신경관 발달에 필요한 엽산 보충",
+   "best_timing": "식사와 함께",
+   "caution_ul": "임신 준비·초기 일반 400~800μg · 고용량은 의사 처방 · B12 결핍 확인",
+   "overlap_tags": [
+    "folate"
+   ]
+  },
+  {
+   "id": "vitamin_e",
+   "name": "비타민E",
+   "category": "임신 준비·난임 참고",
+   "evidence_level": "보통(제한적 근거)",
+   "benefit_1line": "항산화·세포막 보호 참고",
+   "best_timing": "식후",
+   "caution_ul": "상한 1,000mg/일 · 항응고제 복용 시 상담 · 셀레늄·멀티비타민과 중복 주의",
+   "overlap_tags": [
+    "vit_e",
+    "selenium"
+   ]
+  },
+  {
+   "id": "inositol",
+   "name": "이노시톨(미오·D-키로)",
+   "category": "임신 준비·난임 참고",
+   "evidence_level": "보통(제한적 근거)",
+   "benefit_1line": "인슐린 민감성·배란 기능 참고",
+   "best_timing": "식후",
+   "caution_ul": "혈당강하제 복용 시 저혈당 주의",
+   "overlap_tags": [
+    "inositol"
+   ]
+  },
+  {
+   "id": "iodine",
+   "name": "요오드",
+   "category": "임신 준비·난임 참고",
+   "evidence_level": "보통(제한적 근거)",
+   "benefit_1line": "갑상선 호르몬 합성에 필요",
+   "best_timing": "식후",
+   "caution_ul": "상한 2,400μg/일 · 갑상선 질환자는 의사 상담",
+   "overlap_tags": [
+    "iodine"
+   ]
+  },
+  {
+   "id": "choline",
+   "name": "콜린",
+   "category": "임신 준비·난임 참고",
+   "evidence_level": "보통(제한적 근거)",
+   "benefit_1line": "태아 뇌 발달·간 지방 대사 참고",
+   "best_timing": "식후",
+   "caution_ul": "상한 3,500mg/일 · 메스꺼우면 분복",
+   "overlap_tags": [
+    "choline"
+   ]
+  },
+  {
+   "id": "arginine",
+   "name": "L-아르기닌",
+   "category": "임신 준비·난임 참고",
+   "evidence_level": "보통(제한적 근거)",
+   "benefit_1line": "혈류·정자 기능 참고",
+   "best_timing": "공복 또는 취침 전",
+   "caution_ul": "헤르페스 재발 가능성 · 혈압약 복용 시 상담",
+   "overlap_tags": [
+    "nitric_oxide"
+   ]
+  },
+  {
+   "id": "vitamin_b6",
+   "name": "비타민B6",
+   "category": "임신 준비·난임 참고",
+   "evidence_level": "보통(제한적 근거)",
+   "benefit_1line": "호르몬 대사·입덧 참고",
+   "best_timing": "식후",
+   "caution_ul": "상한 100mg/일 · 장기 고용량 시 말초신경병증 주의",
+   "overlap_tags": [
+    "b6"
+   ]
+  }
+ ]
+}

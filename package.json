@@ -1,0 +1,17 @@
+{
+  "name": "rakhome-app",
+  "version": "1.1.0",
+  "versionCode": 110,
+  "private": true,
+  "description": "락홈(RakHome) v1.1.0 Android APK 빌드 — Capacitor WebView 래퍼(오프라인 웹 자산 www/ 내장, 개인정보 미포함). 웹: https://bluerak2.github.io/rakhome/",
+  "scripts": {
+    "setup:android": "npx cap add android && node scripts/patch-android.mjs && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "6.1.2",
+    "@capacitor/core": "6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "6.1.2"
+  }
+}

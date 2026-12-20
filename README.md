@@ -1,0 +1,9 @@
+# 락홈(RakHome) Android APK
+
+부부 2인 전용 생활관리 PWA **락홈(RakHome) v1.1.0**의 Android 설치 파일(APK) 빌드 저장소입니다.
+
+- 웹 앱: https://bluerak2.github.io/rakhome/
+- 이 저장소에는 앱 코드와 공개 웹 자산(`www/`)만 있으며 **개인정보·실데이터는 없습니다.** (초기 데이터는 비공개 시드 JSON을 앱 설정에서 직접 불러옵니다.)
+- 빌드: GitHub Actions `.github/workflows/build-apk.yml` — Capacitor 6 WebView 래퍼, 앱 ID `app.rakhome.couple`, 앱 이름 `락홈`, 버전 `1.1.0`(versionCode 110).
+- 서명: 릴리스 키스토어는 저장소에 커밋하지 않고 GitHub Actions Secrets(`RAKHOME_KEYSTORE_B64`, `RAKHOME_STORE_PASSWORD`, `RAKHOME_KEY_ALIAS`, `RAKHOME_KEY_PASSWORD`)로만 주입해 `assembleRelease`로 서명합니다. 시크릿이 없으면 디버그 서명으로 폴백합니다.
+- 릴리스: https://github.com/bluerak2/rakhome-app/releases

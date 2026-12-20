@@ -1,0 +1,93 @@
+// 락홈 Android 빌드 패치 — 버전/앱 이름/아이콘/서명 설정
+// 서명: android/app/rakhome-release.jks 가 있으면 GitHub Actions secrets 로 주입된
+//       릴리스 키스토어로 서명(assembleRelease). 없으면 assembleDebug 로 폴백.
+import fs from 'fs';
+import path from 'path';
+
+const root = process.cwd();
+const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf-8'));
+const appVersionName = String(pkg.version || '1.1.0');
+const appVersionCode = Number(pkg.versionCode) || 110;
+const capCfg = JSON.parse(fs.readFileSync(path.join(root, 'capacitor.config.json'), 'utf-8'));
+const appLabel = String(capCfg.appName || '락홈');
+
+const androidMain = path.join(root, 'android', 'app', 'src', 'main');
+if (!fs.existsSync(androidMain)) {
+  console.error('android/ folder not found. Run `npx cap add android` first.');
+  process.exit(1);
+}
+
+// 1. 앱 이름 (strings.xml)
+try {
+  const stringsPath = path.join(androidMain, 'res', 'values', 'strings.xml');
+  if (fs.existsSync(stringsPath)) {
+    let sx = fs.readFileSync(stringsPath, 'utf-8');
+    sx = sx.replace(/(<string name="app_name">)[^<]*(<\/string>)/, `$1${appLabel}$2`);
+    sx = sx.replace(/(<string name="title_activity_main">)[^<]*(<\/string>)/, `$1${appLabel}$2`);
+    fs.writeFileSync(stringsPath, sx, 'utf-8');
+    console.log('Patched strings.xml app_name =', appLabel);
+  }
+} catch (e) { console.warn('strings.xml patch skipped:', e.message); }
+
+// 2. 런처 아이콘 — 락홈 공식 집 모양 v3 아이콘
+const resDir = path.join(androidMain, 'res');
+const icon192 = path.join(root, 'www', 'icons', 'icon-192.png');
+const icon512 = path.join(root, 'www', 'icons', 'icon-512.png');
+const mipmapFolders = ['mipmap-mdpi', 'mipmap-hdpi', 'mipmap-xhdpi', 'mipmap-xxhdpi', 'mipmap-xxxhdpi'];
+for (const folder of mipmapFolders) {
+  const dir = path.join(resDir, folder);
+  if (!fs.existsSync(dir)) continue;
+  const srcIcon = (folder === 'mipmap-xxhdpi' || folder === 'mipmap-xxxhdpi') ? icon512 : icon192;
+  for (const name of ['ic_launcher.png', 'ic_launcher_round.png', 'ic_launcher_foreground.png']) {
+    try { fs.copyFileSync(srcIcon, path.join(dir, name)); } catch (e) {}
+  }
+}
+const bgColorPath = path.join(resDir, 'values', 'ic_launcher_background.xml');
+if (fs.existsSync(bgColorPath)) {
+  fs.writeFileSync(bgColorPath,
+    '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#C94A53</color>\n</resources>\n', 'utf-8');
+}
+
+// 3. AndroidManifest — 인터넷 권한
+try {
+  const manifestPath = path.join(androidMain, 'AndroidManifest.xml');
+  let manifest = fs.readFileSync(manifestPath, 'utf-8');
+  if (!manifest.includes('android.permission.INTERNET')) {
+    manifest = manifest.replace('</manifest>', '    <uses-permission android:name="android.permission.INTERNET" />\n</manifest>');
+    fs.writeFileSync(manifestPath, manifest, 'utf-8');
+    console.log('Patched AndroidManifest.xml (INTERNET)');
+  }
+} catch (e) { console.warn('AndroidManifest patch skipped:', e.message); }
+
+// 4. app/build.gradle — versionName/versionCode + 릴리스 서명 설정(환경변수에서만 읽음)
+const appGradlePath = path.join(root, 'android', 'app', 'build.gradle');
+if (fs.existsSync(appGradlePath)) {
+  let gradle = fs.readFileSync(appGradlePath, 'utf-8');
+  gradle = gradle.replace(/versionCode\s+\d+/, `versionCode ${appVersionCode}`);
+  gradle = gradle.replace(/versionName\s+"[^"]+"/, `versionName "${appVersionName}"`);
+  if (!gradle.includes('rakhome-release.jks')) {
+    const signingBlock = `
+    signingConfigs {
+        release {
+            if (file('rakhome-release.jks').exists()) {
+                storeFile file('rakhome-release.jks')
+                storePassword System.getenv('KEYSTORE_PASSWORD') ?: ''
+                keyAlias System.getenv('KEY_ALIAS') ?: ''
+                keyPassword System.getenv('KEY_PASSWORD') ?: ''
+            }
+        }
+    }
+    buildTypes {`;
+    gradle = gradle.replace('    buildTypes {', signingBlock);
+  }
+  if (!gradle.includes('signingConfig signingConfigs.release')) {
+    gradle = gradle.replace(
+      'release {',
+      "release {\n            if (file('rakhome-release.jks').exists()) { signingConfig signingConfigs.release }"
+    );
+  }
+  fs.writeFileSync(appGradlePath, gradle, 'utf-8');
+  console.log(`Updated app/build.gradle to v${appVersionName} (versionCode ${appVersionCode})`);
+}
+
+console.log(`RAKHOME Android v${appVersionName} patch complete!`);

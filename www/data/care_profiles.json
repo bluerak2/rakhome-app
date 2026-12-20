@@ -1,0 +1,109 @@
+{
+  "version": "1.0.0",
+  "updated_at": "2026-12-20",
+  "note": "가전 모델명 패턴 → 케어 주기 제안. 일치하지 않는 모델은 일반 표준 템플릿(standard)을 적용하며 주기 수정 시 custom으로 기록됩니다. 임의 모델 사양을 지어내지 않습니다. 후보 모델 패턴은 라벨 확인 전까지 참고용입니다.",
+  "kind_templates": {
+    "식기세척기": [
+      { "name": "거름망·필터 세척", "task_kind": "filter_clean", "cycle_days": 7, "season_month": null, "range": "주 1회" },
+      { "name": "내부 통살균·세척제 코스", "task_kind": "deep_clean", "cycle_days": 30, "season_month": null, "range": "월 1회" }
+    ],
+    "정수기": [
+      { "name": "필터 교체", "task_kind": "filter_replace", "cycle_days": 180, "season_month": null, "range": "제품·계약 조건 확인" },
+      { "name": "코크·저장고 위생 관리", "task_kind": "custom", "cycle_days": 30, "season_month": null, "range": "월 1회" }
+    ],
+    "비데": [
+      { "name": "필터 교체", "task_kind": "filter_replace", "cycle_days": 180, "season_month": null, "range": "제품·계약 조건 확인" },
+      { "name": "노즐·분사구 청소", "task_kind": "custom", "cycle_days": 30, "season_month": null, "range": "월 1회" }
+    ],
+    "로봇청소기": [
+      { "name": "먼지봉투 교체", "task_kind": "filter_replace", "cycle_days": 30, "season_month": null, "range": "2~4주" },
+      { "name": "물걸레 패드 세척", "task_kind": "filter_clean", "cycle_days": 7, "season_month": null, "range": "사용 후/주 1~2회" },
+      { "name": "물걸레 패드 교체", "task_kind": "filter_replace", "cycle_days": 90, "season_month": null, "range": "2~3개월" },
+      { "name": "메인·사이드 브러시 청소", "task_kind": "filter_clean", "cycle_days": 30, "season_month": null, "range": "월 1회" },
+      { "name": "메인·사이드 브러시 교체", "task_kind": "filter_replace", "cycle_days": 180, "season_month": null, "range": "6~12개월" },
+      { "name": "헤파 필터 청소", "task_kind": "filter_clean", "cycle_days": 30, "season_month": null, "range": "월 1회" },
+      { "name": "헤파 필터 교체", "task_kind": "filter_replace", "cycle_days": 180, "season_month": null, "range": "6~12개월" },
+      { "name": "센서·휠 닦기", "task_kind": "custom", "cycle_days": 30, "season_month": null, "range": "월 1회" },
+      { "name": "오수통·정수통 비움·헹굼", "task_kind": "custom", "cycle_days": 7, "season_month": null, "range": "주 1회" }
+    ],
+    "에어컨": [
+      { "name": "프리필터 청소", "task_kind": "filter_clean", "cycle_days": 30, "season_month": null, "range": "2~4주" },
+      { "name": "전문 분해 청소", "task_kind": "deep_clean", "cycle_days": 365, "season_month": 4, "range": "연 1회·4~5월 권장" }
+    ],
+    "공기청정기": [
+      { "name": "프리필터 청소", "task_kind": "filter_clean", "cycle_days": 28, "season_month": null, "range": "2~4주" },
+      { "name": "헤파·탈취 필터 교체", "task_kind": "filter_replace", "cycle_days": 180, "season_month": null, "range": "6~12개월" }
+    ],
+    "세탁기": [
+      { "name": "통세척", "task_kind": "deep_clean", "cycle_days": 30, "season_month": null, "range": "월 1회" }
+    ],
+    "건조기": [
+      { "name": "필터 청소", "task_kind": "filter_clean", "cycle_days": 7, "season_month": null, "range": "사용 후" }
+    ]
+  },
+  "profiles": [
+    {
+      "id": "samsung-dw-countertop",
+      "kind": "식기세척기", "brand": "삼성",
+      "model_patterns": ["DW30CB305CW0", "DW30FB305CW0"],
+      "source": "official",
+      "note": "삼성 비스포크 카운터탑 식기세척기 후보 모델 기준 주기",
+      "tasks": [
+        { "name": "거름망·필터 세척", "task_kind": "filter_clean", "cycle_days": 7, "season_month": null, "range": "주 1회" },
+        { "name": "내부 통살균·세척제 코스", "task_kind": "deep_clean", "cycle_days": 30, "season_month": null, "range": "월 1회" }
+      ]
+    },
+    {
+      "id": "coway-icon-ice",
+      "kind": "정수기", "brand": "코웨이",
+      "model_patterns": ["CHPI-7410N", "CHPI-7420N"],
+      "source": "official",
+      "note": "코웨이 아이콘 얼음정수기 후보 모델 — 방문 관리 주기·필터 교체 주기는 렌탈 계약 조건 확인 후 입력하세요. 코크·얼음 저장고 위생 관리는 일반 권장 주기입니다.",
+      "tasks": [
+        { "name": "방문·자가 관리(계약 조건 확인)", "task_kind": "custom", "cycle_days": null, "season_month": null, "range": "계약 조건 확인 필요" },
+        { "name": "필터 교체(계약 조건 확인)", "task_kind": "filter_replace", "cycle_days": null, "season_month": null, "range": "기본 4개월/강화 2개월(일반 참고)" },
+        { "name": "코크·얼음 저장고 위생 관리", "task_kind": "custom", "cycle_days": 30, "season_month": null, "range": "월 1회" }
+      ]
+    },
+    {
+      "id": "samsung-bespoke-ai-steam-robot",
+      "kind": "로봇청소기", "brand": "삼성",
+      "model_patterns": ["VR7MD96516G", "VR7MD97716G", "VR7MD", "BESPOKE AI 스팀"],
+      "source": "official",
+      "note": "삼성 비스포크 AI 스팀 로봇청소기 계열 기준 케어 주기",
+      "tasks": [
+        { "name": "먼지봉투 교체", "task_kind": "filter_replace", "cycle_days": 30, "season_month": null, "range": "2~4주" },
+        { "name": "물걸레 패드 세척", "task_kind": "filter_clean", "cycle_days": 7, "season_month": null, "range": "사용 후/주 1~2회" },
+        { "name": "물걸레 패드 교체", "task_kind": "filter_replace", "cycle_days": 90, "season_month": null, "range": "2~3개월" },
+        { "name": "메인·사이드 브러시 청소", "task_kind": "filter_clean", "cycle_days": 30, "season_month": null, "range": "월 1회" },
+        { "name": "메인·사이드 브러시 교체", "task_kind": "filter_replace", "cycle_days": 180, "season_month": null, "range": "6~12개월" },
+        { "name": "헤파 필터 청소", "task_kind": "filter_clean", "cycle_days": 30, "season_month": null, "range": "월 1회" },
+        { "name": "헤파 필터 교체", "task_kind": "filter_replace", "cycle_days": 180, "season_month": null, "range": "6~12개월" },
+        { "name": "센서·휠 닦기", "task_kind": "custom", "cycle_days": 30, "season_month": null, "range": "월 1회" }
+      ]
+    },
+    {
+      "id": "samsung-windfree-classic",
+      "kind": "에어컨", "brand": "삼성",
+      "model_patterns": ["무풍클래식", "AF60", "AR60", "AF17", "AR17", "AF25", "AF30"],
+      "source": "official",
+      "note": "삼성 무풍클래식 스탠드 에어컨 계열 기준 주기",
+      "tasks": [
+        { "name": "극세·프리필터 물세척", "task_kind": "filter_clean", "cycle_days": 14, "season_month": null, "range": "가동 철 2주~1개월" },
+        { "name": "무풍패널·열교환기 전문 분해 청소", "task_kind": "deep_clean", "cycle_days": 365, "season_month": 4, "range": "연 1회·4~5월 권장" }
+      ]
+    },
+    {
+      "id": "samsung-virusdoctor",
+      "kind": "공기청정기", "brand": "삼성",
+      "model_patterns": ["Virusdoctor", "AX", "AR-"],
+      "source": "official",
+      "note": "삼성 Virusdoctor 공기청정기 계열 기준 주기 — 세부 모델·호환 필터 품번은 라벨 확인 필요",
+      "tasks": [
+        { "name": "프리필터 청소", "task_kind": "filter_clean", "cycle_days": 28, "season_month": null, "range": "2~4주" },
+        { "name": "헤파·탈취 필터 교체", "task_kind": "filter_replace", "cycle_days": 180, "season_month": null, "range": "6~12개월" },
+        { "name": "Virusdoctor·센서 청소", "task_kind": "custom", "cycle_days": 30, "season_month": null, "range": "월 1회" }
+      ]
+    }
+  ]
+}
