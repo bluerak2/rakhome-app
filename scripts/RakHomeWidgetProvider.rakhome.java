@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
+import android.net.Uri;
 import android.os.Build;
 import android.widget.RemoteViews;
 
@@ -31,6 +32,10 @@ public class RakHomeWidgetProvider extends AppWidgetProvider {
   public static final String KEY_PAYLOAD = "payload";
   public static final String KEY_UPDATED_AT = "updated_at";
   public static final String KEY_QUICK_ADD = "quick_add_pending";
+  // v1.2.7 — 위젯 본문 탭으로 앱의 특정 탭을 여는 딥링크: rakhom://tab/calendar · extra rakhom_open_tab="calendar"
+  public static final String KEY_OPEN_TAB = "open_tab_pending";
+  public static final String EXTRA_OPEN_TAB = "rakhome_open_tab";
+  public static final String TAB_URI_PREFIX = "rakhome://tab/";
 
   public static final int DARK_BG = 0xFF121418;
   public static final int DARK_BORDER = 0xFF2A2F37;
@@ -156,12 +161,34 @@ public class RakHomeWidgetProvider extends AppWidgetProvider {
     }
   }
 
-  /** 위젯 탭 → 락홈 앱 실행 PendingIntent 연결 (3개 Provider 공용). */
+  /** 위젯 탭 → 락홈 앱 실행 PendingIntent 연결 (기본 실행 · 2×2 남은 생활비 등). */
   public static void attachLaunchClick(Context ctx, RemoteViews v, int viewId, int requestCode) {
     try {
       Intent i = ctx.getPackageManager().getLaunchIntentForPackage(ctx.getPackageName());
       if (i == null) return;
       i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+      int flags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+        ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        : PendingIntent.FLAG_UPDATE_CURRENT;
+      PendingIntent pi = PendingIntent.getActivity(ctx, requestCode, i, flags);
+      v.setOnClickPendingIntent(viewId, pi);
+    } catch (Exception ignored) {}
+  }
+
+  /**
+   * v1.2.7 — 위젯 본문 탭 → 앱의 특정 탭으로 이동하는 PendingIntent 연결.
+   * rakhom://tab/<tab> URI + rakhom_open_tab extra 를 둘 다 넣는다 → MainActivity 가 콜드 스타트(onCreate)와
+   * 이미 떠 있을 때(onNewIntent) 모두 받아 PIN 잠금 해제 뒤 해당 탭으로 이동시킨다.
+   */
+  public static void attachTabClick(Context ctx, RemoteViews v, int viewId, int requestCode, String tab) {
+    try {
+      String t = tab == null ? "" : tab.trim().toLowerCase();
+      if (t.isEmpty()) return;
+      Intent i = new Intent(ctx, MainActivity.class);
+      i.setAction(Intent.ACTION_VIEW);
+      i.setData(Uri.parse(TAB_URI_PREFIX + t));
+      i.putExtra(EXTRA_OPEN_TAB, t);
+      i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
       int flags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
         ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         : PendingIntent.FLAG_UPDATE_CURRENT;

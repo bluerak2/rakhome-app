@@ -335,6 +335,8 @@ const MACRO_CACHE_KEY = 'rakhome_macro_latest_v1';
 let uiStarted = false;
 let notifySyncTimer = null;
 let quickAddPending = false;
+// v1.2.7: 달력 위젯 탭(rakhome://tab/calendar · extra rakhome_open_tab)으로 열렸을 때 이동할 탭
+let openTabPending = null;
 // v1.2.3: 위젯 4×2 '+ 빠른 입력' → MainActivity(rakhome://quick-add)가 앱 부팅 후 호출하는 훅
 function openQuickAdd() {
   try {
@@ -352,6 +354,25 @@ function consumeNativeQuickAdd() {
     return !!(window.RakHomeWidget && typeof window.RakHomeWidget.consumeQuickAdd === 'function' && window.RakHomeWidget.consumeQuickAdd());
   } catch (e) { return false; }
 }
+// v1.2.7: 위젯(월간 달력·다가오는 4일·임박 D-day) 본문 탭 → rakhom://tab/calendar · extra rakhome_open_tab → 달력 탭.
+// · 잠금 화면(PIN)이 떠 있거나 앱 부팅 전이면 대기시켰다가 잠금 해제(startUI) 후에 이동시킨다.
+// · 이미 떠 있을 때(onNewIntent)는 MainActivity 가 window.onRakHomeOpenTab(tab) 를 바로 호출한다.
+function openTab(tab) {
+  const t = String(tab || '').trim().toLowerCase();
+  if (!TABS.find(x => x.id === t)) return false;
+  if (!uiStarted || document.querySelector('.lock-screen')) { openTabPending = t; return true; }
+  try { if (window.RakHomeWidget && typeof window.RakHomeWidget.consumeOpenTab === 'function') window.RakHomeWidget.consumeOpenTab(); } catch (e) {}
+  if (t === currentTab) { renderView(); window.scrollTo({ top: 0 }); }
+  else switchTab(t);
+  return true;
+}
+window.onRakHomeOpenTab = (tab) => openTab(tab);
+function consumeNativeOpenTab() {
+  try {
+    const v = (window.RakHomeWidget && typeof window.RakHomeWidget.consumeOpenTab === 'function') ? window.RakHomeWidget.consumeOpenTab() : '';
+    return v ? String(v).trim().toLowerCase() : '';
+  } catch (e) { return ''; }
+}
 function queueReminderSync() {
   // Android 네이티브 앱에서만 예약 알림을 다시 맞춘다(웹은 테스트 알림만).
   if (!window.RakHomeNotify) return;
@@ -367,6 +388,13 @@ function startUI() {
   store.subscribe(() => { renderTopbar(); renderView(); queueReminderSync(); queueWidgetSync(store.state); });
   // v1.2.3: 위젯 '+ 빠른 입력'(rakhome://quick-add)으로 열렸으면 지출/수입 추가 시트를 바로 연다.
   const nativeQuick = consumeNativeQuickAdd();
+  // v1.2.7: 위젯 탭(rakhom://tab/calendar)으로 열렸으면 달력 탭으로 이동한다 (콜드 스타트 · PIN 해제 후 포함).
+  const nativeTab = consumeNativeOpenTab();
+  if (nativeTab) openTabPending = nativeTab;
+  if (openTabPending) {
+    const t = openTabPending; openTabPending = null;
+    setTimeout(() => { try { openTab(t); } catch (e) { console.warn('[rakhome] open tab failed', e); } }, 30);
+  }
   if (quickAddPending || nativeQuick) {
     quickAddPending = false;
     setTimeout(() => { try { Calendar.openTxSheet(store.state, ctx, { date: todayKST() }); } catch (e) { console.warn('[rakhome] quick add open failed', e); } }, 80);
@@ -418,6 +446,7 @@ async function boot() {
   window.__rakhome = {
     version: APP_VERSION, store, tab: currentTab, applyTheme, refreshThemeFromSettings,
     getState: () => store.state, updateFabGuard, quickAdd: () => openQuickAdd(),
+    openTab: (tab) => openTab(tab),
     isQuickAddOpen: () => { const s = document.getElementById('sheet-root'); return !!(s && s.querySelector('.sheet') && /지출\/수입 추가/.test(s.innerText || '')); },
   };
 }

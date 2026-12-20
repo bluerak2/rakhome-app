@@ -18,7 +18,7 @@ import org.json.JSONObject;
  *   → 하단 갱신 시각(MM-DD HH:mm 기준).
  * · 제목은 JS compactWidgetTitle() 로 축약된 payload.ddays[i].title, 배지는 ddays[i].badge 를 그대로 그린다.
  * · 임박 항목이 없으면 '임박 항목 없음' 한 줄을 보여 준다.
- * · 위젯 어디를 눌러도 락홈 앱이 열린다.
+ * · v1.2.7: 위젯 어디를 눌러도 rakhom://tab/calendar 로 앱의 '달력' 탭이 열린다.
  */
 public class RakHomeDdayWidgetProvider extends AppWidgetProvider {
 
@@ -66,7 +66,8 @@ public class RakHomeDdayWidgetProvider extends AppWidgetProvider {
 
   public static RemoteViews buildViews(Context ctx) {
     RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_rakhome_dday);
-    RakHomeWidgetProvider.attachLaunchClick(ctx, v, R.id.wd_root, 7240);
+    // v1.2.7: 위젯 본문 탭 → rakhom://tab/calendar → 앱의 '달력' 탭으로 이동
+    RakHomeWidgetProvider.attachTabClick(ctx, v, R.id.wd_root, 7240, "calendar");
 
     JSONObject p = RakHomeWidgetProvider.readPayload(ctx);
     if (p == null) return v; // 기본 레이아웃 — 중립 예시(분리수거 배출 D-day / 11월 관리비 D-11)

@@ -1,9 +1,9 @@
 {
   "name": "rakhome-app",
-  "version": "1.2.6",
-  "versionCode": 126,
+  "version": "1.2.7",
+  "versionCode": 127,
   "private": true,
-  "description": "락홈(RakHome) v1.2.6 Android APK 빌드 — Capacitor WebView 래퍼(오프라인 웹 자산 www/ 내장, 개인정보 미포함). 홈 화면 네이티브 위젯 4종(① 4×2 다가오는 4일 · ② 2×2 남은 생활비·예산 ProgressBar 게이지 · ③ 2×2 임박 D-day · ④ 4×4 월간 달력 + 이번 주, rakhom://quick-add 빠른 입력) · 화이트 새 집 아이콘(Good Lock Glass 3레이어) · Android 네이티브 알림 · 상태표시줄 테마 동기화. 웹: https://bluerak2.github.io/rakhome/",
+  "description": "락홈(RakHome) v1.2.7 Android APK 빌드 — Capacitor WebView 래퍼(오프라인 웹 자산 www/ 내장, 개인정보 미포함). 홈 화면 네이티브 위젯 4종(① 4×2 다가오는 4일 · ② 2×2 남은 생활비·예산 ProgressBar 게이지 · ③ 2×2 임박 D-day · ④ 4×4 월간 달력 + 이번 주(날짜 아래 초단축 일정 키워드 칩·긴 기간 헤더 배지·5행 최적화·탭 시 달력 탭 이동), rakhom://quick-add 빠른 입력) · 화이트 새 집 아이콘(Good Lock Glass 3레이어) · Android 네이티브 알림 · 상태표시줄 테마 동기화. 웹: https://bluerak2.github.io/rakhome/",
   "scripts": {
     "setup:android": "npx cap add android && node scripts/patch-android.mjs && npx cap sync android"
   },

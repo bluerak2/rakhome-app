@@ -104,7 +104,42 @@ function completeHomeCare(state, hcId) {
   const log = { id: uid('hl'), task_id: hc.id, group_name: hc.group_name, name: hc.name, done_on: t, done_by: 'local', memo: null };
   state.home_care_logs.push(log);
   store().save('hc-done');
-  toast(`${hc.group_name} · ${hc.name} 완료 — 다음 ${hc.next_due_on}`, { action: '되돌리기', onAction: () => { const s2 = store(); const h2 = s2.state.home_care.find(x => x.id === hcId); if (h2) { h2.last_done_on = prev.last; h2.next_due_on = prev.next; } s2.state.home_care_logs = s2.state.home_care_logs.filter(l => l.id !== log.id); s2.save('undo'); } });
+  // v1.2.7: 분류 이름이 항목 이름에 이미 들어 있으면(분리수거 · 분리수거 배출) 한 번만 보여 준다 (engine 제목과 같은 규칙)
+  const hcTitle = (hc.group_name && !String(hc.name || '').startsWith(String(hc.group_name)) ? `${hc.group_name} · ` : '') + hc.name;
+  toast(`${hcTitle} 완료 — 다음 ${hc.next_due_on}`, { action: '되돌리기', onAction: () => { const s2 = store(); const h2 = s2.state.home_care.find(x => x.id === hcId); if (h2) { h2.last_done_on = prev.last; h2.next_due_on = prev.next; } s2.state.home_care_logs = s2.state.home_care_logs.filter(l => l.id !== log.id); s2.save('undo'); } });
+}
+
+// v1.2.7 — 홈 '임박' 시트 등 다른 화면에서도 같은 케어 완료 처리를 바로 쓸 수 있는 공용 진입점.
+//  careKey: getUpcoming() 이 붙는 'hc-<id>' | 'cons-<id>' | 'ap-<taskId>' · ref: 가전 작업이면 applianceId
+//  완료 시 next_due_on 을 다음 주기로 넘기고 로그를 남기며, 되돌리기 토스트는 기존 함수 그대로 띄운다.
+export function completeCare(careKey, ref = null) {
+  const st = window.__rakhome && window.__rakhome.store;
+  if (!st) return false;
+  const state = st.state;
+  const k = String(careKey || '');
+  if (k.startsWith('hc-')) {
+    const id = k.slice(3);
+    if (!(state.home_care || []).some(x => x.id === id)) return false;
+    completeHomeCare(state, id);
+    return true;
+  }
+  if (k.startsWith('cons-')) {
+    const id = k.slice(5);
+    if (!(state.consumables || []).some(x => x.id === id)) return false;
+    completeConsumableCycle(state, id);
+    return true;
+  }
+  if (k.startsWith('ap-')) {
+    const tid = k.slice(3);
+    const ap = (state.appliances || []).find(a => a.id === ref && (a.tasks || []).some(t => t.id === tid))
+      || (state.appliances || []).find(a => (a.tasks || []).some(t => t.id === tid));
+    if (!ap) return false;
+    const tk = (ap.tasks || []).find(t => t.id === tid);
+    if (!tk.cycle_days) { completeApplianceTask(state, ap.id, tid); return false; } // 기존 안내 토스트('주기가 미확인…') 그대로
+    completeApplianceTask(state, ap.id, tid);
+    return true;
+  }
+  return false;
 }
 
 // ── 소진 예상일 ───────────────────────────────

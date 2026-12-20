@@ -214,21 +214,41 @@ textarea.input { min-height: 72px; resize: vertical; line-height: 1.4; }
 .sb-sub { font-size: 11px; color: var(--muted); font-weight: 600; margin-top: 1px; }
 .cal-nav { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 0; }
 .cal-nav-title { font-size: 16px; font-weight: 800; }
-.cal-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; margin-bottom: 4px; }
+.cal-weekdays { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; margin-bottom: 4px; }
 .cal-weekdays span { text-align: center; font-size: 11px; font-weight: 700; color: var(--muted); padding: 2px 0; }
 .cal-weekdays span.sun { color: var(--danger-text); }
 .cal-weekdays span.sat { color: var(--me); }
-.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
-.cal-cell { min-height: 58px; min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--card); padding: 3px 3px 2px; display: flex; flex-direction: column; gap: 1px; text-align: left; overflow: hidden; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.cal-wrap.card.tight { padding-left: 6px; padding-right: 6px; }
+.cal-cell { min-height: 78px; min-width: 0; border: 1px solid var(--line); border-radius: 8px; background: var(--card); padding: 4px 2px 4px; display: flex; flex-direction: column; gap: 1px; text-align: left; overflow: hidden; position: relative; }
 .cal-cell.out { opacity: .38; }
-.cal-cell.sel { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
-.cal-top { display: flex; align-items: center; justify-content: space-between; min-height: 18px; }
-.cal-d { font-size: 12px; font-weight: 800; line-height: 18px; min-width: 18px; height: 18px; text-align: center; border-radius: 5px; font-variant-numeric: tabular-nums; }
+.cal-cell.sel { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: color-mix(in srgb, var(--accent) 6%, var(--card)); }
+.cal-top { display: flex; align-items: center; justify-content: space-between; min-height: 20px; gap: 2px; }
+.cal-d { font-size: 13px; font-weight: 800; line-height: 20px; min-width: 20px; height: 20px; text-align: center; border-radius: 50%; font-variant-numeric: tabular-nums; flex: none; }
 .cal-d.sun, .cal-d.hol { color: var(--danger-text); }
 .cal-d.sat { color: var(--me); }
-.cal-cell.today .cal-d { background: var(--accent); color: var(--accent-fg); }
-.cal-dots { display: flex; gap: 2px; align-items: center; }
-.cal-more { font-size: 8px; line-height: 1; font-weight: 800; color: var(--muted); }
+.cal-cell.today .cal-d { background: var(--accent); color: var(--accent-fg); min-width: 20px; width: 20px; }
+.cal-dots { display: flex; gap: 2px; align-items: center; overflow: hidden; }
+.cal-more { font-size: 9px; line-height: 1; font-weight: 800; color: var(--muted); flex: none; padding: 1px 2px 0; text-align: right; }
+.cal-more-x { font-size: 8px; line-height: 1; font-weight: 800; color: var(--muted); }
+/* v1.2.7 — 달력 칸 텍스트 칩 + 긴 기간 1줄 슬림 배지 */
+.cal-chips { display: flex; flex-direction: column; gap: 2px; margin-top: 2px; min-width: 0; flex: 1; align-items: stretch; justify-content: flex-start; }
+.cal-chip { display: block; height: 14px; line-height: 14px; padding: 0 1px 0 2px; border-left: 2px solid currentColor; border-radius: 0 4px 4px 0; font-size: 9px; font-weight: 800; letter-spacing: -.03em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.cal-chip.me { color: var(--cal-me); background: color-mix(in srgb, var(--cal-me) 12%, transparent); }
+.cal-chip.wife { color: var(--cal-wife); background: color-mix(in srgb, var(--cal-wife) 12%, transparent); }
+.cal-chip.shared { color: var(--cal-shared); background: color-mix(in srgb, var(--cal-shared) 12%, transparent); }
+.cal-chip.plan { color: var(--accent-text); background: var(--accent-soft); border-left-color: var(--accent); }
+.cal-chip.leave { color: #92400E; background: rgba(180, 83, 9, .14); border-left-color: var(--cal-leave); }
+html[data-theme="dark"] .cal-chip.leave { color: #FCD34D; background: rgba(251, 191, 36, .18); }
+.cal-chip.timed { font-weight: 800; }
+.cal-multi { position: absolute; left: 2px; right: 2px; bottom: 1px; height: 2px; border-radius: 2px; background: var(--cal-leave); opacity: .85; }
+.cal-periods { display: flex; align-items: center; gap: 4px; margin: 2px 0 4px; min-width: 0; }
+.cal-period-badge { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; height: 28px; padding: 0 8px; border-radius: 8px; background: rgba(180, 83, 9, .10); border: 1px solid rgba(180, 83, 9, .24); color: #92400E; font-size: 12px; font-weight: 800; }
+html[data-theme="dark"] .cal-period-badge { background: rgba(251, 191, 36, .14); border-color: rgba(251, 191, 36, .30); color: #FCD34D; }
+.cpb-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--cal-leave); flex: none; }
+.cpb-dot:not(.on) { background: transparent; box-shadow: inset 0 0 0 1.5px var(--cal-leave); }
+.cpb-text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cpb-more { flex: none; font-size: 11px; font-weight: 800; color: var(--muted); }
 /* v1.2.1: 달력 셀·아래 목록이 같은 색 변수(--cal-*)를 쓴다 (1:1 매칭) */
 :root { --cal-me: #2563EB; --cal-wife: #BE185D; --cal-shared: #0F766E; --cal-leave: #B45309; --cal-tx: #6B7280; --cal-cycle: #E11D48; --cal-fertile: #059669; --cal-ovul: #7C3AED; --cal-pill: #0284C7; --cal-intimacy: #DB2777; --cal-memory: #EA580C; }
 html[data-theme="dark"] { --cal-me: #60A5FA; --cal-wife: #F472B6; --cal-shared: #5EEAD4; --cal-leave: #FBBF24; --cal-tx: #9CA3AF; --cal-cycle: #FB7185; --cal-fertile: #34D399; --cal-ovul: #A78BFA; --cal-pill: #38BDF8; --cal-intimacy: #F472B6; --cal-memory: #FB923C; }
@@ -253,8 +273,8 @@ html[data-theme="dark"] { --cal-me: #60A5FA; --cal-wife: #F472B6; --cal-shared: 
 .ev-bar.me { background: var(--cal-me); } .ev-bar.wife { background: var(--cal-wife); } .ev-bar.shared { background: var(--cal-shared); }
 .ev-mini { font-size: 9px; font-weight: 700; padding: 0 2px; border-radius: 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 12px; }
 .ev-mini.me { background: var(--me-bg); color: var(--me); } .ev-mini.wife { background: var(--wife-bg); color: var(--wife); } .ev-mini.shared { background: var(--shared-bg); color: var(--shared); }
-.cal-amt { font-size: 10px; font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; line-height: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cal-amt.exp { color: var(--text); } .cal-amt.inc { color: var(--ok-text); }
+.cal-amt { font-size: 10px; font-weight: 800; font-variant-numeric: tabular-nums; text-align: right; line-height: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: auto; color: var(--muted); }
+.cal-amt.exp { color: var(--muted); } .cal-amt.inc { color: var(--ok-text); }
 .cal-wrap { min-width: 0; }
 .detail-panel { margin-top: 8px; }
 .detail-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
@@ -266,6 +286,10 @@ html[data-theme="dark"] { --cal-me: #60A5FA; --cal-wife: #F472B6; --cal-shared: 
 .entry-main { flex: 1; min-width: 0; }
 .entry-title { font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
 .entry-sub { font-size: 12px; color: var(--muted); font-weight: 600; }
+/* v1.2.7 — 홈 '임박' 시트: 케어 완료 버튼 */
+.up-actions { display: flex; align-items: center; gap: 6px; flex: none; }
+.up-actions .btn.care-done { min-height: 38px; height: 38px; padding: 0 12px; font-size: 13px; font-weight: 800; border-radius: 9px; }
+@media (max-width: 360px) { .up-actions { gap: 4px; } .up-actions .btn.care-done { padding: 0 9px; font-size: 12.5px; } }
 .entry-amt { font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 14px; }
 .entry-amt.inc { color: var(--ok-text); } .entry-amt.trf { color: var(--muted); }
 .check-circle { width: 28px; height: 28px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--card); display: inline-flex; align-items: center; justify-content: center; font-size: 13px; flex: none; padding: 0; }
@@ -364,7 +388,7 @@ html[data-theme="dark"] .toast .toast-btn { color: #B43F48; }
   .cal-layout { display: grid; grid-template-columns: minmax(0, 1.12fr) minmax(0, .88fr); gap: 12px; align-items: start; }
   .cal-layout .detail-panel { margin-top: 0; position: sticky; top: 68px; }
   .assets-layout { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 12px; align-items: start; }
-  .cal-cell { min-height: 66px; }
+  .cal-cell { min-height: 84px; }
   .app-main { padding: 16px 16px 28px; }
   .fab { right: calc(50% - 560px + 16px); }
   .sheet { max-width: 600px; }
@@ -374,7 +398,7 @@ html[data-theme="dark"] .toast .toast-btn { color: #B43F48; }
   .form-grid { grid-template-columns: 1fr; }
   .sb-val { font-size: 14px; }
   .hero-num { font-size: 26px; }
-  .cal-cell { min-height: 52px; }
+  .cal-cell { min-height: 72px; }
   .cal-amt { font-size: 9px; }
 }
 
@@ -433,25 +457,31 @@ html[data-theme="dark"] .cal-cell.ovul-day { background: rgba(167, 139, 250, .16
 .widget-dotline { display: flex; flex-wrap: wrap; gap: 4px; }
 .widget-chip { font-size: 10.5px; font-weight: 800; padding: 2px 6px; border-radius: 6px; background: var(--accent-soft); color: var(--accent-text); }
 html[data-theme="dark"] .widget-preview.w-light .widget-chip { color: #B43F48; background: rgba(201, 74, 83, .12); }
-/* v1.2.6 — ④ 4×4 월간 달력 + 이번 주 위젯 미리보기 */
+/* v1.2.6 — ④ 4×4 월간 달력 + 이번 주 위젯 미리보기 (v1.2.7: 칸 아래 초단축 칩 · 헤더 배지 · 5행 최적화) */
 .widget-month { display: flex; flex-direction: column; gap: 4px; }
-.wm-head { font-size: 13.5px; font-weight: 800; color: var(--accent-text); line-height: 1.25; }
+.wm-head-row { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-width: 0; }
+.wm-head { font-size: 13.5px; font-weight: 800; color: var(--accent-text); line-height: 1.25; flex: 1; min-width: 0; }
+.wm-period { flex: none; font-size: 10px; font-weight: 800; padding: 1px 6px; border-radius: 999px; background: var(--accent-soft); color: var(--accent-text); white-space: nowrap; }
 .wm-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
 .wm-wd { text-align: center; font-size: 10px; font-weight: 700; color: var(--muted); line-height: 1.4; }
-.wm-wd.sun, .wm-day.sun { color: #C94A53; }
-.wm-wd.sat, .wm-day.sat { color: #2563EB; }
-.wm-day { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 21px; font-size: 11px; font-weight: 700; line-height: 1.1; }
+.wm-wd.sun, .wm-day.sun .wm-num { color: #C94A53; }
+.wm-wd.sat, .wm-day.sat .wm-num { color: #2563EB; }
+.wm-day { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 27px; font-size: 11px; font-weight: 700; line-height: 1.1; min-width: 0; }
 .wm-day.out { opacity: .38; }
-.wm-day.today { background: var(--accent); color: var(--accent-fg); border-radius: 9px; }
-.wm-dot { display: block; width: 4px; height: 4px; border-radius: 50%; margin-top: 1px; background: transparent; }
-.wm-dot.on { background: var(--accent); }
-.wm-day.today .wm-dot.on { background: var(--accent-fg); }
+.wm-num { display: flex; align-items: center; justify-content: center; min-width: 18px; height: 15px; font-size: 10.5px; font-weight: 800; border-radius: 9px; }
+.wm-day.today .wm-num { background: var(--accent); color: var(--accent-fg); padding: 0 4px; }
+.wm-chip { display: block; max-width: 100%; height: 10px; line-height: 10px; font-size: 8px; font-style: normal; font-weight: 700; letter-spacing: -.04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.wm-chip.on { color: var(--text); }
+.widget-preview.w-light .wm-chip.on { color: #333333; }
+.widget-preview.w-dark .wm-chip.on { color: #E0E0E0; }
 .wm-week-head { font-size: 11px; font-weight: 800; color: var(--accent-text); margin-top: 2px; }
 .wm-ev { font-size: 11px; font-weight: 600; line-height: 1.45; }
 .wm-ev-date { font-weight: 800; color: var(--accent-text); margin-right: 5px; }
+.wm-ev-time { color: var(--muted); font-weight: 700; margin-left: 4px; font-variant-numeric: tabular-nums; }
 .widget-preview.w-light .wm-head, .widget-preview.w-light .wm-week-head, .widget-preview.w-light .wm-ev-date { color: #B43F48; }
+.widget-preview.w-light .wm-day.today .wm-num { color: #FFFFFF; }
 .widget-preview.w-dark .wm-head, .widget-preview.w-dark .wm-week-head, .widget-preview.w-dark .wm-ev-date { color: #F07178; }
-.widget-preview.w-dark .wm-day.today { color: #1A1012; }
+.widget-preview.w-dark .wm-day.today .wm-num { color: #1A1012; }
 
 /* ── 부부 히어로 카드 (비공개 사진) ─────────────────────────────── */
 .couple-hero { position: relative; height: 144px; border-radius: 12px; overflow: hidden; border: 1px solid var(--accent-line); background: var(--card); display: block; width: 100%; padding: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; }

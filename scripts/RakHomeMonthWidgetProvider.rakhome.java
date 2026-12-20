@@ -15,20 +15,24 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * 락홈 v1.2.6 — ④ 4×4 월간 달력 + 이번 주 위젯.
+ * 락홈 v1.2.7 — ④ 4×4 월간 달력 + 이번 주 위젯 (v1.2.6 디자인 → v1.2.7 텍스트 칩·기간 배지·5행 최적화).
  *
- * · 상단 '2026년 12월' 헤더(포인트 색) + 요일 행(일 월 화 수 목 금 토 — 일요일 코랄/빨강 · 토요일 블루)
- * · 중간 고정 6행 × 7열(42칸) — 날짜 숫자 · 오늘은 둥근 포인트 알약 배경 + 오늘 글자색 · 일정 있는 날은 날짜 아래 '•' 점
- * · 하단 '이번 주' 헤더 + 이번 주(일~토 7일) 실제 일정 텍스트 최대 6줄 (없으면 '이번 주 일정이 없습니다' 한 줄)
+ * · 상단 '2026년 12월' 헤더(포인트 색) + 오른쪽 초슬림 긴 기간 배지('질병휴직 D-70' — 15일 이상 기간 일정만)
+ *   + 요일 행(일 월 화 수 목 금 토 — 일요일 코랄/빨강 · 토요일 블루)
+ * · 중간 6행(mw_row0~5) × 7열 42칸 — 날짜 숫자(mw_d{i}) + 날짜 아래 초단축 일정 키워드 칩(mw_chip{i}, 최대 4자 · '+N')
+ *   · 칩은 JS compactCalendarChipTitle() 결과(payload.month.days[i].chipText) — 긴 기간 일정은 칸에 넣지 않는다
+ *   · 6번째 주가 전부 다른 달이면 payload.month.rows=5(또는 4) → 해당 행을 GONE 으로 줄여 칸 높이를 키운다
+ *   · 예전(v1.2.6) payload 처럼 chipText 가 없으면 hasEvent 일 때 '•' 로 대체(하위 호환)
+ * · 하단 '이번 주' 헤더 + 이번 주(일~토 7일) 실제 일정 텍스트(6행 월 최대 4줄 · 5행 월 5줄 · 4행 월 6줄, 없으면 '이번 주 일정이 없습니다')
  *   + footer '오늘 지출 · 남은 생활비' + '+ 빠른 입력' 알약 버튼(rakhom://quick-add)
+ * · 위젯 본문(mw_root)을 누르면 rakhom://tab/calendar → 락홈 앱의 '달력' 탭으로 바로 이동한다 (v1.2.7).
  * · 내용은 SharedPreferences("rakhome_widget") 의 payload.month · scheduleFoot 를 쓴다.
  * · 모든 레이아웃 태그는 @RemoteView 허용 태그(FrameLayout·LinearLayout·TextView)만 사용한다 — android.view.View 금지.
- * · 위젯 어디를 눌러도 락홈 앱이 열린다.
  */
 public class RakHomeMonthWidgetProvider extends AppWidgetProvider {
 
   private static final int CELLS = 42;
-  private static final int WEEK_ROWS = 6;
+  private static final int ROWS = 6;
   private static final int[] DAY_IDS = {
     R.id.mw_d0, R.id.mw_d1, R.id.mw_d2, R.id.mw_d3, R.id.mw_d4, R.id.mw_d5, R.id.mw_d6,
     R.id.mw_d7, R.id.mw_d8, R.id.mw_d9, R.id.mw_d10, R.id.mw_d11, R.id.mw_d12, R.id.mw_d13,
@@ -37,14 +41,15 @@ public class RakHomeMonthWidgetProvider extends AppWidgetProvider {
     R.id.mw_d28, R.id.mw_d29, R.id.mw_d30, R.id.mw_d31, R.id.mw_d32, R.id.mw_d33, R.id.mw_d34,
     R.id.mw_d35, R.id.mw_d36, R.id.mw_d37, R.id.mw_d38, R.id.mw_d39, R.id.mw_d40, R.id.mw_d41,
   };
-  private static final int[] DOT_IDS = {
-    R.id.mw_dot0, R.id.mw_dot1, R.id.mw_dot2, R.id.mw_dot3, R.id.mw_dot4, R.id.mw_dot5, R.id.mw_dot6,
-    R.id.mw_dot7, R.id.mw_dot8, R.id.mw_dot9, R.id.mw_dot10, R.id.mw_dot11, R.id.mw_dot12, R.id.mw_dot13,
-    R.id.mw_dot14, R.id.mw_dot15, R.id.mw_dot16, R.id.mw_dot17, R.id.mw_dot18, R.id.mw_dot19, R.id.mw_dot20,
-    R.id.mw_dot21, R.id.mw_dot22, R.id.mw_dot23, R.id.mw_dot24, R.id.mw_dot25, R.id.mw_dot26, R.id.mw_dot27,
-    R.id.mw_dot28, R.id.mw_dot29, R.id.mw_dot30, R.id.mw_dot31, R.id.mw_dot32, R.id.mw_dot33, R.id.mw_dot34,
-    R.id.mw_dot35, R.id.mw_dot36, R.id.mw_dot37, R.id.mw_dot38, R.id.mw_dot39, R.id.mw_dot40, R.id.mw_dot41,
+  private static final int[] CHIP_IDS = {
+    R.id.mw_chip0, R.id.mw_chip1, R.id.mw_chip2, R.id.mw_chip3, R.id.mw_chip4, R.id.mw_chip5, R.id.mw_chip6,
+    R.id.mw_chip7, R.id.mw_chip8, R.id.mw_chip9, R.id.mw_chip10, R.id.mw_chip11, R.id.mw_chip12, R.id.mw_chip13,
+    R.id.mw_chip14, R.id.mw_chip15, R.id.mw_chip16, R.id.mw_chip17, R.id.mw_chip18, R.id.mw_chip19, R.id.mw_chip20,
+    R.id.mw_chip21, R.id.mw_chip22, R.id.mw_chip23, R.id.mw_chip24, R.id.mw_chip25, R.id.mw_chip26, R.id.mw_chip27,
+    R.id.mw_chip28, R.id.mw_chip29, R.id.mw_chip30, R.id.mw_chip31, R.id.mw_chip32, R.id.mw_chip33, R.id.mw_chip34,
+    R.id.mw_chip35, R.id.mw_chip36, R.id.mw_chip37, R.id.mw_chip38, R.id.mw_chip39, R.id.mw_chip40, R.id.mw_chip41,
   };
+  private static final int[] ROW_IDS = { R.id.mw_row0, R.id.mw_row1, R.id.mw_row2, R.id.mw_row3, R.id.mw_row4, R.id.mw_row5 };
   private static final int[] WD_IDS = { R.id.mw_wd0, R.id.mw_wd1, R.id.mw_wd2, R.id.mw_wd3, R.id.mw_wd4, R.id.mw_wd5, R.id.mw_wd6 };
   private static final int[] EV_IDS = { R.id.mw_ev1, R.id.mw_ev2, R.id.mw_ev3, R.id.mw_ev4, R.id.mw_ev5, R.id.mw_ev6 };
 
@@ -88,7 +93,8 @@ public class RakHomeMonthWidgetProvider extends AppWidgetProvider {
 
   public static RemoteViews buildViews(Context ctx) {
     RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_rakhome_month);
-    RakHomeWidgetProvider.attachLaunchClick(ctx, v, R.id.mw_root, 7250);
+    // v1.2.7: 달력 위젯 본문 탭 → rakhom://tab/calendar → 앱의 '달력' 탭으로 이동
+    RakHomeWidgetProvider.attachTabClick(ctx, v, R.id.mw_root, 7250, "calendar");
     attachQuickAddClick(ctx, v);
 
     JSONObject p = RakHomeWidgetProvider.readPayload(ctx);
@@ -97,6 +103,7 @@ public class RakHomeMonthWidgetProvider extends AppWidgetProvider {
     boolean dark = RakHomeWidgetProvider.isDark(p);
     boolean emerald = RakHomeWidgetProvider.isEmerald(p);
     int ink = RakHomeWidgetProvider.inkColor(dark);
+    int rowInk = RakHomeWidgetProvider.rowColor(dark);
     int muted = RakHomeWidgetProvider.mutedColor(dark);
     int accentText = RakHomeWidgetProvider.accentTextColor(dark, emerald);
     int divider = RakHomeWidgetProvider.dividerColor(dark);
@@ -106,6 +113,8 @@ public class RakHomeMonthWidgetProvider extends AppWidgetProvider {
 
     v.setInt(R.id.mw_root, "setBackgroundResource", RakHomeWidgetProvider.rootBgResource(dark));
     v.setTextColor(R.id.mw_head, accentText);
+    v.setTextColor(R.id.mw_period, accentText);
+    v.setInt(R.id.mw_period, "setBackgroundResource", RakHomeWidgetProvider.pillDrawable(dark, emerald));
     v.setTextColor(R.id.mw_week_head, accentText);
     v.setTextColor(R.id.mw_week_empty, muted);
     v.setTextColor(R.id.mw_foot, muted);
@@ -118,13 +127,24 @@ public class RakHomeMonthWidgetProvider extends AppWidgetProvider {
     }
     for (int i = 0; i < CELLS; i++) {
       v.setTextColor(DAY_IDS[i], ink);
-      v.setTextColor(DOT_IDS[i], accentText);
+      v.setTextColor(CHIP_IDS[i], rowInk);
     }
 
     JSONObject m = null;
     try { m = p.optJSONObject("month"); } catch (Exception ignored) {}
     if (m != null) {
       v.setTextViewText(R.id.mw_head, RakHomeWidgetProvider.text(m, "label", "월간 달력"));
+      // v1.2.7: 긴 기간 일정(15일+) 배지 — 없으면 숨긴다
+      String period = RakHomeWidgetProvider.text(m, "periodBadge", "");
+      v.setTextViewText(R.id.mw_period, period);
+      v.setViewVisibility(R.id.mw_period, period.isEmpty() ? View.GONE : View.VISIBLE);
+      // v1.2.7: 5/6행 최적화 — 뒤쪽 주가 전부 다른 달이면 rows 가 5(또는 4)
+      int rows = m.optInt("rows", ROWS);
+      if (rows < 4) rows = 4;
+      if (rows > ROWS) rows = ROWS;
+      for (int r = 0; r < ROWS; r++) {
+        v.setViewVisibility(ROW_IDS[r], r < rows ? View.VISIBLE : View.GONE);
+      }
       JSONArray days = null;
       try { days = m.optJSONArray("days"); } catch (Exception ignored) {}
       for (int i = 0; i < CELLS; i++) {
@@ -132,7 +152,7 @@ public class RakHomeMonthWidgetProvider extends AppWidgetProvider {
         if (days != null && i < days.length()) { try { d = days.optJSONObject(i); } catch (Exception ignored) {} }
         if (d == null) {
           v.setTextViewText(DAY_IDS[i], "");
-          v.setTextViewText(DOT_IDS[i], "");
+          v.setTextViewText(CHIP_IDS[i], "");
           v.setInt(DAY_IDS[i], "setBackgroundResource", 0);
           continue;
         }
@@ -141,7 +161,6 @@ public class RakHomeMonthWidgetProvider extends AppWidgetProvider {
         boolean inMonth = d.optBoolean("inMonth", true);
         boolean isSun = d.optBoolean("isSun", false);
         boolean isSat = d.optBoolean("isSat", false);
-        boolean hasEvent = d.optBoolean("hasEvent", false);
         if (isToday) {
           v.setInt(DAY_IDS[i], "setBackgroundResource", todayDrawable(dark, emerald));
           v.setTextColor(DAY_IDS[i], todayInk);
@@ -149,12 +168,18 @@ public class RakHomeMonthWidgetProvider extends AppWidgetProvider {
           v.setInt(DAY_IDS[i], "setBackgroundResource", 0);
           v.setTextColor(DAY_IDS[i], !inMonth ? muted : isSun ? sun : isSat ? sat : ink);
         }
-        v.setTextViewText(DOT_IDS[i], hasEvent ? "•" : "");
+        // v1.2.7: 날짜 아래 초단축 일정 키워드 칩 (없으면 '' — 예전 payload 는 hasEvent → '•')
+        String chip = "";
+        try { chip = d.optString("chipText", ""); } catch (Exception ignored) {}
+        if (chip == null) chip = "";
+        if (chip.isEmpty() && d.optBoolean("hasEvent", false)) chip = "•";
+        v.setTextViewText(CHIP_IDS[i], chip);
       }
       JSONArray evs = null;
       try { evs = m.optJSONArray("weekEvents"); } catch (Exception ignored) {}
-      int n = evs == null ? 0 : Math.min(WEEK_ROWS, evs.length());
-      for (int i = 0; i < WEEK_ROWS; i++) {
+      int weekMax = rows == 4 ? 6 : rows == 5 ? 5 : 4;
+      int n = evs == null ? 0 : Math.min(weekMax, evs.length());
+      for (int i = 0; i < 6; i++) {
         JSONObject e = null;
         if (i < n) { try { e = evs.optJSONObject(i); } catch (Exception ignored) {} }
         if (e == null) {
@@ -164,6 +189,8 @@ public class RakHomeMonthWidgetProvider extends AppWidgetProvider {
         v.setViewVisibility(EV_IDS[i], View.VISIBLE);
         v.setTextColor(EV_IDS[i], ink);
         String line = (RakHomeWidgetProvider.text(e, "dateLabel", "") + " " + RakHomeWidgetProvider.text(e, "title", "")).trim();
+        String time = RakHomeWidgetProvider.text(e, "time", "");
+        if (!time.isEmpty()) line = (line + " " + time).trim();
         v.setTextViewText(EV_IDS[i], line);
       }
       v.setViewVisibility(R.id.mw_week_empty, n == 0 ? View.VISIBLE : View.GONE);

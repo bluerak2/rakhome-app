@@ -23,7 +23,7 @@ import org.json.JSONObject;
  *  4일 모두 일정이 없으면 '일정 없음' 4행 대신 '앞으로 4일간 일정이 없습니다' 한 줄(ws_empty)로 보여 준다.
  * · '+ 빠른 입력' 탭 → MainActivity 를 rakhom://quick-add (extra rakhome_quick_add=true) 로 열어
  *   앱 부팅 후 지출/수입 추가 시트가 바로 열린다.
- * · 나머지 탭(어디를 눌러도) → 락홈 앱 실행.
+ * · v1.2.7: 그 밖의 본문(어디를 눌러도) 탭 → rakhom://tab/calendar 로 앱의 '달력' 탭이 열린다.
  * · 내용은 SharedPreferences("rakhome_widget") 의 payload.days / scheduleFoot / todaySpend 를 쓴다.
  */
 public class RakHomeScheduleWidgetProvider extends AppWidgetProvider {
@@ -76,7 +76,8 @@ public class RakHomeScheduleWidgetProvider extends AppWidgetProvider {
 
   public static RemoteViews buildViews(Context ctx) {
     RemoteViews v = new RemoteViews(ctx.getPackageName(), R.layout.widget_rakhome_schedule);
-    RakHomeWidgetProvider.attachLaunchClick(ctx, v, R.id.ws_root, 7230);
+    // v1.2.7: 위젯 본문 탭 → rakhom://tab/calendar → 앱의 '달력' 탭 ( '+ 빠른 입력' 알약은 quick-add 유지)
+    RakHomeWidgetProvider.attachTabClick(ctx, v, R.id.ws_root, 7230, "calendar");
     attachQuickAddClick(ctx, v);
 
     JSONObject p = RakHomeWidgetProvider.readPayload(ctx);

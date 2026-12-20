@@ -1,4 +1,4 @@
-// 락홈 v1.2.6 — Android 홈 화면 위젯 4종 동기화 (window.RakHomeWidget 브리지)
+// 락홈 v1.2.7 — Android 홈 화면 위젯 4종 동기화 (window.RakHomeWidget 브리지)
 //  ① 4×2 다가오는 4일 (RakHomeScheduleWidgetProvider) · ② 2×2 남은 생활비·예산 (RakHomeWidgetProvider) · ③ 2×2 임박 D-day (RakHomeDdayWidgetProvider) · ④ 4×4 월간 달력 (RakHomeMonthWidgetProvider)
 // · 앱 시작 · 저장/데이터 변경 · 테마 변경 때 0.8초 debounce 로 요약 JSON 을 네이티브 위젯 4종에 푸시한다.
 // · 웹(PWA)에는 브리지가 없으므로 아무 것도 하지 않는다.

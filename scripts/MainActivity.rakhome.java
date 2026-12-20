@@ -62,6 +62,9 @@ public class MainActivity extends BridgeActivity {
     // v1.2.3: 위젯 4×2 '+ 빠른 입력' → rakhom://quick-add 로 열린 경우(콜드 스타트) 대기 플래그를 남긴다.
     // JS 부팅이 끝나면 window.RakHomeWidget.consumeQuickAdd() 가 이 값을 읽어 지출/수입 추가 시트를 연다.
     handleQuickAddIntent(getIntent(), false);
+    // v1.2.7: 위젯 본문 탭 → rakhom://tab/calendar 로 열린 경우(콜드 스타트) 대기 값을 남긴다.
+    // JS 부팅(startUI · PIN 해제 후 포함)이 window.RakHomeWidget.consumeOpenTab() 을 읽어 달력 탭으로 이동한다.
+    handleOpenTabIntent(getIntent(), false);
   }
 
   @Override
@@ -70,6 +73,49 @@ public class MainActivity extends BridgeActivity {
     try { setIntent(intent); } catch (Exception e) {}
     // 앱이 이미 떠 있을 때 위젯 '+ 빠른 입력'을 누르면 바로 JS 훅을 호출한다.
     handleQuickAddIntent(intent, true);
+    // v1.2.7: 앱이 이미 떠 있을 때 위젯 본문을 누르면 바로 window.onRakHomeOpenTab(tab) 를 호출한다.
+    handleOpenTabIntent(intent, true);
+  }
+
+  // ── v1.2.7: 위젯 탭 인텐트(rakhom://tab/<tab> · extra rakhom_open_tab) 처리 ──
+  private static String parseOpenTab(Intent i) {
+    if (i == null) return null;
+    try {
+      String t = i.getStringExtra(RakHomeWidgetProvider.EXTRA_OPEN_TAB);
+      if (t == null || t.trim().isEmpty()) {
+        Uri u = i.getData();
+        if (u != null && "rakhome".equals(u.getScheme()) && "tab".equals(u.getHost())) {
+          String p = u.getPath();
+          if (p != null) t = p.replace("/", "").trim();
+        }
+      }
+      if (t == null) return null;
+      t = t.trim().toLowerCase();
+      if (!t.matches("[a-z]{2,16}")) return null;
+      return t;
+    } catch (Exception e) { return null; }
+  }
+
+  private void handleOpenTabIntent(Intent intent, boolean dispatchNow) {
+    try {
+      String tab = parseOpenTab(intent);
+      if (tab == null) return;
+      getSharedPreferences(RakHomeWidgetProvider.PREFS, Context.MODE_PRIVATE).edit()
+        .putString(RakHomeWidgetProvider.KEY_OPEN_TAB, tab).apply();
+      if (dispatchNow) dispatchOpenTabJs(tab);
+    } catch (Exception e) {
+      android.util.Log.w("RakHome", "open tab intent failed: " + e.getMessage());
+    }
+  }
+
+  private void dispatchOpenTabJs(String tab) {
+    try {
+      if (bridge == null || bridge.getWebView() == null) return;
+      final String t = tab == null ? "" : tab.replaceAll("[^a-z]", "");
+      if (t.isEmpty()) return;
+      final WebView wv = bridge.getWebView();
+      wv.post(() -> { try { wv.evaluateJavascript("window.onRakHomeOpenTab && window.onRakHomeOpenTab('" + t + "')", null); } catch (Exception e) {} });
+    } catch (Exception e) {}
   }
 
   // ── v1.2.3: 위젯 '+ 빠른 입력' 인텐트(rakhom://quick-add · extra rakhom_quick_add) 처리 ──
@@ -256,6 +302,17 @@ public class MainActivity extends BridgeActivity {
         if (p) sp.edit().putBoolean(RakHomeWidgetProvider.KEY_QUICK_ADD, false).apply();
         return p;
       } catch (Exception e) { return false; }
+    }
+
+    // v1.2.7: 위젯 본문 탭 대기 탭 소비 — JS 부팅(startUI · PIN 해제 후 포함)이 탭 이름을 받으면 그 탭으로 이동한다.
+    @JavascriptInterface
+    public String consumeOpenTab() {
+      try {
+        SharedPreferences sp = act.getSharedPreferences(RakHomeWidgetProvider.PREFS, Context.MODE_PRIVATE);
+        String t = sp.getString(RakHomeWidgetProvider.KEY_OPEN_TAB, "");
+        if (t != null && !t.isEmpty()) sp.edit().remove(RakHomeWidgetProvider.KEY_OPEN_TAB).apply();
+        return t == null ? "" : t;
+      } catch (Exception e) { return ""; }
     }
 
     @JavascriptInterface

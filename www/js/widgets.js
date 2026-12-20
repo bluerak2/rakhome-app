@@ -39,10 +39,101 @@ export function widgetDedupeTitle(title, profile) {
   return t || orig;
 }
 
-// v1.2.6 — 4×4 '월간 달력 + 이번 주' 위젯용 데이터.
-//  · days: 6행 × 7열 = 42칸(일요일 시작) — { d, inMonth, isToday, hasEvent, isSun, isSat }
-//  · weekEvents: 이번 주(일~토 7일, 오늘 포함) 실제 일정 — [{ date, dateLabel: '12/21 (월)', title }] 최대 6건
-//  · 일정 있는 날 점은 완료되지 않은 state.events 기준, 이번 주 목록도 같은 기준(날짜·시간 순).
+// v1.2.7 — 기간 일정 분류: 단발(1일) · 짧은 다일(2~14일) · 긴 기간(15일 이상)
+//  · 긴 기간(휴직 등)은 달력 칸에 매일 반복하지 않는다 — 앱 달력은 상단 1줄 슬림 배지, 위젯은 헤더 배지로만.
+export const LONG_PERIOD_MIN_DAYS = 15;
+export function leaveSpanDays(l) {
+  if (!l || !l.start_date || !l.end_date) return 1;
+  const d = diffDays(l.start_date, l.end_date);
+  return d != null && d >= 0 ? d + 1 : 1;
+}
+
+// v1.2.7 — 달력 칸용 초단축 칩 제목 (앱 달력·위젯 공용, 최대 4자).
+//  연도·날짜 접두, 괄호·태그, '납부/자동이체/결제/확인/시작/종료/시험/결과/여행/약속' 같은 꼬리,
+//  소유자 표기를 떼고 남은 말에서 첫 낱말(2~4자)을 쓴다. 예: '2026-12 관리비 납부' → '관리비',
+//  '시험 A(75점 예상)' → '시험', 'A 도쿄 여행' → '도쿄', '크리스마스' → '크리스'.
+export function compactCalendarChipTitle(title, profile, max = 4) {
+  let t = String(title == null ? '' : title).replace(/\s+/g, ' ').trim();
+  if (!t) return '';
+  t = t.replace(/\[[^\]]*\]/g, ' ');          // [개봉] 같은 태그 제거
+  t = t.replace(/\([^)]*\)/g, ' ');           // (2027-02-28) · (75, 100점 예상) 같은 괄호 제거
+  t = compactWidgetTitle(t);                  // 연도 접두 · 납부/자동이체/만기·갱신/해지 예정 · 확인 · 종료/시작 꼬리 정리
+  const names = [memberName(profile, 'me'), memberName(profile, 'wife'), '본인', '아내', '공동']
+    .map(x => String(x || '').trim()).filter(Boolean).sort((a, b) => b.length - a.length);
+  for (const n of names) {
+    if (t === n) { t = ''; break; }
+    if (t.startsWith(n + ' ')) {
+      const rest = t.slice(n.length + 1).trim();
+      // '아내 생일' · '본인 생일' 처럼 남는 말이 생일/생신뿐이면 소유자 표기를 남긴다
+      if (rest && !/^(생일|생신)$/.test(rest)) { t = rest; break; }
+    }
+  }
+  t = t.replace(/^\d{1,2}월\s+/, ''); // '11월 관리비' → '관리비'
+  t = t.replace(/\s*(결제|납부|자동이체|이체|만기|갱신|해지|예정|완료|확인|시험|결과|여행|약속|진료|예약|일정|마감|끝)$/g, '');
+  t = t.replace(/\s+/g, ' ').trim();
+  if (!t) return '';
+  const words = t.split(' ').filter(Boolean);
+  // '휴직 서류 제출' 처럼 일반 낱말('휴직')이 있으면 뒤의 의미 있는 낱말을 고른다
+  const pool = words.length > 1 ? words.filter(w => w !== '휴직') : words;
+  const cands = (pool.length ? pool : words).filter(w => [...w].length >= 2);
+  const inRange = cands.filter(w => [...w].length <= max);
+  let pick;
+  if (inRange.length) {
+    pick = inRange.reduce((a, b) => (b.length > a.length ? b : a), inRange[0]); // 가장 긴 낱말, 같으면 앞엣것
+  } else if (cands.length) {
+    pick = cands.reduce((a, b) => (b.length > a.length ? b : a), cands[0]);
+  } else {
+    pick = words[0];
+  }
+  const chars = [...pick];
+  // 5자 이상은 '앞 4자 + …' 자리(4칸)에 맞춰 3자만 — 예: '크리스마스' → '크리스'
+  return chars.length > max ? chars.slice(0, Math.max(2, max - 1)).join('') : pick;
+}
+
+// v1.2.7 — 긴 기간 일정(15일 이상) 배지 — 앱 달력 상단 1줄 슬림 배지 · 위젯 헤더 배지 공용.
+//  · 진행 중이면 종료일까지 남은 일수, 시작 전이면 시작일까지 남은 일수 (다음에 일어나는 사건 기준)
+//  · month(YYYY-MM)를 주면 그 달과 겹치는 기간만, 없으면 전체. sorted by 임박도(days 오름차순).
+export function longLeaveBadges(state, today, month) {
+  const t = today || todayKST();
+  const leaves = (state && state.leave_periods) || [];
+  const profile = (state && state.profile) || {};
+  let mStart = null, mEnd = null;
+  if (month) {
+    const [y, m] = String(month).split('-').map(Number);
+    const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    mStart = `${month}-01`;
+    mEnd = `${month}-${String(last).padStart(2, '0')}`;
+  }
+  const out = [];
+  for (const l of leaves) {
+    if (!l || !l.start_date || !l.end_date) continue;
+    if (leaveSpanDays(l) < LONG_PERIOD_MIN_DAYS) continue;
+    if (t > l.end_date) continue;
+    if (mStart && (l.start_date > mEnd || l.end_date < mStart)) continue;
+    const label = LEAVE_KIND_LABEL[l.kind] || '휴직';
+    const memberLabel = memberName(profile, l.member);
+    const activeNow = t >= l.start_date && t <= l.end_date;
+    const days = activeNow ? diffDays(t, l.end_date) : diffDays(t, l.start_date);
+    const ddayText = days === 0 ? 'D-day' : `D-${days}`;
+    out.push({
+      id: l.id, member: l.member, kind: l.kind, label, memberLabel,
+      start_date: l.start_date, end_date: l.end_date,
+      phase: activeNow ? 'active' : 'upcoming', days, ddayText,
+      short: `${label} ${ddayText}`,
+      long: activeNow ? `${memberLabel} ${label} 진행 중 · 종료까지 ${ddayText}` : `${memberLabel} ${label} ${ddayText} 시작`,
+    });
+  }
+  out.sort((a, b) => a.days - b.days || String(a.start_date).localeCompare(String(b.start_date)));
+  return out;
+}
+
+// v1.2.6 — 4×4 '월간 달력 + 이번 주' 위젯용 데이터 (v1.2.7: 칸 아래 초단축 칩 텍스트 · 5/6행 최적화 · 긴 기간 배지).
+//  · days: 6행 × 7열 = 42칸(일요일 시작) — { d, inMonth, isToday, hasEvent, isSun, isSat, chip, more, chipText }
+//    - chip: 그 날 일정의 초단축 키워드(최대 4자, 없으면 ''), more: 그 밖에 더 있는 일정 수, chipText: '키워드+2' 표시용
+//    - 긴 기간 일정(15일 이상)은 칸에 넣지 않는다 (헤더 periodBadge 로만)
+//  · weekEvents: 이번 주(일~토 7일, 오늘 포함) 실제 일정 — [{ date, dateLabel: '12/21 (월)', title, time }] 최대 6건
+//  · rows: 6번째 주(7번째 줄)가 전부 다른 달이면 줄여서 5(또는 4) — 위젯이 그만큼 칸을 크게 쓴다
+//  · periodBadge: 헤더 오른쪽 초슬림 배지 문구('질병휴직 D-70'), 없으면 ''
 export const WIDGET_WEEK_MAX = 6;
 export function buildWidgetMonth(state, today) {
   const t = today || todayKST();
@@ -55,22 +146,54 @@ export function buildWidgetMonth(state, today) {
   const firstDow = first ? first.getUTCDay() : 0; // 0=일요일
   const gridStart = addDays(`${monthStr}-01`, -firstDow);
   const active = ((state && state.events) || []).filter(e => e && e.date && !e.done);
-  const eventDates = new Set(active.map(e => String(e.date).slice(0, 10)));
+  const profile = (state && state.profile) || {};
+  const ownerRank = { shared: 0, me: 1, wife: 2 };
+  const eventsByDate = {};
+  for (const e of active) {
+    const ds = String(e.date).slice(0, 10);
+    (eventsByDate[ds] = eventsByDate[ds] || []).push(e);
+  }
   const days = [];
   for (let i = 0; i < 42; i++) {
     const ds = addDays(gridStart, i);
     const dt = parseDate(ds);
     const dow = dt ? dt.getUTCDay() : 0;
     const inMonth = ds.slice(0, 7) === monthStr;
+    let chip = '';
+    let more = 0;
+    let hasEvent = false;
+    if (inMonth) {
+      const list = (eventsByDate[ds] || []).slice().sort((a, b) => {
+        const ta = a.time ? String(a.time) : '99:99', tb = b.time ? String(b.time) : '99:99';
+        return ta.localeCompare(tb) || (ownerRank[a.owner] ?? 1) - (ownerRank[b.owner] ?? 1);
+      });
+      const labels = [];
+      for (const e of list) {
+        const c = compactCalendarChipTitle(e.title, profile, 4);
+        if (c && !labels.includes(c)) labels.push(c);
+      }
+      hasEvent = labels.length > 0;
+      chip = labels[0] || '';
+      more = Math.max(0, labels.length - 1);
+    }
     days.push({
       d: dt ? dt.getUTCDate() : 0,
       inMonth,
       isToday: ds === t,
-      hasEvent: inMonth && eventDates.has(ds),
+      hasEvent,
       isSun: dow === 0,
       isSat: dow === 6,
+      chip,
+      more,
+      chipText: chip ? (more > 0 ? `${chip}+${more}` : chip) : '',
     });
   }
+  // 5/6행 최적화: 뒤쪽 주가 전부 다음 달 날짜면 그 주(들)을 접는다 (4~6행)
+  let rows = 6;
+  while (rows > 4 && days.slice((rows - 1) * 7, rows * 7).every(x => !x.inMonth)) rows--;
+  // 긴 기간 일정 배지 (헤더 오른쪽) — 이 달과 겹치고 아직 끝나지 않은 것 중 가장 임박한 1개
+  const badges = longLeaveBadges(state, t, monthStr);
+  const periodBadge = badges.length ? badges[0].short : '';
   // 이번 주 = 오늘이 속한 일요일~토요일 7일
   const todayDow = parseDate(t) ? parseDate(t).getUTCDay() : 0;
   const weekStart = addDays(t, -todayDow);
@@ -89,10 +212,10 @@ export function buildWidgetMonth(state, today) {
     seen.add(key);
     const dt = parseDate(ds);
     const dateLabel = dt ? `${dt.getUTCMonth() + 1}/${dt.getUTCDate()} (${weekdayKR(ds)})` : ds;
-    weekEvents.push({ date: ds, dateLabel, title });
+    weekEvents.push({ date: ds, dateLabel, title, time: e.time || '' });
     if (weekEvents.length >= WIDGET_WEEK_MAX) break;
   }
-  return { year: y, month: m, label, days, weekStart, weekEnd, weekEvents };
+  return { year: y, month: m, label, rows, days, weekStart, weekEnd, weekEvents, periodBadge };
 }
 
 export function buildWidgetSnapshot(state) {

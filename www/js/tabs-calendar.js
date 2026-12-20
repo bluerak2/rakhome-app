@@ -15,6 +15,7 @@ import { openScanModal } from './scan.js';
 import { openBenefitsSheet } from './views-extra.js';
 import { computeCycleAnalysis, cycleCalendarMap } from './cycle.js';
 import { LEAVE_KIND_LABEL } from './engine.js';
+import { compactCalendarChipTitle, LONG_PERIOD_MIN_DAYS, leaveSpanDays, longLeaveBadges } from './widgets.js';
 
 export const HOLIDAYS = {
   '2026-01-01': '신정', '2026-02-16': '설 연휴', '2026-02-17': '설날', '2026-02-18': '설 연휴',
@@ -101,23 +102,40 @@ function eventsByDay(state, month) {
   return map;
 }
 
-// 휴직 기간 → 날짜별 표시 (시작일·종료일 배지 + 기간 바)
-function leaveByDay(state, month) {
-  const map = {};
+// v1.2.7 — 기간 일정을 길이로 나눈다: 긴 기간(15일+)은 칸에 매일 반복하지 않고 달력 위 1줄 슬림 배지로,
+//  짧은 다일(2~14일)은 시작일 칸에만 칩 + 이어지는 날 칸 아래 얇은 선, 단발은 칸 안 텍스트 칩으로.
+function leaveLayout(state, month, today) {
   const { days } = monthRange(month);
+  const mStart = `${month}-01`, mEnd = `${month}-${String(days).padStart(2, '0')}`;
+  const out = { longStart: {}, longEnd: {}, shortStart: {}, shortEnd: {}, shortCover: {}, hasLeave: false, longBadges: [] };
   for (const l of (state.leave_periods || [])) {
-    if (!l.start_date && !l.end_date) continue;
-    const s = l.start_date || month + '-01';
-    const e = l.end_date || month + '-' + String(days).padStart(2, '0');
-    if (s > `${month}-${String(days).padStart(2, '0')}` || e < `${month}-01`) continue;
-    for (let d = 1; d <= days; d++) {
-      const ds = `${month}-${String(d).padStart(2, '0')}`;
-      if (ds < s || ds > e) continue;
-      const isStart = l.start_date === ds, isEnd = l.end_date === ds;
-      (map[ds] = map[ds] || []).push({ id: l.id, member: l.member, kind: l.kind, label: LEAVE_KIND_LABEL[l.kind] || '휴직', isStart, isEnd });
+    if (!l || (!l.start_date && !l.end_date)) continue;
+    const s = l.start_date || '0000-01-01';
+    const e = l.end_date || '9999-12-31';
+    if (s > mEnd || e < mStart) continue;
+    out.hasLeave = true;
+    const label = LEAVE_KIND_LABEL[l.kind] || '휴직';
+    const memberLabel = memberName(state.profile, l.member);
+    const item = { id: l.id, member: l.member, kind: l.kind, label, memberLabel, start_date: l.start_date, end_date: l.end_date };
+    if (leaveSpanDays(l) >= LONG_PERIOD_MIN_DAYS) {
+      if (l.start_date && monthOf(l.start_date) === month) (out.longStart[l.start_date] = out.longStart[l.start_date] || []).push(item);
+      if (l.end_date && monthOf(l.end_date) === month) (out.longEnd[l.end_date] = out.longEnd[l.end_date] || []).push(item);
+      continue;
+    }
+    if (l.start_date && l.end_date && l.end_date > l.start_date) {
+      if (monthOf(l.start_date) === month) (out.shortStart[l.start_date] = out.shortStart[l.start_date] || []).push(item);
+      if (monthOf(l.end_date) === month) (out.shortEnd[l.end_date] = out.shortEnd[l.end_date] || []).push(item);
+      for (let d = 1; d <= days; d++) {
+        const ds = `${month}-${String(d).padStart(2, '0')}`;
+        if (ds >= l.start_date && ds <= l.end_date) (out.shortCover[ds] = out.shortCover[ds] || []).push(item);
+      }
+    } else {
+      const ds = l.start_date || l.end_date;
+      if (ds && monthOf(ds) === month) (out.shortStart[ds] = out.shortStart[ds] || []).push(item);
     }
   }
-  return map;
+  out.longBadges = longLeaveBadges(state, today, month);
+  return out;
 }
 function leaveCovering(state, date) {
   return (state.leave_periods || []).filter(l => {
@@ -128,8 +146,46 @@ function leaveCovering(state, date) {
   });
 }
 
+// v1.2.7 — 달력 칸 텍스트 칩 목록.
+//  우선순위: 1) 예정(결제·만기)과 시간 있는 일정 → 2) 시간 없는 단발 일정·휴직 시작/끝 → 3) 짧은 다일 일정.
+//  같은 순위 안에서는 시간순, 다음으로 소유자 순서(공동 → 나 → 배우자).
+//  긴 기간(15일+) 일정은 진행 중인 날짜에 칩을 반복하지 않는다 (상단 슬림 배지가 담당).
+export function calendarChipItems(state, date, data) {
+  const { evMap, planMap, filter, leaveLayout: ll, profile } = data;
+  const items = [];
+  const seen = new Set();
+  const add = (it) => {
+    const key = String(it.title || '').replace(/\s+/g, '');
+    if (!key || seen.has(key)) return;
+    seen.add(key);
+    items.push(it);
+  };
+  const ownerRank = { shared: 0, me: 1, wife: 2 };
+  if (filter === 'all' || filter === 'plan') {
+    for (const p of (planMap[date] || [])) {
+      if (p.cls !== 'plan') continue;
+      add({ kind: 'plan', cls: 'plan', rank: 0, time: '', ownerRank: 0, title: compactCalendarChipTitle(p.label, profile, 4) || '예정', full: p.label });
+    }
+  }
+  if (filter === 'all' || filter === 'event') {
+    const evs = (evMap[date] || []).slice().sort((a, b) => {
+      const ta = a.time ? String(a.time) : '99:99', tb = b.time ? String(b.time) : '99:99';
+      return ta.localeCompare(tb) || (ownerRank[a.owner] ?? 1) - (ownerRank[b.owner] ?? 1);
+    });
+    for (const ev of evs) {
+      add({ kind: 'event', cls: OWNER_CLASS[ev.owner] || 'shared', rank: ev.time ? 0 : 1, time: ev.time || '', ownerRank: ownerRank[ev.owner] ?? 1, title: compactCalendarChipTitle(ev.title, profile, 4), full: ev.title, timed: !!ev.time });
+    }
+    for (const l of (ll.longStart[date] || [])) add({ kind: 'leave', cls: 'leave', rank: 1, time: '', ownerRank: 0, title: '휴직 시작', full: `${l.memberLabel} ${l.label} 시작` });
+    for (const l of (ll.longEnd[date] || [])) add({ kind: 'leave', cls: 'leave', rank: 1, time: '', ownerRank: 0, title: '휴직 끝', full: `${l.memberLabel} ${l.label} 종료` });
+    for (const l of (ll.shortStart[date] || [])) add({ kind: 'leave', cls: 'leave', rank: 2, time: '', ownerRank: 0, title: compactCalendarChipTitle(l.label, profile, 4) || '휴직', full: `${l.memberLabel} ${l.label} 시작` });
+  }
+  // 예정은 시간 있는 일정과 같은 우선순위(0)이되 시간 있는 일정 뒤에 — time '99:99' 취급
+  items.sort((a, b) => a.rank - b.rank || String(a.time || '99:98').localeCompare(String(b.time || '99:98')) || a.ownerRank - b.ownerRank);
+  return items;
+}
+
 function renderCalendarCell(state, date, inMonth, today, data) {
-  const { sums, evMap, planMap, filter, selected, leaveMap, cycleMap, showCycle, memMap } = data;
+  const { sums, evMap, planMap, filter, selected, leaveLayout: ll, cycleMap, showCycle, memMap } = data;
   const dnum = +date.slice(8, 10);
   const dt = parseDate(date);
   const dow = dt ? dt.getUTCDay() : 0;
@@ -137,8 +193,10 @@ function renderCalendarCell(state, date, inMonth, today, data) {
   const isToday = date === today;
   const isSel = date === selected;
   const evs = evMap[date] || [];
-  const leaves = leaveMap[date] || [];
   const plans = planMap[date] || [];
+  const lStart = (ll.longStart[date] || []).length + (ll.shortStart[date] || []).length;
+  const lEnd = (ll.longEnd[date] || []).length + (ll.shortEnd[date] || []).length;
+  const lCover = ll.shortCover[date] || [];
   const cyc = showCycle ? (cycleMap[date] || []) : [];
   const day = sums.byDay[date] || { exp: 0, inc: 0, count: 0 };
   const dots = [];
@@ -151,22 +209,27 @@ function renderCalendarCell(state, date, inMonth, today, data) {
   }
   if (filter === 'all' || filter === 'event') {
     evs.forEach(ev => addDot(OWNER_CLASS[ev.owner] || 'shared'));
-    if (leaves.length) addDot('leave');
+    // v1.2.7: 긴 기간 일정은 시작·종료일 칸에만 점 — 진행 중인 날에는 반복하지 않는다 (상단 배지가 담당)
+    if (lStart || lEnd) addDot('leave');
   }
   if (cyc.some(c => c.type === 'period') || cyc.some(c => c.type === 'predicted')) addDot('cycle');
   else if (cyc.some(c => c.type === 'ovulation' || c.type === 'ovulation_confirmed')) addDot('ovul');
   else if (cyc.some(c => c.type === 'fertile')) addDot('fertile');
   if (cyc.some(c => c.type === 'pill_day' || c.type === 'pill_off')) addDot('pill');
   // 최대 4개 점 (관계일 하트 점이 우선 포함되도록 상한을 조정)
-  const dotsHTML = dots.length ? `<span class="cal-dots">${dots.slice(0, 4).map(d => `<span class="dot ${d.cls}"${d.label ? ` aria-label="${d.label}"` : ''}></span>`).join('')}${dots.length > 4 ? `<span class="cal-more" aria-label="외 ${dots.length - 4}개">+${dots.length - 4}</span>` : ''}</span>` : '';
-  let mid = '';
-  if ((filter === 'event') && (evs.length || leaves.length)) {
-    const items = [...evs.slice(0, 2).map(ev => `<span class="ev-mini ${OWNER_CLASS[ev.owner] || 'shared'}">${esc(ev.title.slice(0, 4))}</span>`), ...(leaves.some(l => l.isStart || l.isEnd) ? [`<span class="ev-mini leave">${leaves.some(l => l.isStart) ? '휴직시작' : '휴직종료'}</span>`] : [])];
-    mid = `<div class="cal-events" style="height:auto;flex-direction:column;gap:1px">${items.slice(0, 2).join('')}</div>`;
-  } else if (filter === 'all' || filter === 'event') {
-    if (evs.length) mid = `<div class="cal-events">${evs.slice(0, 3).map(ev => `<span class="ev-bar ${OWNER_CLASS[ev.owner] || 'shared'}"></span>`).join('')}</div>`;
-    else if (leaves.length) mid = `<div class="cal-events"><span class="ev-bar leave"></span></div>`;
+  const dotsHTML = dots.length ? `<span class="cal-dots">${dots.slice(0, 4).map(d => `<span class="dot ${d.cls}"${d.label ? ` aria-label="${d.label}"` : ''}></span>`).join('')}${dots.length > 4 ? `<span class="cal-more-x" aria-label="외 ${dots.length - 4}개">+${dots.length - 4}</span>` : ''}</span>` : '';
+  // v1.2.7: 칸 안 텍스트 칩 — 최대 2자리. 3개 이상이면 1개 칩 + '+N' (나머지 개수)
+  let chipsHTML = '';
+  if (filter !== 'ledger') {
+    const items = calendarChipItems(state, date, data);
+    if (items.length) {
+      const shown = items.length <= 2 ? items : items.slice(0, 1);
+      const rest = items.length - shown.length;
+      chipsHTML = `<span class="cal-chips">${shown.map(it => `<span class="cal-chip ${it.cls}${it.timed ? ' timed' : ''}" title="${esc(it.full || it.title)}">${esc(it.title)}</span>`).join('')}${rest > 0 ? `<span class="cal-more" aria-label="외 ${rest}개">+${rest}</span>` : ''}</span>`;
+    }
   }
+  // 짧은 다일 일정이 이어지는 날 — 칸 아래 얇은 색 선
+  const multiHTML = (lCover.length && (filter === 'all' || filter === 'event')) ? '<span class="cal-multi" aria-hidden="true"></span>' : '';
   let amt = '';
   if (filter === 'all' || filter === 'ledger') {
     if (day.inc > 0 && day.exp > 0) amt = `<div class="cal-amt inc">+</div>`;
@@ -179,7 +242,7 @@ function renderCalendarCell(state, date, inMonth, today, data) {
   const cycCls = cyc.some(c => c.type === 'period') ? ' period-day' : cyc.some(c => c.type === 'predicted') ? ' predicted-day' : cyc.some(c => c.type === 'fertile') ? ' fertile-day' : cyc.some(c => c.type === 'ovulation' || c.type === 'ovulation_confirmed') ? ' ovul-day' : '';
   return `<button type="button" class="cal-cell${inMonth ? '' : ' out'}${isToday ? ' today' : ''}${isSel ? ' sel' : ''}${cycCls}" data-act="cal-select" data-date="${date}" aria-label="${esc(date)}${hol ? ' ' + esc(hol) : ''}"${isSel ? ' aria-pressed="true"' : ''}>
     <span class="cal-top"><span class="cal-d ${dcls}">${dnum}</span>${dotsHTML}</span>
-    ${mid}${amt}
+    ${chipsHTML}${multiHTML}${amt}
   </button>`;
 }
 
@@ -399,7 +462,7 @@ export function render(state) {
   const budgetPct = livingBudget > 0 ? Math.round((sums.livingExpense / livingBudget) * 100) : 0;
   const evMap = eventsByDay(state, month);
   const planMap = planItemsByDay(state, month);
-  const leaveMap = leaveByDay(state, month);
+  const leaveLayoutData = leaveLayout(state, month, today);
   const memMap = memoriesByDay(state, month);
   const showCycle = state.settings.show_cycle_layer !== false;
   const cycState = state.cycles || { periods: [], pills: [], ovulations: [], luteal: 14, intercourse: [] };
@@ -425,8 +488,13 @@ export function render(state) {
   }
   const weekdays = weekStart === 'mon' ? ['월', '화', '수', '목', '금', '토', '일'] : ['일', '월', '화', '수', '목', '금', '토'];
   const weekdaysHTML = weekdays.map(w => `<span class="${w === '일' ? 'sun' : w === '토' ? 'sat' : ''}">${w}</span>`).join('');
-  const data = { sums, evMap, planMap, filter, selected, leaveMap, cycleMap, showCycle, memMap };
+  const data = { sums, evMap, planMap, filter, selected, leaveLayout: leaveLayoutData, cycleMap, showCycle, memMap, profile: state.profile };
   const grid = cells.map(c => renderCalendarCell(state, c.date, c.inMonth, today, data)).join('');
+  // v1.2.7 — 긴 기간 일정(15일+)은 달력 위 1줄 슬림 배지로만 알린다 (예: '휴직 A 진행 중 · 종료까지 D-70')
+  const badges = leaveLayoutData.longBadges || [];
+  const badgesHTML = (badges.length && (filter === 'all' || filter === 'event'))
+    ? `<div class="cal-periods" role="list" aria-label="긴 기간 일정">${badges.slice(0, 1).map(b => `<div class="cal-period-badge" role="listitem" data-leave-id="${esc(b.id || '')}" title="${esc(b.long)}"><span class="cpb-dot ${b.phase === 'active' ? 'on' : ''}" aria-hidden="true"></span><span class="cpb-text">${esc(b.long)}</span></div>`).join('')}${badges.length > 1 ? `<span class="cpb-more" title="${esc(badges.slice(1).map(b => b.long).join(' / '))}">+${badges.length - 1}</span>` : ''}</div>`
+    : '';
   const selDate = parseDate(selected) ? selected : today;
   // v1.2.1: 달력 셀 색과 1:1 대웅하는 1줄 색 범례 — 이 달에 실제로 쓰인 색만 보여 준다.
   const legend = [];
@@ -437,7 +505,7 @@ export function render(state) {
   if (evOwnerSeen.wife) lg('wife', memberName(state.profile, 'wife'));
   if (evOwnerSeen.shared) lg('shared', '공동');
   if ((filter === 'all' || filter === 'plan') && Object.values(planMap).some(a => a.some(p => p.cls === 'plan'))) lg('plan', '예정');
-  if (filter === 'all' || filter === 'event') { if (Object.values(leaveMap).some(a => a.length)) lg('leave', '휴직'); }
+  if ((filter === 'all' || filter === 'event') && (leaveLayoutData.hasLeave || leaveLayoutData.longBadges.length)) lg('leave', '휴직');
   if (showCycle) {
     const cycAll = Object.values(cycleMap).flat();
     const has = (types) => cycAll.some(c => types.includes(c.type));
@@ -470,6 +538,7 @@ export function render(state) {
           <button class="btn icon ghost" type="button" data-act="cal-next" aria-label="다음 달">▶</button>
         </div>
         <div class="cal-weekdays" data-week-start="${weekStart}">${weekdaysHTML}</div>
+        ${badgesHTML}
         <div class="cal-grid" role="grid" data-week-start="${weekStart}">${grid}</div>
         ${legendHTML}
       </div>
