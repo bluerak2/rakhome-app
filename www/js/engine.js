@@ -181,6 +181,8 @@ export function daysLeftInMonth(month, today) {
 
 // ── 배분 추천 엔진 (§4·§5) ───────────────────────────────
 export const STAGE_LABEL = { none: '자녀 계획 없음', preparing: '임신 준비·난임 치료 중', pregnant: '임신 중', parenting: '출산·육아 중' };
+// v1.2.0: 쓰임새 카드의 한 줄 요약용 짧은 라벨
+export const STAGE_SHORT = { none: '자녀 계획 없음', preparing: '임신 준비 중', pregnant: '임신 중', parenting: '육아 중' };
 export const WORK_LABEL = { normal: '일하는 중', paid_leave: '유급 휴직', unpaid_leave: '무급 휴직', parental_leave: '육아휴직' };
 export const HOUSING_LABEL = { own: '내 집', jeonse: '전세', monthly_rent: '월세', family_free: '가족 집 무료 거주' };
 export const LEAVE_KIND_LABEL = { illness: '질병휴직', infertility: '난임휴직', parental: '육아휴직', etc: '연가·기타' };
@@ -348,6 +350,18 @@ export function computeAllocation(state, month) {
   }
   const housingLine = p.housing_type === 'family_free' ? '가족 집 무료 거주 — 월세·대출 0원, 관리비·화재보험만 고정비' : (HOUSING_LABEL[p.housing_type] || '');
 
+  // v1.2.0 미니멀 요약 — 카드에는 한 줄만 보이고 자세한 근거는 접힘(기준 › / 설명 보기)으로
+  const reasonShort = `${STAGE_SHORT[stage] || STAGE_LABEL[stage] || stage} · 금리·물가 ${REGIME_LABEL[regime]}`;
+  let brief = '';
+  if (scenario === 1) {
+    if (stage === 'preparing') brief = invest > 0 ? '남는 돈은 현금(예비비·비상금) + 30% 장기 투자' : '남는 돈 전부 현금(예비비·비상금)으로 모아요';
+    else if (stage === 'pregnant') brief = '출산 준비 → 의료비 예비비 → 비상금 순서로 모아요';
+    else if (stage === 'parenting') brief = '예비비·비상금을 먼저 모아요';
+    else brief = '의료비 예비비를 먼저 모아요';
+  } else {
+    brief = `생활비를 빼면 ${fmtWon(-remainder)} 모자라요`;
+  }
+
   const scenarioLabel = scenario === 1 ? '여유' : '빠듯·적자 주의';
   const allocatedTotal = savings + allowance + housingBucket + bufferBucket + livingDisplay + invest;
   // 검산용 잔액: 수입 − (고정 + 생활 + 적립 버킷들) — bufferBucket에 출산 준비가 이미 포함된다.
@@ -366,7 +380,7 @@ export function computeAllocation(state, month) {
     currentPct: Object.fromEntries(bucketDefs.map(b => [b.key, pct(cur[b.key])])),
     targetPct: Object.fromEntries(bucketDefs.map(b => [b.key, pct(rec[b.key])])),
     rows, reasons: `${parts.join(' · ')}\n${housingLine ? housingLine + '. ' : ''}${reason2}`,
-    reason1: parts.join(' · '), reason2, housingLine,
+    reason1: parts.join(' · '), reason2, housingLine, reasonShort, brief,
     macro: { as_of: macro.as_of, fetch_status: macro.fetch_status, regime },
     profile_snapshot: { child_stage: stage, housing_type: p.housing_type, work_status_me: p.work_status_me, work_status_wife: p.work_status_wife, expected_due_date: p.expected_due_date },
     leave_work: { me: effectiveWorkStatus(state, 'me', today), wife: effectiveWorkStatus(state, 'wife', today) },

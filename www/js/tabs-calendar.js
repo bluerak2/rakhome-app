@@ -10,7 +10,7 @@ import {
   catById, categoryLabel, ensureCategory, monthlyAmount,
 } from './engine.js';
 import { openSheet, closeSheet, toast, confirmSheet } from './ui.js';
-import { KEYWORD_ALIASES } from './categories.js';
+import { KEYWORD_ALIASES, GROUP_KEYWORDS, KEYWORD_SUB_FILTERS } from './categories.js';
 import { openScanModal } from './scan.js';
 import { openBenefitsSheet } from './views-extra.js';
 import { computeCycleAnalysis, cycleCalendarMap } from './cycle.js';
@@ -606,23 +606,16 @@ export function openTxSheet(state, ctx, { date, txId = null, prefill = null } = 
     if (scored.length) return scored.map(x => x.c);
     return cats.filter(c => c.type === t).slice(0, 6);
   }
-  function searchCats(type, q) {
-    const t = catType(type);
-    const query = q.trim().toLowerCase();
-    if (!query) return [];
-    const alias = Object.entries(KEYWORD_ALIASES).find(([k]) => query.includes(k.toLowerCase()) || k.toLowerCase().includes(query));
-    const all = state.categories.filter(c => c.type === t && c.is_active);
-    const matched = all.filter(c => (c.sub_name + ' ' + c.group_name).toLowerCase().includes(query));
-    if (alias) { const a = all.find(c => c.sub_name === alias[1]) || all.find(c => c.sub_name.includes(alias[1])); if (a && !matched.includes(a)) matched.unshift(a); }
-    return matched.slice(0, 8);
+  // 큰 분류 검색: 짧아진 라벨 이름 + GROUP_KEYWORDS(임신·난임·게코·자기계발·공과금·수수료 등) + 작은 분류 이름
+  function groupKeywordHit(name, q) {
+    const keys = GROUP_KEYWORDS[name] || [];
+    return keys.some(k => { const kl = k.toLowerCase(); return kl.includes(q) || q.includes(kl); });
   }
-
   function catBodyHTML() {
     const d = txDraft;
     const type = catType(d.kind);
     const selCat = d.category_id ? catById2(d.category_id) : null;
     const pins = recentPins(d.kind);
-    const found = search ? searchCats(d.kind, search) : [];
     const groups = [];
     for (const c of state.categories) {
       if (c.type !== type || !c.is_active) continue;
@@ -630,18 +623,41 @@ export function openTxSheet(state, ctx, { date, txId = null, prefill = null } = 
       if (!g) { g = { name: c.group_name, icon: c.icon || '🏷️', subs: [] }; groups.push(g); }
       g.subs.push(c);
     }
+    const q = search.trim().toLowerCase();
+    const allSubs = groups.flatMap(g => g.subs);
+    const aliasTargets = q ? Object.entries(KEYWORD_ALIASES).filter(([k]) => q.includes(k.toLowerCase()) || k.toLowerCase().includes(q)).map(([, v]) => v) : [];
+    const aliasSubs = aliasTargets.map(t => allSubs.find(c => c.sub_name === t) || allSubs.find(c => c.sub_name.includes(t))).filter(Boolean);
+    const groupHit = (g) => g.name.toLowerCase().includes(q) || groupKeywordHit(g.name, q) || g.subs.some(c => c.sub_name.toLowerCase().includes(q)) || aliasSubs.some(a => g.subs.includes(a));
+    const matchedGroups = q ? groups.filter(groupHit) : groups;
+    let matchedSubs = [];
+    if (q) {
+      const seen = new Set();
+      const push = c => { if (c && !seen.has(c.id)) { seen.add(c.id); matchedSubs.push(c); } };
+      const hintKeys = Object.keys(KEYWORD_SUB_FILTERS).filter(k => q.includes(k.toLowerCase()) || k.toLowerCase().includes(q));
+      const hintSubs = hintKeys.flatMap(k => KEYWORD_SUB_FILTERS[k].map(n => allSubs.find(c => c.sub_name === n)));
+      const directSubs = allSubs.filter(c => c.sub_name.toLowerCase().includes(q));
+      if (hintSubs.length) { hintSubs.forEach(push); directSubs.forEach(push); }
+      else if (aliasSubs.length || directSubs.length) { aliasSubs.forEach(push); directSubs.forEach(push); }
+      else { for (const g of matchedGroups) for (const c of g.subs) push(c); }
+    }
+    const catBtn = (g) => `<button type="button" class="btn ghost cat-btn" data-group="${esc(g.name)}"><span class="ico" aria-hidden="true">${esc(g.icon)}</span><span class="cat-name">${esc(g.name)}</span></button>`;
+    const subBtn = (c) => `<button type="button" class="chip${d.category_id === c.id ? ' active' : ''}" data-pick="${c.id}">${esc(c.sub_name)}</button>`;
     let html = '';
     if (d.category_id) html += `<div class="badge tone-accent" style="margin-bottom:6px">선택: ${esc(selCat ? `${selCat.group_name} · ${selCat.sub_name}` : '')}</div>`;
-    if (search) {
-      html += `<div class="chip-row" style="margin-bottom:8px">${found.length ? found.map(c => `<button type="button" class="chip${d.category_id === c.id ? ' active' : ''}" data-pick="${c.id}">${esc(c.sub_name)}</button>`).join('') : '<span class="small muted">검색 결과 없음</span>'}</div>`;
+    if (q) {
+      html += `<div class="small bold muted" style="margin:4px 0">큰 분류</div>`;
+      html += matchedGroups.length ? `<div class="cat-grid">${matchedGroups.map(catBtn).join('')}</div>` : '<div class="small muted" style="margin-bottom:6px">맞는 큰 분류가 없어요</div>';
+      html += `<div class="small bold muted" style="margin:8px 0 4px">작은 분류</div>`;
+      html += matchedSubs.length ? `<div class="chip-row" style="margin-bottom:8px">${matchedSubs.map(subBtn).join('')}</div>` : '<div class="small muted" style="margin-bottom:8px">검색 결과 없음 · 다른 말로 검색해 보세요</div>';
+    } else {
+      html += `<div class="small bold muted" style="margin:4px 0">최근</div>
+        <div class="chip-row chip-scroll" style="margin-bottom:8px">${pins.map(subBtn).join('')}</div>`;
+      html += `<div class="small bold muted" style="margin:4px 0">큰 분류</div>
+        <div class="cat-grid">${groups.map(catBtn).join('')}</div>`;
     }
-    html += `<div class="small bold muted" style="margin:4px 0">최근</div>
-      <div class="chip-row" style="margin-bottom:8px">${pins.map(c => `<button type="button" class="chip${d.category_id === c.id ? ' active' : ''}" data-pick="${c.id}">${esc(c.sub_name)}</button>`).join('')}</div>`;
-    html += `<div class="small bold muted" style="margin:4px 0">큰 분류</div>
-      <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">${groups.map(g => `<button type="button" class="btn ghost" style="justify-content:flex-start;padding:0 8px;font-size:12.5px;min-height:44px;overflow:hidden;text-overflow:ellipsis;display:block;line-height:44px;white-space:nowrap" data-group="${esc(g.name)}">${esc(g.icon)} ${esc(g.name)}</button>`).join('')}</div>`;
     if (activeGroup) {
-      const g = groups.find(x => x.name === activeGroup);
-      if (g) html += `<div class="card soft mt8"><div class="small bold" style="margin-bottom:6px">${esc(g.icon)} ${esc(g.name)}</div><div class="chip-row">${g.subs.map(c => `<button type="button" class="chip${d.category_id === c.id ? ' active' : ''}" data-pick="${c.id}">${esc(c.sub_name)}</button>`).join('')}</div></div>`;
+      const g = matchedGroups.find(x => x.name === activeGroup);
+      if (g) html += `<div class="card soft mt8"><div class="small bold" style="margin-bottom:6px">${esc(g.icon)} ${esc(g.name)}</div><div class="chip-row">${g.subs.map(subBtn).join('')}</div></div>`;
     }
     return html;
   }
@@ -657,7 +673,7 @@ export function openTxSheet(state, ctx, { date, txId = null, prefill = null } = 
       <div class="field"><label for="tx-amount">금액</label>
         <div class="input-wrap"><input class="input" id="tx-amount" inputmode="numeric" data-money placeholder="0" value="${esc(d.amount)}" style="font-size:20px;font-weight:800"><span class="suffix">원</span></div>
       </div>
-      <div class="field"><label for="tx-search">검색</label><input class="input" id="tx-search" placeholder="예: 올리브영·배민" value="${esc(search)}"></div>
+      <div class="field cat-search-field"><input class="input" id="tx-search" type="search" inputmode="search" autocomplete="off" aria-label="분류 검색" placeholder="분류 검색 (예: 임신·배민)" value="${esc(search)}"></div>
       <div id="tx-cat-body">${catBodyHTML()}</div>
       <div class="form-grid">
         <div class="field"><label for="tx-date">날짜</label>${dateInputHTML('tx-date', d.date, { label: '날짜' })}</div>
@@ -956,7 +972,7 @@ function openCategoryManagerSheet(state) {
         const add = e.target.closest('[data-act="cat-add"]');
         if (add) {
           const type = sheet.querySelector('#cm-type').value;
-          const grp = textOrNull(sheet.querySelector('#cm-group').value) || (type === 'income' ? '부수입·기타' : type === 'transfer' ? '저축·투자·내부이체' : '기타·비정기');
+          const grp = textOrNull(sheet.querySelector('#cm-group').value) || (type === 'income' ? '부수입·기타' : type === 'transfer' ? '저축·투자' : '기타');
           const sub = textOrNull(sheet.querySelector('#cm-sub').value);
           if (!sub) { toast('분류 이름을 입력해 주세요'); return; }
           ensureCategory(state, type, grp, sub);

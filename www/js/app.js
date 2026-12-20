@@ -11,14 +11,16 @@ import * as Fridge from './tabs-fridge.js';
 import * as Care from './tabs-care.js';
 import * as Extra from './views-extra.js';
 import { openScanModal } from './scan.js';
+import { iconSvg } from './icons.js';
+import { installPickers } from './pickers.js';
 import '../lib/supabase-adapter.js';
 
 const TABS = [
-  { id: 'home', label: '홈', icon: '🏠', mod: Home },
-  { id: 'calendar', label: '달력', icon: '📅', mod: Calendar },
-  { id: 'assets', label: '자산', icon: '💰', mod: Assets },
-  { id: 'fridge', label: '냉장고', icon: '🧊', mod: Fridge },
-  { id: 'care', label: '케어', icon: '🧹', mod: Care },
+  { id: 'home', label: '홈', icon: 'home', mod: Home },
+  { id: 'calendar', label: '달력', icon: 'calendar', mod: Calendar },
+  { id: 'assets', label: '자산', icon: 'wallet', mod: Assets },
+  { id: 'fridge', label: '냉장고', icon: 'fridge', mod: Fridge },
+  { id: 'care', label: '케어', icon: 'broom', mod: Care },
 ];
 
 let currentTab = sessionStorage.getItem('rakhome_tab') || 'home';
@@ -47,8 +49,12 @@ export function applyTheme() {
   html.dataset.theme = theme;
   html.dataset.accent = accent;
   html.dataset.themeSetting = s.theme || 'light';
+  const isLight = theme !== 'dark';
+  const barBg = isLight ? '#F8F9FB' : '#121417';
   const meta = document.getElementById('meta-theme');
-  if (meta) meta.setAttribute('content', theme === 'dark' ? '#121417' : '#F8F9FB');
+  if (meta) meta.setAttribute('content', barBg);
+  // v1.2.0: 휴대폰 상태표시줄(시계·배터리)·하단 내비게이션 바 배경도 테마에 맞춘다 (Android APK 브리지)
+  try { if (window.RakHomeSave && typeof window.RakHomeSave.setSystemBars === 'function') window.RakHomeSave.setSystemBars(barBg, isLight); } catch (e) {}
 }
 if (mq && mq.addEventListener) mq.addEventListener('change', () => { if ((store.state.settings.theme || 'light') === 'system') applyTheme(); });
 
@@ -81,22 +87,22 @@ export function renderTopbar() {
   const s = store.state;
   const themeSet = s.settings.theme || 'light';
   const resolved = resolveTheme(themeSet);
-  const themeIcon = themeSet === 'system' ? '🖥️' : resolved === 'dark' ? '🌙' : '☀️';
+  const themeIcon = themeSet === 'system' ? iconSvg('monitor', 20) : resolved === 'dark' ? iconSvg('moon', 20) : iconSvg('sun', 20);
   const accent = s.settings.accent === 'emerald' ? 'emerald' : 'coral';
   el.innerHTML = `<div class="topbar-inner">
     <div class="brand">
       <img class="brand-logo" src="./icons/icon-192.png" alt="락홈" width="30" height="30">
       <div class="grow">
         <div class="brand-name">락홈</div>
-        <div class="brand-date">${esc(prettyDate(todayKST()))}${s.meta.seed_loaded ? ' · 처음 데이터 불러옴' : ''}</div>
+        <div class="brand-date">${esc(prettyDate(todayKST()))}</div>
       </div>
       <div class="avatars"><button type="button" class="avatar-btn" data-act="photo-open" data-kind="me" aria-label="${esc(memberName(s.profile, 'me'))} 사진 변경" title="${esc(memberName(s.profile, 'me'))} 사진 변경">${avatarHTML('me', s.profile)}</button><button type="button" class="avatar-btn" data-act="photo-open" data-kind="wife" aria-label="${esc(memberName(s.profile, 'wife'))} 사진 변경" title="${esc(memberName(s.profile, 'wife'))} 사진 변경">${avatarHTML('wife', s.profile)}</button></div>
     </div>
     <div class="topbar-actions">
       <button class="icon-btn" type="button" data-act="theme-cycle" aria-label="테마 전환 (${esc(themeSet)})" title="테마: ${esc(themeSet)}">${themeIcon}</button>
-      <button class="icon-btn" type="button" data-act="accent-toggle" aria-label="포인트 색 전환 (${accent === 'emerald' ? '에메랄드' : '코랄'})" title="포인트 색: ${accent === 'emerald' ? '에메랄드' : '코랄'}"><span class="dot" style="width:14px;height:14px;background:var(--accent);border-radius:4px;display:inline-block"></span></button>
-      <button class="icon-btn" type="button" data-act="open-settings" aria-label="설정" title="설정">⚙️</button>
-      <button class="icon-btn" type="button" data-act="open-drawer" aria-label="더보기" title="더보기">☰</button>
+      <button class="icon-btn" type="button" data-act="accent-toggle" aria-label="포인트 색 전환 (${accent === 'emerald' ? '에메랄드' : '코랄'})" title="포인트 색: ${accent === 'emerald' ? '에메랄드' : '코랄'}" style="color:var(--accent)">${iconSvg('droplet', 20)}</button>
+      <button class="icon-btn" type="button" data-act="open-settings" aria-label="설정" title="설정">${iconSvg('settings', 21)}</button>
+      <button class="icon-btn" type="button" data-act="open-drawer" aria-label="더보기" title="더보기">${iconSvg('menu', 21)}</button>
     </div>
   </div>`;
 }
@@ -333,13 +339,14 @@ function startUI() {
   store.subscribe(() => { renderTopbar(); renderView(); });
 }
 async function boot() {
+  installPickers();
   store.init();
   applyTheme();
   document.getElementById('app').innerHTML = `
     <header class="topbar" id="topbar"></header>
     <main class="app-main"><section class="view" id="view"></section></main>
-    <button class="fab" type="button" data-act="open-scan" aria-label="사진으로 추가" title="사진으로 추가">📷</button>
-    <nav class="bottomnav" aria-label="하단 탭"><div class="bottomnav-inner">${TABS.map(t => `<button class="nav-btn" type="button" data-tab="${t.id}"><span class="nav-ico" aria-hidden="true">${t.icon}</span><span>${t.label}</span></button>`).join('')}</div></nav>`;
+    <button class="fab" type="button" data-act="open-scan" aria-label="사진으로 추가" title="사진으로 추가">${iconSvg('camera', 22)}</button>
+    <nav class="bottomnav" aria-label="하단 탭"><div class="bottomnav-inner">${TABS.map(t => `<button class="nav-btn" type="button" data-tab="${t.id}"><span class="nav-ico" aria-hidden="true">${iconSvg(t.icon, 22)}</span><span>${t.label}</span></button>`).join('')}</div></nav>`;
   // PIN 잠금 설정 시에는 화면 내용을 먼저 그리지 않고, 잠금 해제 후에만 렌더한다.
   const locked = showLockIfNeeded(startUI);
   if (!locked) startUI();

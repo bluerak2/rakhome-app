@@ -49,11 +49,14 @@ function renderMonthSeg(state) {
 
   const bucketBar = (pcts) => `<div class="bucket-bar">${alloc.buckets.map(b => `<i class="b-${b.key}" style="width:${Math.max(0, pcts[b.key] || 0)}%"></i>`).join('')}</div>`;
   const bucketLegend = (pcts) => `<div class="legend">${alloc.buckets.map(b => `<span><i class="b-${b.key}"></i>${esc(b.label)} ${Math.round(pcts[b.key] || 0)}%</span>`).join('')}</div>`;
-  const diagRows = alloc.buckets.map(b => {
+  // v1.2.0 미니멀: 현재와 추천이 같은 항목은 막대 하나·한 줄로 줄이고, 차이가 나는 항목만 펼쳐 보여 준다
+  const ratioDiffs = alloc.buckets.filter(b => Math.abs((alloc.currentPct[b.key] || 0) - (alloc.targetPct[b.key] || 0)) > 0.05);
+  const sameRatio = ratioDiffs.length === 0;
+  const diagRows = ratioDiffs.map(b => {
     const c = alloc.currentPct[b.key] || 0, t = alloc.targetPct[b.key] || 0;
     const dp = t - c; const dAmt = (alloc.recommended[b.key] || 0) - (alloc.current[b.key] || 0);
-    const sign = dp > 0.05 ? '+' : dp < -0.05 ? '−' : '';
-    return `<div class="row between" style="padding:3px 0"><span class="small bold">${esc(b.label)}</span><span class="small num" style="white-space:nowrap">${Math.round(c)}% → <b>${Math.round(t)}%</b>${Math.abs(dp) > 0.05 ? ` <span style="color:${dp > 0 ? 'var(--ok-text)' : 'var(--danger-text)'}">${sign}${Math.abs(dp).toFixed(1)}%p · ${sign}${esc(fmtMan(Math.abs(dAmt)))}</span>` : ''}</span></div>`;
+    const sign = dp > 0 ? '+' : '−';
+    return `<div class="row between" style="padding:3px 0"><span class="small bold">${esc(b.label)}</span><span class="small num" style="white-space:nowrap">${Math.round(c)}% → <b>${Math.round(t)}%</b> <span style="color:${dp > 0 ? 'var(--ok-text)' : 'var(--danger-text)'}">${sign}${Math.abs(dp).toFixed(1)}%p · ${sign}${esc(fmtMan(Math.abs(dAmt)))}</span></span></div>`;
   }).join('');
 
   const fixedList = alloc.fixed.activeFixed.map(r => `<div class="row between" style="padding:4px 0;font-size:12.5px"><span class="ellipsis">${esc(KIND_ICON[r.kind] || '')} ${esc(r.name)}${r.amount == null ? ' <span class="chip-unknown">금액 미확인</span>' : ''}</span><span class="num bold">${r.amount != null ? esc(fmtWon(monthlyAmount(r))) : '—'}</span></div>`).join('');
@@ -103,7 +106,7 @@ function renderMonthSeg(state) {
       </div>
 
       <div class="card">
-        <div class="formula">합산 <b>${esc(fmtWon(alloc.income.total))}</b> − 🔒 고정 <b>${esc(fmtWon(alloc.fixed.total))}</b> = 쓸 돈 <b>${esc(fmtWon(alloc.available))}</b></div>
+        <div class="formula">합산 <b>${esc(fmtWon(alloc.income.total))}</b> − 고정 <b>${esc(fmtWon(alloc.fixed.total))}</b> = 쓸 돈 <b>${esc(fmtWon(alloc.available))}</b></div>
         <div class="row between mt4">
           <span class="mini muted small">${alloc.fixed.pausedCount ? `정지 ${alloc.fixed.pausedCount} · ` : ''}${alloc.fixed.missingAmountCount ? `미확인 ${alloc.fixed.missingAmountCount}` : ''}</span>
           <button class="link-btn" type="button" data-act="toggle-fixed-list">${fixedOpen ? '고정 내역 접기' : '고정 내역'}</button>
@@ -113,13 +116,18 @@ function renderMonthSeg(state) {
 
       <div class="card">
         <div class="row between"><div class="section-title">쓰임새</div><span class="badge ${alloc.scenario === 1 ? 'tone-ok' : 'tone-danger'}">${alloc.scenario === 1 ? '여유' : '적자 주의'}</span></div>
-        <div class="tiny muted mt4">${esc(alloc.reason1)}${alloc.macro.fetch_status === 'stale' ? ' · 자동 갱신 실패' : ''}</div>
-        <div class="mt8 small bold">비중</div>
-        <div class="row" style="gap:10px;align-items:flex-start;margin-top:6px">
+        <details class="basis-details mt4">
+          <summary class="basis-summary"><span class="basis-line">${esc(alloc.reasonShort)}</span><span class="basis-more">기준</span></summary>
+          <div class="tiny muted mt4" style="white-space:pre-line">${esc(alloc.reason1)}${alloc.macro.fetch_status === 'stale' ? ' · 자동 갱신 실패' : ''}${alloc.housingLine ? `\n${esc(alloc.housingLine)}` : ''}</div>
+        </details>
+        <div class="mt8 small bold">비중${sameRatio ? ' <span class="tiny muted" style="font-weight:600">현재 = 추천</span>' : ''}</div>
+        ${sameRatio
+          ? `${bucketBar(alloc.currentPct)}${bucketLegend(alloc.currentPct)}`
+          : `<div class="row" style="gap:10px;align-items:flex-start;margin-top:6px">
           <div class="grow"><div class="tiny muted">현재</div>${bucketBar(alloc.currentPct)}${bucketLegend(alloc.currentPct)}</div>
           <div class="grow"><div class="tiny muted">추천</div>${bucketBar(alloc.targetPct)}${bucketLegend(alloc.targetPct)}</div>
         </div>
-        <div class="card soft tight mt8">${diagRows}</div>
+        <div class="card soft tight mt8">${diagRows}</div>`}
       </div>
     </div>
     <div class="stack">
@@ -128,8 +136,12 @@ function renderMonthSeg(state) {
         <div class="mt4">${planRowHTML(alloc)}</div>
         ${alloc.scenario === 2 && alloc.adultShortfall > 0 ? `<div class="mt8 small" style="color:var(--danger-text);font-weight:800">적자 ${esc(fmtWon(alloc.adultShortfall))} — 비상금에서 충당</div>` : ''}
         <div class="progress mt4"><i style="width:${Math.min(100, Math.max(0, alloc.income.total ? (1 - Math.abs(alloc.balance) / Math.max(1, alloc.income.total)) * 100 : 0))}%"></i></div>
-        <div class="small muted mt8" style="white-space:pre-line">${esc(alloc.reasons)}</div>
+        <div class="small muted mt8">${esc(alloc.brief)}</div>
         ${alloc.birth.flag ? `<div class="check-need mt8">${esc(alloc.birth.flag)}</div>` : ''}
+        <details class="basis-details mt4">
+          <summary class="basis-summary"><span class="basis-more">설명 보기</span></summary>
+          <div class="small muted mt4" style="white-space:pre-line">${esc(alloc.reasons)}</div>
+        </details>
         <button class="btn primary block big mt12" type="button" data-act="apply-plan">적용</button>
         <div class="row between mt8">
           <span class="small muted">${plan ? `적용됨 · ${esc(plan.applied_at)} (${esc(plan.scenario_label || '')})` : '미적용'}</span>
@@ -467,10 +479,24 @@ export const actions = {
   'open-macro': (ds, el, e, ctx) => { import('./views-extra.js').then(m => m.openMacroSheet(ctx)); },
 };
 
-// ── 📈 주식·투자 기록(나무증권) — 접힘 카드 · 누적 기록 · SVG 변화 · 제미나이 검토용 질문 복사 ──
+// ── 📈 주식·투자 기록 — 접힘 카드 · 계좌·보유종목(가림) · 누적 기록 · SVG 변화 · 제미나이 검토용 질문 복사 ──
+// v1.2.0: 증권사별 계좌(accounts)와 보유종목(holdings) 배열을 선택적으로 표시(계좌번호는 화면에서 가림)
 const STOCK_TYPE_OPTS = ['', 'ISA', 'CMA', '일반', 'IRP·연금저축'];
 function stockSnaps(state) { return (state.stock_snapshots || []).slice().sort((a, b) => (a.date || '').localeCompare(b.date || '')); }
 function maskAccount(s) { return String(s || '').replace(/\b\d[\d-]{6,}\b/g, '****'); }
+// 123-45-678901 → 123-**-***901 (앞 3자리·뒤 3자리만 보이게)
+export function maskAcctNo(s) {
+  const str = String(s || '');
+  const m = str.match(/^(\d{2,3})-(\d{2})-(\d{4,6})$/);
+  if (m) return `${m[1]}-**-***${m[3].slice(-3)}`;
+  return str.replace(/\d(?=[\d-]*\d)/g, '*');
+}
+function stockPnlText(pnl, rate) {
+  const p = pnl != null && !isNaN(Number(pnl)) ? `${Number(pnl) >= 0 ? '+' : '−'}${fmtWon(Math.abs(Number(pnl)))}` : '';
+  const r = rate != null && !isNaN(Number(rate)) ? `(${Number(rate) >= 0 ? '+' : ''}${rate}%)` : '';
+  return [p, r].filter(Boolean).join(' ');
+}
+function stockPnlColor(pnl) { return Number(pnl) >= 0 ? 'var(--ok-text)' : 'var(--danger-text)'; }
 
 export function renderStockCard(state) {
   const snaps = stockSnaps(state);
@@ -492,32 +518,64 @@ export function renderStockCard(state) {
       ${vals.map((v, i) => `<circle cx="${Math.round(8 + i * (W - 16) / (vals.length - 1))}" cy="${Math.round(H - 8 - ((v - min) / span) * (H - 16))}" r="3" fill="var(--accent)"/>`).join('')}
     </svg>`;
   }
+  const accts = latest && Array.isArray(latest.accounts) ? latest.accounts : [];
+  const holds = latest && Array.isArray(latest.holdings) ? latest.holdings : [];
+  const holdsTotal = holds.reduce((a, h) => a + (Number(h.value) || 0), 0);
+  const acctRows = accts.map(a => `<div class="acct-row">
+      <div class="grow"><div class="small bold"><span class="ellipsis">${esc(a.kind || '계좌')}</span>${a.number ? ` <span class="tiny muted">${esc(maskAcctNo(a.number))}</span>` : ''}</div>
+        <div class="tiny muted">${a.cash != null ? `출금 ${esc(fmtWon(a.cash))}` : ''}${a.pnl != null ? `${a.cash != null ? ' · ' : ''}손익 <span style="color:${stockPnlColor(a.pnl)}">${esc(stockPnlText(a.pnl, a.rate))}</span>` : ''}</div></div>
+      <div class="num bold" style="white-space:nowrap">${esc(fmtWon(a.value))}</div>
+    </div>`).join('');
+  const holdRows = holds.map(h => `<div class="hold-row" title="평균 ${esc(fmtWon(h.avg))} · 현재 ${esc(fmtWon(h.price))}">
+      <div class="grow"><div class="small bold hold-name">${esc(h.name)}</div>
+        <div class="tiny muted">${h.qty != null ? `${esc(Number(h.qty).toLocaleString('ko-KR'))}주` : ''}${h.avg != null ? ` · 평균 ${esc(fmtWon(h.avg))}` : ''}</div></div>
+      <div class="right"><div class="small num bold" style="white-space:nowrap">${esc(fmtWon(h.value))}</div><div class="tiny num bold" style="white-space:nowrap;color:${stockPnlColor(h.pnl)}">${esc(stockPnlText(h.pnl, h.rate))}</div></div>
+    </div>`).join('');
+  const brok = latest && latest.brokerage ? ` · ${esc(latest.brokerage)}` : '';
   return `<details class="card tight" id="stock-card">
-    <summary class="bold small" style="cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span>📈 투자·주식 현황(나무증권)</span><span class="badge tone-muted" style="white-space:normal">${esc(sumLine)}</span></summary>
+    <summary class="bold small" style="cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span>📈 투자·주식 현황${brok}</span><span class="badge tone-muted" style="white-space:normal">${esc(sumLine)}</span></summary>
     <div class="mt4">
       ${latest ? `<div class="kv-row"><div class="kv-k">최근 기록<small>${esc(latest.date)}${latest.account_type ? ' · ' + esc(latest.account_type) : ''}</small></div><div class="kv-v">${esc(fmtWon(latest.total_value))}</div></div>
       <div class="kv-row"><div class="kv-k">예수금</div><div class="kv-v">${latest.cash != null ? esc(fmtWon(latest.cash)) : '—'}</div></div>
-      <div class="kv-row"><div class="kv-k">투자원금 · 평가손익</div><div class="kv-v">${latest.principal != null ? esc(fmtWon(latest.principal)) : '—'} · ${latest.pnl != null ? esc((latest.pnl >= 0 ? '+' : '−') + fmtWon(Math.abs(latest.pnl))) : '—'}${latest.return_pct != null ? ` (${latest.return_pct >= 0 ? '+' : ''}${latest.return_pct}%)` : ''}</div></div>
+      <div class="kv-row"><div class="kv-k">매입·평가손익</div><div class="kv-v">${latest.principal != null ? esc(fmtWon(latest.principal)) : '—'} · <span style="color:${stockPnlColor(latest.pnl)}">${latest.pnl != null ? esc((latest.pnl >= 0 ? '+' : '−') + fmtWon(Math.abs(latest.pnl))) : '—'}${latest.return_pct != null ? ` (${latest.return_pct >= 0 ? '+' : ''}${latest.return_pct}%)` : ''}</span></div></div>
+      ${acctRows ? `<div class="mt8"><div class="tiny muted">계좌 ${accts.length}</div>${acctRows}</div>` : ''}
+      ${holdRows ? `<details class="basis-details mt8" id="stock-holdings">
+        <summary class="basis-summary"><span class="basis-line">보유종목 ${holds.length} · ${esc(fmtWon(holdsTotal))}</span><span class="basis-more">보기</span></summary>
+        <div class="mt4">${holdRows}</div>
+      </details>` : ''}
       ${latest.holdings_memo ? `<div class="tiny muted mt4" style="white-space:pre-wrap">보유 메모: ${esc(maskAccount(latest.holdings_memo))}</div>` : ''}
-      ${spark ? `<div class="tiny muted">총 평가금액 추이 (${snaps.length}회)</div>${spark}` : ''}
+      ${spark ? `<div class="tiny muted mt4">총 평가금액 추이 (${snaps.length}회)</div>${spark}` : ''}
       <div class="mt4">${histRows}</div>` : '<div class="empty">아직 투자 기록이 없어요 — [📷 잔고 캡처로 추가] 또는 [직접 입력]</div>'}
       <div class="row wrap mt8" style="gap:6px">
         <button type="button" class="btn primary sq grow" data-act="stock-scan">📷 잔고 캡처로 추가</button>
         <button type="button" class="btn soft sq grow" data-act="stock-add">직접 입력</button>
       </div>
       <div class="row wrap mt4" style="gap:6px">
-        <button type="button" class="btn ghost sq grow" data-act="stock-copy-questions" ${latest ? '' : 'disabled'}>제미나이 투자 검토용 질문 복사</button>
+        <button type="button" class="btn ghost sq grow" data-act="stock-copy-questions" ${latest ? '' : 'disabled'}>AI 질문 복사</button>
         <button type="button" class="btn ghost sq grow" data-act="stock-copy-summary" ${latest ? '' : 'disabled'}>요약 복사</button>
       </div>
-      <div class="tiny muted mt4">투자 참고용 기록이며 매수·매도 추천이 아니에요. 계좌번호는 저장하지 않고, 가계부 지출·생활비 예산과 따로 보관해요.</div>
+      <div class="tiny muted mt4">투자 참고용 · 계좌번호는 가려서 표시 · 복사 요약에 계좌번호 없음</div>
     </div>
   </details>`;
+}
+
+function stockHoldingsText(s) {
+  const holds = Array.isArray(s.holdings) ? s.holdings : [];
+  if (holds.length) return holds.map(h => `${h.name} ${fmtWon(h.value)}`).join(' / ');
+  return s.holdings_memo ? maskAccount(s.holdings_memo) : '미입력';
 }
 
 export function buildStockSummaryText(state, month) {
   const snaps = stockSnaps(state); const s = snaps[snaps.length - 1];
   if (!s) return '[락홈 주식 기록] 기록 없음';
-  return [`[락홈 투자 기록 요약 · ${s.date}]`, `· 계좌 유형: ${s.account_type || '미확인'}`, `· 총 평가금액: ${fmtWon(s.total_value)}`, `· 예수금: ${s.cash != null ? fmtWon(s.cash) : '미확인'}`, `· 투자원금/매입금액: ${s.principal != null ? fmtWon(s.principal) : '미확인'}`, `· 평가손익: ${s.pnl != null ? (s.pnl >= 0 ? '+' : '−') + fmtWon(Math.abs(s.pnl)) : '미확인'}${s.return_pct != null ? ` (${s.return_pct >= 0 ? '+' : ''}${s.return_pct}%)` : ''}`, `· 주요 보유종목 메모: ${s.holdings_memo ? maskAccount(s.holdings_memo) : '미입력'}`].join('\n');
+  const accts = Array.isArray(s.accounts) ? s.accounts : [];
+  const lines = [`[락홈 투자 기록 요약 · ${s.date}]`];
+  if (s.brokerage) lines.push(`· 증권사: ${s.brokerage}`);
+  lines.push(`· 계좌 유형: ${s.account_type || '미확인'}`);
+  if (accts.length) lines.push(`· 계좌: ${accts.map(a => `${a.kind || '계좌'} ${fmtWon(a.value)}`).join(' / ')}`);
+  lines.push(`· 총 평가금액: ${fmtWon(s.total_value)}`, `· 예수금: ${s.cash != null ? fmtWon(s.cash) : '미확인'}`, `· 투자원금/매입금액: ${s.principal != null ? fmtWon(s.principal) : '미확인'}`, `· 평가손익: ${s.pnl != null ? (s.pnl >= 0 ? '+' : '−') + fmtWon(Math.abs(s.pnl)) : '미확인'}${s.return_pct != null ? ` (${s.return_pct >= 0 ? '+' : ''}${s.return_pct}%)` : ''}`);
+  lines.push(`· 주요 보유종목${Array.isArray(s.holdings) && s.holdings.length ? `(${s.holdings.length}종목)` : ''}: ${stockHoldingsText(s)}`);
+  return lines.join('\n');
 }
 
 // 제미나이 투자 검토용 질문 텍스트 (계좌번호·개인정보 제외)
@@ -533,7 +591,7 @@ export function buildStockQuestionText(state, month) {
     `· 기준일: ${s ? s.date : '기록 없음'} / 계좌 유형: ${s && s.account_type ? s.account_type : '미확인'}`,
     s ? `· 총 평가금액: ${fmtWon(s.total_value)} · 예수금: ${s.cash != null ? fmtWon(s.cash) : '미확인'}` : '· 기록 없음',
     s ? `· 투자원금: ${s.principal != null ? fmtWon(s.principal) : '미확인'} · 평가손익: ${s.pnl != null ? (s.pnl >= 0 ? '+' : '−') + fmtWon(Math.abs(s.pnl)) : '미확인'}${s.return_pct != null ? ` (${s.return_pct >= 0 ? '+' : ''}${s.return_pct}%)` : ''}` : '',
-    s && s.holdings_memo ? `· 주요 보유종목 메모: ${maskAccount(s.holdings_memo)}` : '· 주요 보유종목 메모: 미입력',
+    s ? `· 주요 보유종목: ${stockHoldingsText(s)}` : '· 주요 보유종목: 미입력',
     `· 이번 달 쓸 수 있는 돈(합산 수입 − 고정 자동이체 ${fmtWon(fixed.total)}): ${fmtWon(available)}`,
     `· 이번 달 생활비 예산: ${fmtWon(getLivingBudget(state, month))} · 비상금 목표: ${fmtWon(Number(state.settings.buffer_target) || 0)}`,
     `· 가족·집·근무 상태: ${STAGE_LABEL[p.child_stage] || '미입력'} / ${WORK_LABEL[p.work_status_me] || '미입력'}·${WORK_LABEL[p.work_status_wife] || '미입력'} / ${HOUSING_LABEL[p.housing_type] || '미입력'}`,

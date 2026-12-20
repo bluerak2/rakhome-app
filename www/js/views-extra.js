@@ -10,6 +10,7 @@ import { loadBundledBenefits, getBenefitsData, matchBenefits, estimateBracket, m
 import * as Supa from '../lib/supabase-adapter.js';
 import { openRoutineSheet as _openRoutineSheet } from './tabs-care.js';
 import { buildWidgetSnapshot } from './widgets.js';
+import { iconSvg } from './icons.js';
 
 function store() { return window.__rakhome.store; }
 function rerender() { try { window.__rakhome.store.emit('rerender'); } catch (e) {} }
@@ -18,28 +19,36 @@ export function openRoutineSheet(state, ctx) {
   _openRoutineSheet(state, ctx, robot ? robot.id : null, null);
 }
 
-// ── 보조 서랍 ───────────────────────────────
+// ── 보조 서랍 (v1.2.0 미니멀: 그룹 헤더 + 짧은 한 줄 요약 — 줄바꿈 없음) ───────────────────────────────
 export function openDrawerSheet(ctx) {
   const s = store().state;
   const count = (fn) => fn();
-  const items = [
-    ['open-benefits', '🎁', '받을 수 있는 혜택', '식구·지역·소득·가족 단계에 맞는 정책 + 신청 방법'],
-    ['open-widgets', '📱', '홈 위젯 미리보기', '일정·예산·D-day 위젯 미리보기'],
-    ['open-media-diary', '📚', '문화·게임·일기장', `${count(() => (s.media_diary || []).length)}건 · 게임·책·드라마·영화·콘텐츠·일기 · 별점·후기·취향 요약`],
-    ['open-baby-journal', '🍼', '육아수첩 · 육아일기', '출생 전 준비·육아일기·성장·수유/수면/기저귀·예방접종·초보 부모 가이드'],
-    ['drawer-notes', '📒', '집 관리 수첩 · 비상 연락처', `${count(() => s.notes.filter(n => n.category !== 'clinic').length)}개 메모 · 보일러·밸브·배출 요일·AS·응급 병원`],
-    ['drawer-gifts', '🎀', '경조사 · 선물 기록장', `${count(() => s.gifts.length)}건 · 인물별 합계`],
-    ['drawer-benefitlist', '✅', '혜택 체크리스트', `${count(() => s.reminders.filter(r => r.kind === 'benefit').length)}개 항목 · 공식 링크 + 신청 완료 체크`],
-    ['drawer-season', '🍂', '계절 점검 체크리스트', `${count(() => s.reminders.filter(r => r.kind === 'season').length)}개 항목 · 봄·여름·가을·겨울`],
-    ['drawer-reminders', '⏳', '만기 · 행정 · 해지일', `${count(() => s.reminders.filter(r => r.kind !== 'benefit' && r.kind !== 'season' && !r.done).length)}건 예정`],
-    ['drawer-decisions', '🤝', '함께 살 것 · 정하기', `${count(() => s.decisions.length)}건 · 상의 중/보류/확정`],
-    ['drawer-clinic', '🏥', '진료 · 복약 메모', `${count(() => s.notes.filter(n => n.category === 'clinic').length)}개 메모 · 다음 진료일은 달력 일정으로`],
-    ['drawer-shopping', '🛒', '공유 장보기 목록', `${count(() => s.shopping.filter(x => !x.checked).length)}개 남음`],
-    ['drawer-goals', '🎯', '공동 목표 저축 · 기념일', `${count(() => s.goals.length)}개 목표`],
+  const groups = [
+    ['혜택·행정', [
+      ['open-benefits', 'gift', '받을 수 있는 혜택', '맞는 정책·신청 방법'],
+      ['drawer-benefitlist', 'checklist', '혜택 체크리스트', `${count(() => s.reminders.filter(r => r.kind === 'benefit').length)}개 항목`],
+      ['drawer-season', 'leaf', '계절 점검 체크리스트', `${count(() => s.reminders.filter(r => r.kind === 'season').length)}개 항목`],
+      ['drawer-reminders', 'hourglass', '만기 · 행정 · 해지일', `${count(() => s.reminders.filter(r => r.kind !== 'benefit' && r.kind !== 'season' && !r.done).length)}건 예정`],
+    ]],
+    ['집·살림', [
+      ['drawer-notes', 'notebook', '집 관리 수첩 · 비상 연락처', `${count(() => s.notes.filter(n => n.category !== 'clinic').length)}개 메모`],
+      ['drawer-clinic', 'clinic', '진료 · 복약 메모', `${count(() => s.notes.filter(n => n.category === 'clinic').length)}개 메모`],
+      ['drawer-shopping', 'cart', '공유 장보기 목록', `${count(() => s.shopping.filter(x => !x.checked).length)}개 남음`],
+      ['drawer-decisions', 'handshake', '함께 살 것 · 정하기', `${count(() => s.decisions.length)}건`],
+      ['drawer-goals', 'target', '공동 목표 저축 · 기념일', `${count(() => s.goals.length)}개 목표`],
+      ['open-widgets', 'phone', '홈 위젯 미리보기', ''],
+    ]],
+    ['기록·가족', [
+      ['open-media-diary', 'book', '문화·게임·일기장', `${count(() => (s.media_diary || []).length)}건`],
+      ['open-baby-journal', 'bottle', '육아수첩 · 육아일기', '준비·일기·성장·접종'],
+      ['drawer-gifts', 'ribbon', '경조사 · 선물 기록장', `${count(() => s.gifts.length)}건`],
+    ]],
   ];
-  const html = `<div class="stack">${items.map(([act, icon, title, sub]) => `<button type="button" class="card tight" style="display:flex;align-items:center;gap:10px;text-align:left;width:100%;min-height:52px" data-act="${act}">
-    <span class="summary-ico" aria-hidden="true">${icon}</span><span class="grow"><span class="bold" style="font-size:14px">${esc(title)}</span><br><span class="tiny muted">${esc(sub)}</span></span><span class="summary-arrow">›</span>
-  </button>`).join('')}</div>`;
+  const html = `<div class="drawer-stack">${groups.map(([gname, items]) => `<div class="drawer-group-title">${esc(gname)}</div><div class="stack">${items.map(([act, icon, title, sub]) => {
+    const subHTML = (sub && !/^0(개|건)/.test(sub)) ? `<span class="tiny muted drawer-sub">${esc(sub)}</span>` : '';
+    return `<button type="button" class="card tight drawer-item" data-act="${act}">
+    <span class="summary-ico" aria-hidden="true">${iconSvg(icon, 16)}</span><span class="grow"><span class="bold drawer-title">${esc(title)}</span>${subHTML}</span><span class="summary-arrow">›</span>
+  </button>`; }).join('')}</div>`).join('')}</div>`;
   openSheet({ title: '더보기', html, wide: true });
 }
 
@@ -50,6 +59,7 @@ let benefitViewMode = false;
 export async function openBenefitsSheet(state, ctx) {
   await loadBundledBenefits();
   let noneOpen = false;
+  let condOpen = false, moreOpen = false, basisOpen = false;
   const paint = (sheet) => {
     if (!sheet || !sheet.isConnected) return;
     const st = store().state;
@@ -64,6 +74,8 @@ export async function openBenefitsSheet(state, ctx) {
     const incomeType = bp.income_net != null ? 'net' : (bp.income_gross != null ? 'gross' : 'net');
     const incomeVal = incomeType === 'net' ? bp.income_net : bp.income_gross;
     const med = medianIncome(data, st, Number(bp.households || 2));
+    const stage = stageFromProfile(st.profile);
+    const condSummary = `${Number(bp.households || 2)}인 · ${(bp.region || '지역 미선택').split(' ').pop()} · ${stage.label}`;
     const html = `<div class="stack">
       <div class="row between wrap">
         <div><span class="badge tone-accent">자료 기준일: ${esc(data.updated_at || '미확인')}</span> ${st.settings.benefits_override ? '<span class="badge tone-ok">최신 자료</span>' : '<span class="badge tone-muted">기본 자료</span>'}</div>
@@ -73,26 +85,36 @@ export async function openBenefitsSheet(state, ctx) {
           <input type="file" id="bn-json-file" accept=".json,application/json" class="hidden">
         </div>
       </div>
-      <div class="card">
-        <div class="small bold" style="margin-bottom:6px">내 조건 (앱에만 저장 · 외부 전송 없음)</div>
-        <div class="form-grid">
-          <div class="field"><label for="bn-households">식구 수</label><select class="input" id="bn-households">${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}"${Number(bp.households) === n ? ' selected' : ''}>${n}인</option>`).join('')}</select></div>
-          <div class="field"><label for="bn-region">거주 지역</label><select class="input" id="bn-region"><option value="">지역 선택</option>${regionOpts}</select></div>
-          <div class="field"><label for="bn-stage">가족 단계</label><input class="input" id="bn-stage" value="${esc(stageFromProfile(st.profile).label)}" readonly></div>
-          <div class="field"><label for="bn-bracket">중위소득 구간</label><select class="input" id="bn-bracket">
-            <option value=""${bracketAuto ? ' selected' : ''}>자동 추정 (소득 입력 기준)</option>
-            ${[60, 100, 120, 150, 180, 200].map(p => `<option value="${p}"${bp.bracket_pct != null && Number(bp.bracket_pct) === p ? ' selected' : ''}>약 ${p}% 이하</option>`).join('')}
-            <option value="999"${bp.bracket_pct != null && Number(bp.bracket_pct) >= 999 ? ' selected' : ''}>200% 초과</option>
-          </select></div>
-          <div class="field"><label for="bn-income-type">월 소득 기준</label><select class="input" id="bn-income-type"><option value="net"${incomeType === 'net' ? ' selected' : ''}>세후(실수령)</option><option value="gross"${incomeType === 'gross' ? ' selected' : ''}>세전</option></select></div>
-          <div class="field"><label for="bn-income">월 소득 (${incomeType === 'net' ? '세후' : '세전'})</label><div class="input-wrap"><input class="input" id="bn-income" inputmode="numeric" data-money value="${incomeVal != null ? Number(incomeVal).toLocaleString('ko-KR') : ''}" placeholder="모르면 비워 두세요"><span class="suffix">원</span></div></div>
-          <div class="field"><label for="bn-nhis-type">건강보험료 유형</label><select class="input" id="bn-nhis-type"><option value="">선택 안 함</option><option value="work"${bp.nhis_type === 'work' ? ' selected' : ''}>직장가입자</option><option value="region"${bp.nhis_type === 'region' ? ' selected' : ''}>지역가입자</option></select></div>
-          <div class="field"><label for="bn-nhis">건강보험료 본인부담금 (장기요양 제외)</label><div class="input-wrap"><input class="input" id="bn-nhis" inputmode="numeric" value="${bp.nhis_premium != null ? Number(bp.nhis_premium).toLocaleString('ko-KR') : ''}" placeholder="미확인 — 조회하는 법 참고"><span class="suffix">원</span></div></div>
-        </div>
+      <div class="card tight">
+        <details class="basis-details" id="bn-cond-details" ${condOpen ? 'open' : ''}>
+          <summary class="basis-summary"><span class="small bold">내 조건</span><span class="basis-line tiny muted">${esc(condSummary)}</span><span class="basis-more">수정</span></summary>
+          <div class="form-grid mt8">
+            <div class="field"><label for="bn-households">식구</label><select class="input" id="bn-households">${[1, 2, 3, 4, 5, 6].map(n => `<option value="${n}"${Number(bp.households) === n ? ' selected' : ''}>${n}인</option>`).join('')}</select></div>
+            <div class="field"><label for="bn-region">지역</label><select class="input" id="bn-region"><option value="">지역 선택</option>${regionOpts}</select></div>
+            <div class="field"><label for="bn-stage">가족 단계</label><select class="input" id="bn-stage">${[['none', '자녀 계획 없음'], ['preparing', '난임·임신 준비'], ['pregnant', '임신 중'], ['parenting', '출산·육아']].map(([v, l]) => `<option value="${v}"${st.profile.child_stage === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
+            <div class="field"><label for="bn-income">월 소득</label><div class="input-wrap"><input class="input" id="bn-income" inputmode="numeric" data-money value="${incomeVal != null ? Number(incomeVal).toLocaleString('ko-KR') : ''}" placeholder="비워 둠"><span class="suffix">원</span></div></div>
+          </div>
+          <details class="basis-details mt8" id="bn-more-details" ${moreOpen ? 'open' : ''}>
+            <summary class="basis-summary"><span class="tiny muted">상세 조건 (중위소득·소득 기준·건보료)</span><span class="basis-more">열기</span></summary>
+            <div class="form-grid mt8">
+              <div class="field"><label for="bn-bracket">중위소득</label><select class="input" id="bn-bracket">
+                <option value=""${bracketAuto ? ' selected' : ''}>자동</option>
+                ${[60, 100, 120, 150, 180, 200].map(p => `<option value="${p}"${bp.bracket_pct != null && Number(bp.bracket_pct) === p ? ' selected' : ''}>약 ${p}% 이하</option>`).join('')}
+                <option value="999"${bp.bracket_pct != null && Number(bp.bracket_pct) >= 999 ? ' selected' : ''}>200% 초과</option>
+              </select></div>
+              <div class="field"><label for="bn-income-type">소득 기준</label><select class="input" id="bn-income-type"><option value="net"${incomeType === 'net' ? ' selected' : ''}>세후(실수령)</option><option value="gross"${incomeType === 'gross' ? ' selected' : ''}>세전</option></select></div>
+              <div class="field"><label for="bn-nhis-type">건보료 유형</label><select class="input" id="bn-nhis-type"><option value="">선택 안 함</option><option value="work"${bp.nhis_type === 'work' ? ' selected' : ''}>직장가입자</option><option value="region"${bp.nhis_type === 'region' ? ' selected' : ''}>지역가입자</option></select></div>
+              <div class="field"><label for="bn-nhis">건보료</label><div class="input-wrap"><input class="input" id="bn-nhis" inputmode="numeric" value="${bp.nhis_premium != null ? Number(bp.nhis_premium).toLocaleString('ko-KR') : ''}" placeholder="월 금액"><span class="suffix">원</span></div></div>
+            </div>
+          </details>
+        </details>
         <div class="card soft tight mt8">
-          <div class="small bold">자동 추정: ${esc(est.label)}</div>
-          ${est.source === 'estimated' ? `<div class="tiny muted mt4">${Number(bp.households || 2)}인 기준 중위소득 100% = ${esc(fmtWon(est.median))}${est.usingNet ? ' (세후 실수령 기준)' : ' (세전 기준)'}${est.tableConfirmed ? '' : ' · <span class="check-need">기준표 확인 필요</span>'}</div>` : ''}
-          ${!est.tableConfirmed ? `<div class="row wrap mt4" style="gap:6px"><span class="tiny muted">${esc(est.medianNote || '')}</span>${Number(bp.households || 2) === 2 ? `<span class="row" style="gap:4px"><input class="input" id="bn-median" inputmode="numeric" style="min-height:40px;width:130px;font-size:13px" value="${med.value != null ? Number(med.value).toLocaleString('ko-KR') : ''}" aria-label="2인 기준 중위소득 100% 수정"><button class="btn ghost sq" type="button" data-bn="save-median">기준값 수정</button></span>` : ''}</div>` : `<div class="tiny muted mt4">${esc(est.medianSource || '')}</div>`}
+          <div class="row between wrap" style="gap:4px"><div class="small bold grow">자동 추정: ${esc(est.label)}</div>${est.tableConfirmed ? '' : '<span class="check-need" style="flex:none">기준표 확인 필요</span>'}</div>
+          <details class="basis-details mt4" id="bn-basis-details" ${basisOpen ? 'open' : ''}>
+            <summary class="basis-summary"><span class="basis-more">기준 안내</span></summary>
+            ${est.source === 'estimated' ? `<div class="tiny muted mt4">${Number(bp.households || 2)}인 기준 중위소득 100% = ${esc(fmtWon(est.median))}${est.usingNet ? ' (세후 실수령 기준)' : ' (세전 기준)'}</div>` : ''}
+            ${!est.tableConfirmed ? `<div class="row wrap mt4" style="gap:6px"><span class="tiny muted">${esc(est.medianNote || '')}</span>${Number(bp.households || 2) === 2 ? `<span class="row" style="gap:4px"><input class="input" id="bn-median" inputmode="numeric" style="min-height:40px;width:130px;font-size:13px" value="${med.value != null ? Number(med.value).toLocaleString('ko-KR') : ''}" aria-label="2인 기준 중위소득 100% 수정"><button class="btn ghost sq" type="button" data-bn="save-median">기준값 수정</button></span>` : ''}</div>` : `<div class="tiny muted mt4">${esc(est.medianSource || '')}</div>`}
+          </details>
         </div>
         ${isHoliday ? '<div class="check-need mt8">휴직 중에는 실수령액과 건강보험료 부과 기준(보수월액)이 다를 수 있어요 — 최종 신청 전 실제 건강보험료 본인부담금 확인 권장</div>' : ''}
         <div class="row wrap mt8" style="gap:6px">
@@ -126,6 +148,8 @@ export async function openBenefitsSheet(state, ctx) {
         const bp = st.state.benefit_profile;
         bp.households = Number(q('#bn-households').value) || 2;
         bp.region = q('#bn-region').value || '';
+        const stg = q('#bn-stage');
+        if (stg) st.state.profile.child_stage = stg.value || st.state.profile.child_stage;
         const br = q('#bn-bracket').value;
         bp.bracket_pct = br === '' ? null : Number(br);
         const type = q('#bn-income-type').value;
@@ -135,6 +159,11 @@ export async function openBenefitsSheet(state, ctx) {
         bp.nhis_premium = numOrNull(q('#bn-nhis').value);
         st.save('benefit-profile');
       };
+      sheet.addEventListener('toggle', (e) => {
+        if (e.target && e.target.id === 'bn-cond-details') condOpen = e.target.open;
+        if (e.target && e.target.id === 'bn-more-details') moreOpen = e.target.open;
+        if (e.target && e.target.id === 'bn-basis-details') basisOpen = e.target.open;
+      }, true);
       sheet.addEventListener('change', async (e) => {
         const t = e.target;
         if (!t || !t.closest) return;
@@ -560,11 +589,15 @@ export function openSettingsSheet(ctx) {
 
       <div class="card set-card">
         <div class="set-title">이름 · 사진</div>
-        <div class="row wrap" style="gap:8px">
-          <div class="center"><div class="avatar lg">${p.me_photo ? `<img src="${esc(p.me_photo)}" alt="">` : esc(memberInitial(p, 'me'))}</div><button class="btn ghost sq mt4" type="button" data-set-pick="me">${esc(memberName(p, 'me'))} 사진</button></div>
-          <div class="center"><div class="avatar lg">${p.wife_photo ? `<img src="${esc(p.wife_photo)}" alt="">` : esc(memberInitial(p, 'wife'))}</div><button class="btn ghost sq mt4" type="button" data-set-pick="wife">${esc(memberName(p, 'wife'))} 사진</button></div>
-          <div class="grow"><div class="field"><label for="set-name-me">이름 1</label><input class="input" id="set-name-me" value="${esc(p.display_name_me || '')}" placeholder="예: 이름"></div>
-            <div class="field mt4"><label for="set-name-wife">이름 2</label><input class="input" id="set-name-wife" value="${esc(p.display_name_wife || '')}" placeholder="예: 이름"></div></div>
+        <div class="person-row">
+          <div class="avatar lg" aria-hidden="true">${p.me_photo ? `<img src="${esc(p.me_photo)}" alt="">` : esc(memberInitial(p, 'me'))}</div>
+          <div class="field grow" style="min-width:0"><label for="set-name-me">이름 1</label><input class="input" id="set-name-me" value="${esc(p.display_name_me || '')}" placeholder="예: 이름"></div>
+          <button class="btn ghost sq" type="button" data-set-pick="me" style="flex:none">${esc(memberName(p, 'me'))} 사진</button>
+        </div>
+        <div class="person-row">
+          <div class="avatar lg" aria-hidden="true">${p.wife_photo ? `<img src="${esc(p.wife_photo)}" alt="">` : esc(memberInitial(p, 'wife'))}</div>
+          <div class="field grow" style="min-width:0"><label for="set-name-wife">이름 2</label><input class="input" id="set-name-wife" value="${esc(p.display_name_wife || '')}" placeholder="예: 이름"></div>
+          <button class="btn ghost sq" type="button" data-set-pick="wife" style="flex:none">${esc(memberName(p, 'wife'))} 사진</button>
         </div>
         <input type="file" id="set-file-me" accept="image/*" class="hidden"><input type="file" id="set-file-wife" accept="image/*" class="hidden"><input type="file" id="set-file-cover" accept="image/*" class="hidden">
         <div class="row mt4" style="gap:6px"><button class="btn ghost sq" type="button" data-set-pick="cover">커버 사진 ${p.cover_photo ? '변경' : '추가'}</button>${p.cover_photo ? '<button class="btn ghost sq" type="button" data-set-clear="cover">제거</button>' : ''}<span class="tiny muted">이 기기에만</span></div>
@@ -995,6 +1028,7 @@ export function openMediaDiarySheet(ctx) {
 function openMediaSheet(id) {
   let draft = null;
   let customTag = '';
+  let tagOpen = false;
   const existing = id ? (store().state.media_diary || []).find(x => x.id === id) : null;
   draft = existing ? JSON.parse(JSON.stringify(existing)) : { id: null, kind: '게임', title: '', owner: 'shared', status: '진행 중', start_date: todayKST(), end_date: null, progress_note: null, rating: 0, tags: [], review: null, diary: null };
   draft.tags = Array.isArray(draft.tags) ? draft.tags : [];
@@ -1007,19 +1041,23 @@ function openMediaSheet(id) {
         <div class="field"><label for="md-status">상태</label><select class="input" id="md-status">${MEDIA_STATUS.map(k => `<option value="${k}"${draft.status === k ? ' selected' : ''}>${k}</option>`).join('')}</select></div>
         <div class="field full"><label for="md-title">${isDiary ? '제목 (일기 제목)' : '제목'}</label><input class="input" id="md-title" value="${esc(draft.title || '')}" placeholder="${isDiary ? '예: 12월 20일 일기' : '예: 제목'}"></div>
         <div class="field"><label for="md-owner">기록자</label><select class="input" id="md-owner">${MEDIA_OWNERS.map(([v, l]) => `<option value="${v}"${draft.owner === v ? ' selected' : ''}>${esc(v === 'shared' ? l : memberName(store().state.profile, v))}</option>`).join('')}</select></div>
-        <div class="field"><label for="md-prog">진행 메모</label><input class="input" id="md-prog" value="${esc(draft.progress_note || '')}" placeholder="예: 5화 / 120쪽 / 플레이 12시간"></div>
+        <div class="field"><label for="md-prog">진행 메모</label><input class="input" id="md-prog" value="${esc(draft.progress_note || '')}" placeholder="예: 5화 · 120쪽"></div>
         <div class="field"><label for="md-start">시작일</label>${dateInputHTML('md-start', draft.start_date || '', { label: '시작일' })}</div>
         <div class="field"><label for="md-end">종료일</label>${dateInputHTML('md-end', draft.end_date || '', { label: '종료일' })}</div>
       </div>
       <div class="card tight">
-        <div class="small bold">별점 (0.5 단위 · 미입력 가능)</div>
-        <div class="chip-row mt4">${MEDIA_RATINGS.map(r => `<button type="button" class="chip${Number(draft.rating) === r ? ' active' : ''}" data-md-rating="${r}" style="min-height:44px;min-width:44px">${r === 0 ? '미입력' : r.toFixed(1)}</button>`).join('')}</div>
+        <div class="row between"><span class="small bold">별점</span><span class="small bold num" id="md-rating-val">${Number(draft.rating) > 0 ? `★ ${Number(draft.rating).toFixed(1)}` : '미입력'}</span></div>
+        <div class="rating-wrap mt4">
+          <div class="rating-stars" id="md-stars" aria-hidden="true">${[1, 2, 3, 4, 5].map(i => `<span class="star"><i class="star-bg">★</i><i class="star-fg" style="width:${Math.max(0, Math.min(1, Number(draft.rating || 0) - (i - 1))) * 100}%">★</i></span>`).join('')}</div>
+          <input type="range" class="rating-range" id="md-rating" min="0" max="5" step="0.5" value="${Number(draft.rating) || 0}" aria-label="별점 (0.5 단위)">
+          <div class="row between"><span class="tiny muted">0.5 단위</span><button type="button" class="link-btn" data-md-rating-clear>지우기</button></div>
+        </div>
       </div>
-      ${isDiary ? '' : `<div class="card tight">
-        <div class="small bold">장르·분위기 태그 (여러 개 선택)</div>
-        <div class="chip-row mt4">${allTags().map(t => `<button type="button" class="chip${draft.tags.includes(t) ? ' active' : ''}" data-md-tag="${esc(t)}" style="min-height:44px">${esc(t)}</button>`).join('')}</div>
+      ${isDiary ? '' : `<details class="card tight basis-details" id="md-tag-details" ${tagOpen ? 'open' : ''}>
+        <summary class="basis-summary"><span class="small bold">장르·분위기 태그</span><span class="basis-line tiny muted">${draft.tags.length ? esc(draft.tags.join(', ')) : '없음'}</span><span class="basis-more">선택</span></summary>
+        <div class="chip-row mt8">${allTags().map(t => `<button type="button" class="chip${draft.tags.includes(t) ? ' active' : ''}" data-md-tag="${esc(t)}" style="min-height:44px">${esc(t)}</button>`).join('')}</div>
         <div class="row mt4" style="gap:6px"><input class="input grow" id="md-custom-tag" placeholder="직접 추가 (예: 공포·퍼즐)" value="${esc(customTag)}"><button type="button" class="btn ghost sq" data-md-addtag>태그 추가</button></div>
-      </div>`}
+      </details>`}
       <div class="field"><label for="md-review">${isDiary ? '일기 내용' : '상세 후기 · 독서록'}</label><textarea class="input" id="md-review" rows="5" placeholder="${isDiary ? '오늘 있었던 일·생각을 자유롭게' : '좋았던 점·아쉬운 점·기억하고 싶은 장면·인용구'}">${esc(draft.review || '')}</textarea></div>
       <div class="row wrap" style="gap:6px">
         <button type="button" class="btn primary grow" data-md-save>저장</button>
@@ -1042,11 +1080,22 @@ function openMediaSheet(id) {
     title: draft.id ? '기록 수정' : '기록 추가', html: '', wide: true, id: 'media-edit-sheet',
     onMount(sheet) {
       paint(sheet);
+      const paintRating = () => {
+        const r = Number(draft.rating) || 0;
+        const val = sheet.querySelector('#md-rating-val');
+        if (val) val.textContent = r > 0 ? `★ ${r.toFixed(1)}` : '미입력';
+        sheet.querySelectorAll('#md-stars .star-fg').forEach((el, i) => { el.style.width = `${Math.max(0, Math.min(1, r - i)) * 100}%`; });
+        const rng = sheet.querySelector('#md-rating'); if (rng && Number(rng.value) !== r) rng.value = String(r);
+      };
+      sheet.addEventListener('toggle', (e) => { if (e.target && e.target.id === 'md-tag-details') tagOpen = e.target.open; }, true);
       sheet.addEventListener('change', (e) => { if (e.target.id === 'md-kind') { collect(sheet); paint(sheet); } });
-      sheet.addEventListener('input', (e) => { if (e.target.id === 'md-custom-tag') customTag = e.target.value; });
+      sheet.addEventListener('input', (e) => {
+        if (e.target.id === 'md-custom-tag') customTag = e.target.value;
+        else if (e.target.id === 'md-rating') { draft.rating = Number(e.target.value); paintRating(); }
+      });
       sheet.addEventListener('click', (e) => {
         const t = e.target;
-        const rb = t.closest('[data-md-rating]'); if (rb) { collect(sheet); draft.rating = Number(rb.dataset.mdRating); paint(sheet); return; }
+        const rc = t.closest('[data-md-rating-clear]'); if (rc) { collect(sheet); draft.rating = 0; paint(sheet); return; }
         const tg = t.closest('[data-md-tag]'); if (tg) { collect(sheet); const v = tg.dataset.mdTag; draft.tags = draft.tags.includes(v) ? draft.tags.filter(x => x !== v) : [...draft.tags, v]; paint(sheet); return; }
         if (t.closest('[data-md-addtag]')) { collect(sheet); const v = (sheet.querySelector('#md-custom-tag').value || '').trim(); if (v && !draft.tags.includes(v)) { draft.tags.push(v); } customTag = ''; paint(sheet); return; }
         if (t.closest('[data-md-save]')) {

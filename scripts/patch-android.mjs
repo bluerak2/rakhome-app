@@ -140,4 +140,32 @@ try {
   }
 } catch (e) { console.warn('FileProvider patch skipped:', e.message); }
 
+// 7. v1.2.0: 시스템 바(상태표시줄·내비게이션 바) 초기 색 — 콜드 스타트 깜빡임 방지
+// 라이트 values/styles.xml = #F8F9FB(어두운 아이콘), values-night/styles.xml = #121417(밝은 아이콘). 웹 applyTheme()이 이후 실시간 갱신.
+try {
+  const valuesDir = path.join(androidMain, 'res', 'values');
+  const stylesPath = path.join(valuesDir, 'styles.xml');
+  if (fs.existsSync(stylesPath)) {
+    let sx = fs.readFileSync(stylesPath, 'utf-8');
+    if (!sx.includes('android:statusBarColor')) {
+      sx = sx.replace(/<\/style>/, '        <item name="android:statusBarColor">#F8F9FB</item>\n        <item name="android:navigationBarColor">#F8F9FB</item>\n        <item name="android:windowLightStatusBar">true</item>\n        <item name="android:windowLightNavigationBar">true</item>\n    </style>');
+      fs.writeFileSync(stylesPath, sx, 'utf-8');
+      console.log('Patched values/styles.xml (light system bars)');
+    }
+    const m = sx.match(/<style\s+name="AppTheme"[\s\S]*?<\/style>/);
+    if (m) {
+      const nightBlock = m[0]
+        .replace(/<item name="android:statusBarColor">[^<]*<\/item>/, '<item name="android:statusBarColor">#121417</item>')
+        .replace(/<item name="android:navigationBarColor">[^<]*<\/item>/, '<item name="android:navigationBarColor">#121417</item>')
+        .replace(/<item name="android:windowLightStatusBar">[^<]*<\/item>/, '<item name="android:windowLightStatusBar">false</item>')
+        .replace(/<item name="android:windowLightNavigationBar">[^<]*<\/item>/, '<item name="android:windowLightNavigationBar">false</item>');
+      const nightDir = path.join(androidMain, 'res', 'values-night');
+      fs.mkdirSync(nightDir, { recursive: true });
+      fs.writeFileSync(path.join(nightDir, 'styles.xml'),
+        '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    ' + nightBlock + '\n</resources>\n', 'utf-8');
+      console.log('Wrote values-night/styles.xml (dark system bars)');
+    }
+  }
+} catch (e) { console.warn('System bar style patch skipped:', e.message); }
+
 console.log(`RAKHOME Android v${appVersionName} patch complete!`);

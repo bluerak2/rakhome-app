@@ -1,6 +1,6 @@
 // 로컬 저장소(기본 모드) — localStorage 단일 상태 + JSON 백업/초기 시드 불러오기
 // Supabase 연결 시에는 동일한 state 형태를 그대로 동기화 어댑터(lib/supabase-adapter.js)로 넘긴다.
-import { defaultCategories } from './categories.js';
+import { defaultCategories, CATEGORY_GROUP_RENAMES } from './categories.js';
 import { APP_VERSION, todayKST, nowKST, currentMonthKST, uid } from './util.js';
 
 export const STORAGE_KEY = 'rakhome_v1_state';
@@ -160,6 +160,10 @@ export function normalizeState(raw) {
     if (!Array.isArray(out[k])) out[k] = base[k];
   }
   if (!Array.isArray(out.categories) || out.categories.length === 0) out.categories = defaultCategories();
+  // v1.2.0: 저장된 큰 분류 이름을 짧은 라벨로 옮긴다(분류 id·내역은 그대로)
+  for (const c of out.categories) {
+    if (c && CATEGORY_GROUP_RENAMES[c.group_name]) c.group_name = CATEGORY_GROUP_RENAMES[c.group_name];
+  }
   out.version = APP_VERSION;
   return out;
 }

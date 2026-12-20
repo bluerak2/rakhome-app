@@ -5,14 +5,18 @@ import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Intent;
 import android.database.Cursor;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
+import android.os.Bundle;
 import android.os.Environment;
 import android.os.Handler;
 import android.os.Looper;
 import android.provider.MediaStore;
 import android.provider.OpenableColumns;
 import android.util.Base64;
+import android.view.Window;
+import android.view.WindowManager;
 import android.webkit.DownloadListener;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
@@ -22,6 +26,7 @@ import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.content.FileProvider;
+import androidx.core.view.WindowInsetsControllerCompat;
 import com.getcapacitor.Bridge;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.BridgeWebChromeClient;
@@ -39,6 +44,14 @@ import java.util.concurrent.Executors;
 public class MainActivity extends BridgeActivity {
 
   @Override
+  public void onCreate(Bundle savedInstanceState) {
+    super.onCreate(savedInstanceState);
+    // v1.2.0: 차가운 시작 깜빡임 방지 — 라이트 기본 배경으로 상태표시줄·내비게이션 바 초기화.
+    // 앱이 준비되면 applyTheme()이 현재 테마 색으로 RakHomeSave.setSystemBars(hex, isLight)를 호출해 갱신한다.
+    applySystemBarsColors(this, "#F8F9FB", true);
+  }
+
+  @Override
   protected void load() {
     super.load();
     try {
@@ -53,6 +66,30 @@ public class MainActivity extends BridgeActivity {
     } catch (Exception e) {
       android.util.Log.w("RakHome", "WebChromeClient patch skipped: " + e.getMessage());
     }
+  }
+
+  // 상태표시줄·내비게이션 바 색을 앱 테마에 맞춘다.
+  // isLight=true → 밝은 배경에 어두운 시계·배터리 아이콘(layout light bars), false → 어두운 배경에 밝은 아이콘.
+  public static void applySystemBarsColors(final Activity act, final String hexColor, final boolean isLight) {
+    if (act == null) return;
+    act.runOnUiThread(() -> {
+      try {
+        Window w = act.getWindow();
+        if (w == null) return;
+        int color;
+        try { color = Color.parseColor(hexColor == null ? "" : hexColor); }
+        catch (Exception pe) { color = Color.parseColor(isLight ? "#F8F9FB" : "#121417"); }
+        w.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        w.clearFlags(WindowManager.LayoutParams.FLAG_TRANSLUCENT_STATUS);
+        w.setStatusBarColor(color);
+        w.setNavigationBarColor(color);
+        WindowInsetsControllerCompat c = new WindowInsetsControllerCompat(w, w.getDecorView());
+        c.setAppearanceLightStatusBars(isLight);
+        c.setAppearanceLightNavigationBars(isLight);
+      } catch (Exception e) {
+        android.util.Log.w("RakHome", "setSystemBars failed: " + e.getMessage());
+      }
+    });
   }
 
   // ── 파일 저장: MediaStore(Downloads/RakHome) 우선, 옛 기기·실패 시 캐시에 쓰고 공유 시트 ──
@@ -73,6 +110,17 @@ public class MainActivity extends BridgeActivity {
       } catch (Exception e) {
         android.util.Log.w("RakHome", "saveBase64 error: " + e.getMessage());
         return "err:" + e.getMessage();
+      }
+    }
+
+    // v1.2.0: 웹 applyTheme()이 호출 — 상태표시줄(시계·배터리)·하단 내비게이션 바를 테마 배경에 맞춤
+    // isLight=true: 밝은 배경(어두운 아이콘), false: 어두운 배경(밝은 아이콘)
+    @JavascriptInterface
+    public void setSystemBars(String hexColor, boolean isLight) {
+      try {
+        applySystemBarsColors(act, hexColor, isLight);
+      } catch (Exception e) {
+        android.util.Log.w("RakHome", "setSystemBars error: " + e.getMessage());
       }
     }
   }

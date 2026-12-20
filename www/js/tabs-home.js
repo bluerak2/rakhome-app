@@ -4,8 +4,11 @@ import { getHomeSummary, getUpcoming, getCareSummary, getNextRobotRun, getMissin
 import { openSheet, toast } from './ui.js';
 import * as Extra from './views-extra.js';
 import { computeCycleAnalysis, CYCLE_DISCLAIMER } from './cycle.js';
+import { iconSvg } from './icons.js';
 
-export const UP_ICON = { event: '🗓️', payment: '💳', maturity: '⏳', cancel: '🚫', expiry: '🧊', low: '🧻', care: '🧹', bill: '🏠', reminder: '📌', edd: '👶', leave: '🏖️' };
+// v1.2.0: 이모지 대신 공통 커스텀 SVG 아이콘 이름
+var UP_ICON = { event: 'event', payment: 'payment', maturity: 'hourglass', cancel: 'ban', expiry: 'snowflake', low: 'box', care: 'broom', bill: 'home', reminder: 'bell', edd: 'bottle', leave: 'umbrella' };
+export { UP_ICON };
 const UP_LABEL = { event: '오늘 일정', payment: '결제일', maturity: '만기·갱신', cancel: '해지 예정', expiry: '소비기한', low: '부족', care: '케어', bill: '관리비', reminder: '만기·행정', edd: '출산예정일', leave: '휴직' };
 function dlabel(dateStr, today) { const d = diffDays(today, dateStr); return d == null ? '' : d === 0 ? '오늘' : d > 0 ? `D-${d}` : `D+${-d}`; }
 function cycleHomeLines(state, today) {
@@ -30,7 +33,7 @@ export function upcomingRow(u, today) {
   const d = u.dday ? `<span class="dday tone-${u.dday.tone}">${esc(u.dday.label)}</span>` : `<span class="chip-unknown">날짜 없음</span>`;
   const dateStr = u.date ? prettyDate(u.date) : '';
   return `<div class="entry-row">
-    <span class="summary-ico" aria-hidden="true">${UP_ICON[u.type] || '•'}</span>
+    <span class="summary-ico" aria-hidden="true">${iconSvg(UP_ICON[u.type] || 'dot', 16)}</span>
     <div class="entry-main">
       <div class="entry-title">${esc(u.title)}</div>
       <div class="entry-sub">${esc(UP_LABEL[u.type] || '')}${u.time ? ' · ' + esc(u.time) : ''}${dateStr ? ' · ' + esc(dateStr) : ''}${u.sub ? ' · ' + esc(u.sub) : ''}</div>
@@ -95,16 +98,16 @@ export function render(state) {
   const cover = profile.cover_photo ? `<button type="button" class="couple-hero" data-act="photo-open" data-kind="cover" aria-label="부부 사진 변경 (이 기기에만 저장)">
     <img src="${esc(profile.cover_photo)}" alt="부부 사진" style="object-position:center 20%">
     <span class="couple-scrim"></span>
-    <span class="couple-top"><span class="avatars"><span class="avatar sm">${profile.me_photo ? `<img src="${esc(profile.me_photo)}" alt="">` : esc(memberInitial(profile, 'me'))}</span><span class="avatar sm">${profile.wife_photo ? `<img src="${esc(profile.wife_photo)}" alt="">` : esc(memberInitial(profile, 'wife'))}</span></span><span class="couple-actions"><span class="couple-pill">${esc(prettyDate(today))}</span><span class="couple-edit" aria-hidden="true">📷 변경</span></span></span>
+    <span class="couple-top"><span class="avatars"><span class="avatar sm">${profile.me_photo ? `<img src="${esc(profile.me_photo)}" alt="">` : esc(memberInitial(profile, 'me'))}</span><span class="avatar sm">${profile.wife_photo ? `<img src="${esc(profile.wife_photo)}" alt="">` : esc(memberInitial(profile, 'wife'))}</span></span><span class="couple-actions"><span class="couple-pill">${esc(prettyDate(today))}</span><span class="couple-edit" aria-hidden="true">${iconSvg('camera', 13)} 변경</span></span></span>
     <span class="couple-cap"><span class="couple-title" style="display:block">오늘도 함께</span><span class="couple-sub" style="display:block">남은 생활비 ${esc(fmtWon(hs.remaining))}${(() => { const pet = (profile.pets || [])[0]; if (!pet || !pet.birth_date) return ''; const b = pet.birth_date; const y = +today.slice(0, 4); let next = `${y}-${b.slice(5)}`; if (next < today) next = `${y + 1}-${b.slice(5)}`; const d = diffDays(today, next); return ` · 🐾 ${esc(pet.name || '반려동물')} 생일 ${d === 0 ? '오늘' : 'D-' + d}`; })()}</span></span>
-  </button>` : `<button type="button" class="couple-hero cover-empty" data-act="photo-open" data-kind="cover" aria-label="부부 사진 추가">📷 부부 사진 추가 (이 기기에만 저장)</button>`;
+  </button>` : `<button type="button" class="couple-hero cover-empty" data-act="photo-open" data-kind="cover" aria-label="부부 사진 추가">${iconSvg('camera', 16)} 부부 사진 추가</button>`;
 
   // 조건부 액션 배너
   let banner = '';
   if (!hs.hasIncomeInput) {
-    banner = `<div class="banner"><span aria-hidden="true">💰</span><span class="banner-txt">이번 달 급여 미입력</span><button class="btn primary sq" type="button" data-act="go-assets">입력</button></div>`;
+    banner = `<div class="banner"><span aria-hidden="true">${iconSvg('coins', 18)}</span><span class="banner-txt">이번 달 급여 미입력</span><button class="btn primary sq" type="button" data-act="go-assets">입력</button></div>`;
   } else if (!hs.plan) {
-    banner = `<div class="banner"><span aria-hidden="true">📊</span><span class="banner-txt">월급 나누기 전</span><button class="btn soft sq" type="button" data-act="go-assets">보기</button></div>`;
+    banner = `<div class="banner"><span aria-hidden="true">${iconSvg('chart', 18)}</span><span class="banner-txt">월급 나누기 전</span><button class="btn soft sq" type="button" data-act="go-assets">보기</button></div>`;
   }
 
   // Hero
@@ -114,8 +117,9 @@ export function render(state) {
     ? `급여 <b>${fmtWon(hs.income.total)}</b> · 쓸 돈 <b>${fmtWon(hs.available)}</b> · 남는 돈 <b>${hs.remainder >= 0 ? '+' : '−'}${fmtWon(Math.abs(hs.remainder)).replace('원', '')}원</b>`
     : `급여 <b>미입력</b> · 쓸 돈 <b>—</b> · 남는 돈 <b>—</b>`;
 
-  // D-day 배지 (임박 1~2개) + 같은 줄 오른쪽 '더보기 ›' — 누르면 임박 항목 전체 시트
-  const badges = ups.filter(u => u.dday && u.dday.days <= 14).slice(0, 2);
+  // D-day 배지 (임박 1~2개) + 같은 줄 오른쪽 '더보기 ›' — 아래 4행 요약과 겹치는 유형(결제·소비기한·케어)은 빼고 일정·기념일·휴직만
+  const SUMMARY_ROW_TYPES = ['payment', 'maturity', 'cancel', 'bill', 'reminder', 'expiry', 'low', 'care'];
+  const badges = ups.filter(u => u.dday && u.dday.days <= 14 && !SUMMARY_ROW_TYPES.includes(u.type)).slice(0, 2);
   const badgeHTML = badges.length ? `<div class="dday-badges">${badges.map(u => `<button class="dday-pill" type="button" data-act="open-upcoming" data-type="all"><span class="dday tone-${u.dday.tone}">${esc(u.dday.label)}</span><span class="dday-ellipsis">${esc(u.title)}</span></button>`).join('')}<button class="dday-pill dday-more" type="button" data-act="open-upcoming" data-type="all" aria-label="임박 항목 전체 보기 (${ups.length}개)">더보기 ›</button></div>` : '';
 
   // 1줄 요약 4개
@@ -124,22 +128,22 @@ export function render(state) {
   const expirySoon = ups.filter(u => u.type === 'expiry' && u.dday && u.dday.days <= 3);
   const careSoon = [...ups.filter(u => u.type === 'low'), ...ups.filter(u => u.type === 'care' && u.dday && u.dday.days <= 7)];
   const row = (actType, icon, title, arr, fmt) => {
-    let text;
-    if (!arr.length) text = `<span class="muted">없어요</span>`;
-    else text = `${esc(fmt(arr[0]))}${arr.length > 1 ? ` <span class="muted">외 ${arr.length - 1}건</span>` : ''}`;
+    if (!arr.length) return ''; // v1.2.0 미니멀: 빈 행은 숨긴다(있을 때만 나타나는 살아있는 홈)
+    const text = `${esc(fmt(arr[0]))}${arr.length > 1 ? ` <span class="muted">외 ${arr.length - 1}건</span>` : ''}`;
     return `<button class="summary-row" type="button" data-act="open-upcoming" data-type="${actType}">
-      <span class="summary-ico" aria-hidden="true">${icon}</span>
+      <span class="summary-ico" aria-hidden="true">${iconSvg(icon, 16)}</span>
       <span class="summary-text"><span class="st-title">${title}</span>${text}</span>
       <span class="summary-arrow" aria-hidden="true">›</span>
     </button>`;
   };
-  const fmtUp = u => `${u.title}${u.dday ? ' ' + u.dday.label : ''}`;
-  const summaryHTML = `<div class="card tight" style="padding-top:2px;padding-bottom:2px">
-    ${row('today', '🗓️', '오늘 일정', todayEvents, u => `${u.time ? u.time + ' ' : ''}${u.title}`)}
-    ${row('pay', '💳', '결제', paySoon, u => `${u.title} ${u.dday.label}`)}
-    ${row('expiry', '🧊', '소비기한', expirySoon, u => `${u.title} ${u.dday.label}`)}
-    ${row('care', '🧹', '케어', careSoon, u => `${u.title}${u.dday ? ' ' + u.dday.label : ''}`)}
-  </div>`;
+  const fmtUp = u => `${u.title}${u.dday ? ' ' + (u.dday.days === 0 ? '오늘' : u.dday.label) : ''}`;
+  const summaryRows = [
+    row('today', 'event', '오늘 일정', todayEvents, u => `${u.time ? u.time + ' ' : ''}${u.title}`),
+    row('pay', 'payment', '결제', paySoon, u => `${u.title} ${u.dday.days === 0 ? '오늘' : u.dday.label}`),
+    row('expiry', 'snowflake', '소비기한', expirySoon, u => `${u.title} ${u.dday.days === 0 ? '오늘' : u.dday.label}`),
+    row('care', 'broom', '케어', careSoon, u => `${u.title}${u.dday ? ' ' + (u.dday.days === 0 ? '오늘' : u.dday.label) : ''}`),
+  ].join('');
+  const summaryHTML = summaryRows ? `<div class="card tight" style="padding-top:2px;padding-bottom:2px">${summaryRows}</div>` : '';
 
   // 최하단 보조 1줄
   let robotLine;
@@ -177,10 +181,13 @@ export function render(state) {
           <div class="hero-num ${neg ? 'neg' : ''}">${esc(fmtWon(hs.remaining))}</div>
           <div class="progress ${hs.livingPct > 100 ? 'over' : ''}" aria-label="생활비 예산 사용률 ${Math.round(hs.livingPct)}%"><i style="width:${pct}%"></i></div>
           <div class="hero-sub">${hs.leftDays}일 · 하루 ${esc(fmtWon(hs.perDay))} · ${esc(fmtWon(hs.livingSpent))} / ${esc(fmtWon(hs.livingBudget))} (${Math.round(hs.livingPct)}%)</div>
-          <div class="hero-sub" style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
-            <span style="min-width:0;word-break:keep-all;overflow-wrap:anywhere">${incomeLine}</span>
-            ${banner ? '' : '<button type="button" class="link-btn" style="flex:none" data-act="go-assets">월급 나누기 ›</button>'}
-          </div>
+          <details class="basis-details mt4">
+            <summary class="basis-summary"><span class="basis-line tiny muted">급여·쓸 돈·남는 돈</span><span class="basis-more">보기</span></summary>
+            <div class="hero-sub" style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+              <span style="min-width:0;word-break:keep-all;overflow-wrap:anywhere">${incomeLine}</span>
+              ${banner ? '' : '<button type="button" class="link-btn" style="flex:none" data-act="go-assets">월급 나누기 ›</button>'}
+            </div>
+          </details>
         </div>
         ${badgeHTML}
         ${summaryHTML}
@@ -189,9 +196,8 @@ export function render(state) {
       <div class="stack">
         <div class="card tight">
           <div class="row wrap" style="gap:6px">
-            <button class="btn soft sq grow" type="button" data-act="open-drawer">🎁 혜택</button>
-            <button class="btn ghost sq grow" type="button" data-act="go-calendar-today">📅 오늘</button>
-            <button class="btn icon ghost" type="button" data-act="open-drawer" aria-label="더보기">☰</button>
+            <button class="btn soft sq grow" type="button" data-act="open-drawer">${iconSvg('gift', 17)} 혜택</button>
+            <button class="btn ghost sq grow" type="button" data-act="go-calendar-today">${iconSvg('calendar', 17)} 오늘 달력</button>
           </div>
         </div>
         <div class="card tight">

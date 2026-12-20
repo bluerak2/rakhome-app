@@ -404,7 +404,7 @@ function confirmReceipt(entries) {
         const created = [];
         for (const e of chosen) {
           const cat = st.categories.find(c => c.id === e._cat);
-          const tx = { id: uid('tx'), created_at: new Date(Date.now() + 9 * 3600e3).toISOString().replace('T', ' ').slice(0, 16), entry_date: e.date || todayKST(), kind: 'expense', amount: Math.round(e.amount), category_id: e._cat || cat?.id || ensureCategory(st, 'expense', '기타·비정기', '분류 미정').id, budget_scope: 'living', member: 'shared', payment_method: e.method || null, memo: e.merchant || null, photo_path: null, needs_check: !e._rec };
+          const tx = { id: uid('tx'), created_at: new Date(Date.now() + 9 * 3600e3).toISOString().replace('T', ' ').slice(0, 16), entry_date: e.date || todayKST(), kind: 'expense', amount: Math.round(e.amount), category_id: e._cat || cat?.id || ensureCategory(st, 'expense', '기타', '분류 미정').id, budget_scope: 'living', member: 'shared', payment_method: e.method || null, memo: e.merchant || null, photo_path: null, needs_check: !e._rec };
           st.transactions.push(tx); created.push(tx);
           if (cat) cat.use_count = (cat.use_count || 0) + 1;
         }
@@ -504,7 +504,7 @@ function confirmBill(parsed) {
         };
         state.utility_bills.push(bill);
         // 가계부 지출 (납부 마감일 기준 · 수정 시 변경 가능)
-        const category = state.categories.find(c => c.type === 'expense' && c.sub_name === '아파트 관리비') || ensureCategory(state, 'expense', '주거·관리·공과금', '아파트 관리비');
+        const category = state.categories.find(c => c.type === 'expense' && c.sub_name === '아파트 관리비') || ensureCategory(state, 'expense', '주거·관리', '아파트 관리비');
         state.transactions.push({
           id: uid('tx'), created_at: new Date(Date.now() + 9 * 3600e3).toISOString().replace('T', ' ').slice(0, 16),
           entry_date: due || `${month}-${monthRange(month).days}`, kind: 'expense', amount: Math.round(total), category_id: category.id,

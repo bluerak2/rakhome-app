@@ -2,6 +2,7 @@
 // 아기 기본 정보(D-day/개월수) · 사진 육아일기(WebP 압축 로컬 저장) · 성장 기록 · 수유/수면/기저귀 빠른 기록 · 예방접종/검진 체크리스트
 import { esc, todayKST, uid, textOrNull, numOrNull, prettyDate, diffDays, processImageSquare, isLikelyImageFile, photoErrorMessage, addDays, dateInputHTML } from './util.js';
 import { openSheet, closeSheet, toast } from './ui.js';
+import { iconSvg } from './icons.js';
 
 export const BABY_TAGS = ['일상', '첫 웃음', '뒤집기', '첫 이유식', '첫 걸음', '병원', '예방접종', '외출', '수면', '기념일'];
 export const BABY_QUICK = ['수유(모유)', '수유(분유)', '수면', '기저귀', '체온'];
@@ -49,7 +50,7 @@ export function babyAgeInfo(baby, today) {
   return { mode: 'none', label: '출생일·예정일 미입력' };
 }
 
-let tab = 'diary'; let newPhoto = null;
+let tab = 'diary'; let newPhoto = null; let infoOpen = false;
 let guideData = null; let guideStage = null; let guideGender = 'common';
 export function getParentingGuide() { return guideData; }
 export async function loadParentingGuide() {
@@ -122,8 +123,8 @@ export async function openBabyJournalSheet() {
         const genderNote = stage.gender_note || null;
         const tl = Array.isArray(stage.postpartum_timeline) ? stage.postpartum_timeline : [];
         body = `<div class="stack">
-          <div class="chip-row">${gd.stages.map(s => `<button type="button" class="chip${stage.id === s.id ? ' active' : ''}" data-bj-stage="${esc(s.id)}" style="min-height:44px">${esc(s.name)}</button>`).join('')}</div>
-          <div class="chip-row">${[['common', '공통'], ['girl', '여아 참고'], ['boy', '남아 참고']].map(([k, l]) => `<button type="button" class="chip${guideGender === k ? ' active' : ''}" data-bj-gender="${k}" style="min-height:44px">${l}</button>`).join('')}</div>
+          <div class="chip-row chip-scroll" id="bj-stage-row" aria-label="연령 단계">${gd.stages.map(s => `<button type="button" class="chip${stage.id === s.id ? ' active' : ''}" data-bj-stage="${esc(s.id)}" style="min-height:44px">${esc(s.name)}</button>`).join('')}</div>
+          <div class="chip-row" id="bj-gender-row">${[['common', '공통'], ['girl', '여아 참고'], ['boy', '남아 참고']].map(([k, l]) => `<button type="button" class="chip${guideGender === k ? ' active' : ''}" data-bj-gender="${k}" style="min-height:44px">${l}</button>`).join('')}</div>
           <div class="card soft tight"><div class="bold small">${esc(stage.name)} <span class="tiny muted">(${esc(stage.age_range)})</span></div><div class="small mt4">${esc(stage.summary)}</div></div>
           ${guideGender !== 'common' && genderNote ? `<div class="card tight small" style="color:var(--warn-text);background:var(--warn-bg)">${esc(genderNote)}</div>` : ''}
           ${tl.length ? `<details class="card tight" id="baby-timeline-details"><summary class="bold small" style="cursor:pointer;min-height:44px;display:flex;align-items:center">🍼 산후조리원 · 출산 전후 타임라인 (아빠 / 엄마 역할)</summary><div class="stack mt4">${tl.map(t => `<div class="card tight" style="padding:8px 10px"><div class="small bold">${esc(t.when)}</div><div class="tiny mt4"><b>아빠</b> · ${esc(t.dad)}</div><div class="tiny mt4"><b>엄마</b> · ${esc(t.mom)}</div>${t.link ? `<a class="tiny" href="${esc(t.link)}" target="_blank" rel="noopener noreferrer">공식 확인 링크 ›</a>` : ''}</div>`).join('')}<div class="tiny muted">산후조리원 기간·비용·지자체 지원금·출생신고 기한은 시설·지자체마다 달라 정부24·복지로·보건소 공식 확인이 우선이에요.</div></div></details>` : ''}
@@ -131,7 +132,7 @@ export async function openBabyJournalSheet() {
           <div class="card tight">${stage.checklists.map(c => `<div class="row" style="gap:8px;align-items:flex-start;border-bottom:1px solid var(--line);padding:6px 0">
             <input type="checkbox" data-bj-gc="${esc(c.id)}" ${checkedIds.has(c.id) ? 'checked' : ''} style="width:20px;height:20px;flex:none;margin-top:2px">
             <span class="grow small"><b>${esc(c.name)}</b> ${c.essential ? '<span class="badge tone-warn">필수</span>' : '<span class="badge tone-muted">선택</span>'}<br><span class="tiny muted">${esc(c.note || '')}</span></span>
-            <button type="button" class="btn ghost sq" data-bj-shop="${esc(c.id)}" data-bj-name="${esc(c.name)}" style="flex:none">장보기</button>
+            <button type="button" class="btn ghost sq" data-bj-shop="${esc(c.id)}" data-bj-name="${esc(c.name)}" style="flex:none" aria-label="${esc(c.name)} 장보기에 담기" title="장보기에 담기">${iconSvg('plus', 18)}</button>
           </div>`).join('')}</div>
           <div class="small bold mt4">👨‍👩‍👦 연령·성별 맞춤 양육·교육</div>
           ${stage.education.map((e, i) => `<details class="card tight" id="baby-edu-${i}"><summary class="small bold" style="cursor:pointer;min-height:44px;display:flex;align-items:center">${esc(e.topic)}</summary><div class="small mt4" style="line-height:1.7">${esc(e.detail)}</div></details>`).join('')}
@@ -147,16 +148,16 @@ export async function openBabyJournalSheet() {
       }
     }
     const html = `<div class="stack">
-      <div class="card tight">
-        <div class="row between wrap" style="gap:6px"><span class="small bold">👶 아기 기본 정보</span><span class="badge tone-accent">${esc(info ? info.label : '')}</span></div>
-        <div class="form-grid mt4">
+      <details class="card tight basis-details" id="baby-info-details" ${infoOpen ? 'open' : ''}>
+        <summary class="basis-summary"><span class="small bold">👶 아기 기본 정보</span><span class="basis-line tiny muted">${esc(info ? info.label : '')}</span><span class="basis-more">설정</span></summary>
+        <div class="form-grid mt8">
           <div class="field"><label for="bj-name">태명·이름</label><input class="input" id="bj-name" value="${esc(b.baby.name || '')}" placeholder="예: 태명"></div>
           <div class="field"><label for="bj-due">출생예정일</label>${dateInputHTML('bj-due', b.baby.due_date || '', { label: '출생예정일' })}</div>
           <div class="field"><label for="bj-birth">출생일</label>${dateInputHTML('bj-birth', b.baby.birth_date || '', { label: '출생일' })}</div>
           <div class="field"><label>&nbsp;</label><button type="button" class="btn soft sq" data-bj-info-save>정보 저장</button></div>
         </div>
-      </div>
-      <div class="seg">${tabBtn('diary', '육아일기')}${tabBtn('growth', '성장')}${tabBtn('quick', '수유·수면·기저귀')}${tabBtn('vacc', '예방접종·검진')}${tabBtn('guide', '초보 부모 가이드')}</div>
+      </details>
+      <div class="seg baby-tabs">${tabBtn('diary', '일기')}${tabBtn('growth', '성장')}${tabBtn('quick', '수유')}${tabBtn('vacc', '접종')}${tabBtn('guide', '가이드')}</div>
       ${body}
     </div>`;
     sheet.querySelector('.sheet-body').innerHTML = html;
@@ -165,6 +166,7 @@ export async function openBabyJournalSheet() {
     title: '🍼 육아수첩 · 육아일기', html: '', wide: true, id: 'baby-sheet',
     onMount(sheet) {
       paint(sheet);
+      sheet.addEventListener('toggle', (e) => { if (e.target && e.target.id === 'baby-info-details') infoOpen = e.target.open; }, true);
       sheet.addEventListener('change', async (e) => {
         if (e.target.id === 'bj-photo' && e.target.files && e.target.files[0]) {
           const file = e.target.files[0]; e.target.value = '';
