@@ -15,6 +15,10 @@ export function compactWidgetTitle(title) {
   t = t.replace(/\s*자동이체$/, '');
   t = t.replace(/\s*만기·갱신$/, ' 만기');
   t = t.replace(/\s*해지 예정$/, ' 해지');
+  // v1.2.3: 끝의 (YYYY-MM-DD) 날짜 꼬리 · '확인' · 휴직 '종료/시작' 꼬리 정리 (예: '본인 질병휴직 종료 확인 (2027-02-28)' → '본인 질병휴직')
+  t = t.replace(/\s*\(\d{4}[-.]\d{1,2}[-.]\d{1,2}\)\s*$/, '');
+  t = t.replace(/\s*확인$/, '');
+  t = t.replace(/\s*(종료|시작)$/, '');
   return t.trim();
 }
 
