@@ -46,11 +46,11 @@ export function buildWidgetPayload(state, opts = {}) {
   if (!connected) {
     return {
       v: WIDGET_PAYLOAD_VERSION, updated_at: widgetStamp(), theme, accent, connected: false,
-      remaining: null, remaining_text: '—원',
+      remaining: null, remaining_text: '앱을 열어 연결해 주세요',
       per_day: null, left_days: null, per_day_text: '하루 예산 —',
       dday: null, dday_text: '가까운 일정 —',
-      today_events: 0, expiry_count: 0, today_text: '앱을 열어 연결해 주세요',
-      rows: ['하루 예산 —', '가까운 일정 —', '앱을 열어 연결해 주세요'],
+      today_events: 0, expiry_count: 0, today_text: '앱을 열어 확인',
+      rows: ['하루 예산 —', '가까운 일정 —', '앱을 열어 확인'],
     };
   }
   const hs = getHomeSummary(state);
