@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 락홈 v1.2.3 위젯 기본 색(다크) — 앱이 열려 있으면 JS 가 넘긴 테마·포인트 색으로 바뀐다 -->
+    <!-- 락홈 v1.2.4 위젯 기본 색(다크) — 앱이 열려 있으면 JS 가 넘긴 테마·포인트 색으로 바뀐다 -->
     <color name="widget_rakhome_bg">#121418</color>
     <color name="widget_rakhome_border">#2A2F37</color>
     <color name="widget_rakhome_ink">#F1F3F5</color>

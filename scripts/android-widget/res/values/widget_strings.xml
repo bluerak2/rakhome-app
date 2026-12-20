@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 락홈 v1.2.3 위젯 문자열 — 기본/미리보기에는 중립 예시·빈 상태 문구만 둔다(실제 개인정보 없음) -->
+    <!-- 락홈 v1.2.4 위젯 문자열 — 기본/미리보기에는 중립 예시·빈 상태 문구만 둔다(실제 개인정보 없음) -->
 
     <!-- ② 2×2 남은 생활비 · 예산 (RakHomeWidgetProvider) -->
     <string name="widget_rakhome_description">락홈 · 남은 생활비 — 이번 달 남은 생활비와 예산 사용률, 하루 남은 예산을 홈 화면에서 한눈에</string>

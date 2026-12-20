@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 락홈 v1.2.3 — ① 4×2 다가오는 4일 위젯 정보 (RakHomeScheduleWidgetProvider)
+<!-- 락홈 v1.2.4 — ① 4×2 다가오는 4일 위젯 정보 (RakHomeScheduleWidgetProvider)
      · targetCellWidth/Height 4×2 (Android 12+) · minWidth 250dp · minHeight 110dp
      · previewLayout: 삼성 One UI 위젯 목록에서 실제 4×2 카드 모양(중립 예시)으로 미리 보인다 -->
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"

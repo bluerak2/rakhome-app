@@ -12,7 +12,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * 락홈 v1.2.3 — ③ 2×2 임박 D-day 위젯.
+ * 락홈 v1.2.4 — ③ 2×2 임박 D-day 위젯.
  *
  * · 헤더 '임박 D-day' → 최대 4행(왼쪽 축약 제목 bold · 오른쪽 알약 배지 D-day / D-11 / D-70)
  *   → 하단 갱신 시각(MM-DD HH:mm 기준).

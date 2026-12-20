@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 락홈 v1.2.3 — ① 4×2 다가오는 4일 위젯 (RakHomeScheduleWidgetProvider)
+<!-- 락홈 v1.2.4 — ① 4×2 다가오는 4일 위젯 (RakHomeScheduleWidgetProvider)
      · 헤더 '락홈 · 다가오는 4일' + 오른쪽 4×2 (+ 구분선 3개) + footer 오늘 지출·남은 생활비 + '+ 빠른 입력' 알약 버튼
      · 4행: 오늘 / 내일 / 화 / 수 — 왼쪽 요일 라벨 bold + 오른쪽 요약(일정 없음/제목)
-     · 기본 문구는 중립 예시·빈 상태만 둔다. 모든 글자 autoSize + maxLines=1 로 말줄임 최소화. -->
+     · 기본 문구는 중립 예시·빈 상태만 둔다. 모든 글자 autoSize + maxLines=1 로 말줄임 최소화.
+     · RemoteViews 는 @RemoteView 가 붙은 클래스만 인플레이트할 수 있다(android.view.View 금지 → "위젯을 추가할 수 없습니다.").
+       그래서 구분선도 <View> 대신 @RemoteView 인 <FrameLayout> 1dp 로 그린다. -->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/ws_root"
     android:layout_width="match_parent"
@@ -95,7 +97,7 @@
                 android:includeFontPadding="false" />
         </LinearLayout>
 
-        <View
+        <FrameLayout
             android:id="@+id/ws_div1"
             android:layout_width="match_parent"
             android:layout_height="1dp"
@@ -140,7 +142,7 @@
                 android:includeFontPadding="false" />
         </LinearLayout>
 
-        <View
+        <FrameLayout
             android:id="@+id/ws_div2"
             android:layout_width="match_parent"
             android:layout_height="1dp"
@@ -185,7 +187,7 @@
                 android:includeFontPadding="false" />
         </LinearLayout>
 
-        <View
+        <FrameLayout
             android:id="@+id/ws_div3"
             android:layout_width="match_parent"
             android:layout_height="1dp"

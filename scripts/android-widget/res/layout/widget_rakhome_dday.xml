@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 락홈 v1.2.3 — ③ 2×2 임박 D-day 위젯 (RakHomeDdayWidgetProvider)
+<!-- 락홈 v1.2.4 — ③ 2×2 임박 D-day 위젯 (RakHomeDdayWidgetProvider) — 모든 태그가 @RemoteView 허용(FrameLayout·LinearLayout·TextView)
      · 헤더 '임박 D-day' + 최대 4행(왼쪽 축약 제목 bold · 오른쪽 알약 배지 D-day/D-11) + 하단 갱신 시각(MM-DD HH:mm)
      · 기본 문구는 중립 예시(분리수거 배출 D-day / 11월 관리비 D-11)만 둔다 — 실제 개인정보 없음.
      · 제목은 compactWidgetTitle 로 축약해 보내고 autoSize + maxLines=1 로 말줄임 최소화. -->
