@@ -1,4 +1,6 @@
 // 폴라로이드 감성 사진 카드 — 오프라인 Canvas 렌더/PNG 내보내기 (외부 라이브러리·업로드 없음)
+import { saveBase64Native, nativeSaveMessage } from './util.js';
+
 export function loadImage(src) {
   return new Promise((res, rej) => {
     const im = new Image();
@@ -95,10 +97,20 @@ export async function exportPolaroidPng(memory, opts = {}) {
   });
   const blob = await canvasToBlob(canvas);
   const name = `rakhome_polaroid_${memory.date || 'photo'}${memory.taken_time ? '_' + memory.taken_time.replace(':', '') : ''}.png`;
+  // Android APK WebView는 blob <a download>를 저장하지 못한다 — 네이티브 저장 다리(Downloads/RakHome 또는 공유 시트)로 보낸다
+  try {
+    const dataUrl = canvas.toDataURL('image/png');
+    if (dataUrl.startsWith('data:image/png')) {
+      const res = saveBase64Native(name, 'image/png', dataUrl.split(',')[1]);
+      if (res !== null) {
+        return { name, width: canvas.width, height: canvas.height, bytes: blob ? blob.size : 0, android: true, ok: res.indexOf('err:') !== 0, result: res, message: nativeSaveMessage(res, name) };
+      }
+    }
+  } catch (e) {}
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = name;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
-  return { name, width: canvas.width, height: canvas.height, bytes: blob ? blob.size : 0 };
+  return { name, width: canvas.width, height: canvas.height, bytes: blob ? blob.size : 0, android: false };
 }

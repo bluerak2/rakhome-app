@@ -231,7 +231,8 @@ function renderTimelineSeg(state) {
     return true;
   };
   const shown = active.filter(x => x.date && inRange(x)).sort((a, b) => a.date.localeCompare(b.date));
-  const undated = active.filter(x => !x.date && timelineFilter === 'all');
+  // 만기/갱신일이 있는데 날짜만 아직 안 넣은 항목만 남긴다 (이체일만 있는 휴대폰 요금·구독은 만기가 아니라 제외)
+  const undated = active.filter(x => !x.date && x.r.date_kind && timelineFilter === 'all');
   const byMonth = {};
   for (const x of shown) { const m = monthOf(x.date); (byMonth[m] = byMonth[m] || []).push(x); }
   const line = (x) => `<button type="button" class="entry-row" style="width:100%;border-left:0;border-right:0;border-top:0;background:transparent;text-align:left" data-act="edit-item" data-id="${esc(x.r.id)}">
@@ -246,7 +247,7 @@ function renderTimelineSeg(state) {
       <button type="button" class="chip${timelineFilter === 'year' ? ' active' : ''}" data-act="timeline-filter" data-filter="year">올해 안</button>
     </div>
     ${Object.keys(byMonth).sort().map(m => `<div><div class="timeline-month">${esc(m.replace('-', '년 '))}월</div><div class="card tight" style="padding-top:0;padding-bottom:0">${byMonth[m].map(line).join('')}</div></div>`).join('')}
-    ${undated.length ? `<div><div class="timeline-month">날짜 미확인</div><div class="card tight" style="padding-top:0;padding-bottom:0">${undated.map(x => `<button type="button" class="entry-row" style="width:100%;border-left:0;border-right:0;border-top:0;background:transparent;text-align:left" data-act="edit-item" data-id="${esc(x.r.id)}"><span class="summary-ico">${KIND_ICON[x.r.kind] || '•'}</span><div class="entry-main"><div class="entry-title">${esc(x.r.name)}</div><div class="entry-sub">${esc(x.r.institution || '은행·회사 미확인')} · ${esc(ownerName(state, x.r.owner))}</div></div><span class="chip-unknown">날짜 미확인</span></button>`).join('')}</div></div>` : ''}
+    ${undated.length ? `<div><div class="timeline-month">날짜를 아직 안 넣었어요</div><div class="card tight" style="padding-top:0;padding-bottom:0">${undated.map(x => `<button type="button" class="entry-row" style="width:100%;border-left:0;border-right:0;border-top:0;background:transparent;text-align:left" data-act="edit-item" data-id="${esc(x.r.id)}"><span class="summary-ico">${KIND_ICON[x.r.kind] || '•'}</span><div class="entry-main"><div class="entry-title">${esc(x.r.name)}</div><div class="entry-sub">${esc(x.r.institution || '은행·회사 미확인')} · ${esc(ownerName(state, x.r.owner))}</div></div><span class="chip-unknown">${x.r.date_kind === 'renewal' ? '갱신일 미입력' : '만기일 미입력'}</span></button>`).join('')}</div></div>` : ''}
     ${!shown.length && !undated.length ? '<div class="empty">이 구간에 만기·갱신 예정 항목이 없어요</div>' : ''}
     ${canceled.length ? `<div><button type="button" class="btn ghost block" data-act="timeline-canceled">해지됨 ${canceled.length}건 ${timelineCanceledOpen ? '접기' : '펼치기'}</button>${timelineCanceledOpen ? `<div class="card tight">${canceled.map(x => `<div class="entry-row"><div class="entry-main"><div class="entry-title">${esc(x.r.name)}</div><div class="entry-sub">${esc(x.label)} · ${esc(ownerName(state, x.r.owner))}${x.date ? ' · ' + esc(x.date) : ''}</div></div><span class="badge tone-muted">해지 완료</span></div>`).join('')}</div>` : ''}</div>` : ''}
   </div>`;

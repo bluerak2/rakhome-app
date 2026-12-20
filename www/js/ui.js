@@ -1,13 +1,15 @@
 // 시트(바텀시트/모달)·토스트·확인 시트 공통 UI
 import { esc } from './util.js';
 
-let sheetState = null;
+// 시트는 스택으로 쌓인다. 보통 시트는 이전 시트를 교체하지만, 수정 시트 위에 뜨는
+// 삭제 확인(confirmSheet)처럼 nested:true로 열린 시트는 위에 쌓여 취소 시 아래 시트를 남긴다.
+const sheetStack = [];
 
-export function isSheetOpen() { return !!sheetState; }
-export function getSheetEl() { return sheetState ? sheetState.backdrop : null; }
+export function isSheetOpen() { return sheetStack.length > 0; }
+export function getSheetEl() { return sheetStack.length ? sheetStack[sheetStack.length - 1].backdrop : null; }
 
-export function openSheet({ title = '', html = '', foot = '', onMount = null, wide = false, dirty = null, id = '' }) {
-  closeSheet(true);
+export function openSheet({ title = '', html = '', foot = '', onMount = null, wide = false, dirty = null, id = '', nested = false }) {
+  if (!nested) closeSheet(true);
   const root = document.getElementById('sheet-root');
   const backdrop = document.createElement('div');
   backdrop.className = 'sheet-backdrop';
@@ -18,7 +20,7 @@ export function openSheet({ title = '', html = '', foot = '', onMount = null, wi
       ${foot ? `<div class="sheet-foot">${foot}</div>` : ''}
     </div>`;
   root.appendChild(backdrop);
-  sheetState = { backdrop, title };
+  sheetStack.push({ backdrop, title });
   document.body.style.overflow = 'hidden';
   backdrop.addEventListener('click', (e) => {
     if (e.target === backdrop) closeSheet();
@@ -28,15 +30,19 @@ export function openSheet({ title = '', html = '', foot = '', onMount = null, wi
   return backdrop;
 }
 
-export function closeSheet() {
+export function closeSheet(all = false) {
   // 시트는 취소·✕·바깥 터치·Escape 어느 쪽이든 한 번에 바로 닫는다(닫힘 확인 안내 없음).
-  if (!sheetState) return;
-  try { sheetState.backdrop.remove(); } catch (e) {}
-  sheetState = null;
-  document.body.style.overflow = '';
+  // all=true(저장·탭 이동 등)는 겹쳐 있는 시트까지 모두 닫는다. 기본은 맨 위 한 장만 닫는다.
+  if (!sheetStack.length) return;
+  const count = all ? sheetStack.length : 1;
+  for (let i = 0; i < count; i++) {
+    const s = sheetStack.pop();
+    try { s.backdrop.remove(); } catch (e) {}
+  }
+  document.body.style.overflow = sheetStack.length ? 'hidden' : '';
 }
 if (typeof document !== 'undefined') {
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheetState) closeSheet(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && sheetStack.length) closeSheet(); });
 }
 
 // 토스트는 항상 최신 1개만 — 연속 액션 시 이전 토스트를 즉시 교체한다.
@@ -70,9 +76,9 @@ export function confirmSheet({ title, lines = [], confirmText = '적용', cancel
   const html = `<div class="stack">${lines.map(l => `<div class="card soft tight" style="font-size:13.5px;font-weight:600">${l}</div>`).join('')}</div>`;
   const foot = `<button class="btn ghost" type="button" data-cancel>${esc(cancelText)}</button><button class="btn ${tone}" type="button" data-ok>${esc(confirmText)}</button>`;
   openSheet({
-    title, html, foot,
+    title, html, foot, nested: true,
     onMount(sheet) {
-      sheet.querySelector('[data-cancel]').addEventListener('click', () => closeSheet(true));
+      sheet.querySelector('[data-cancel]').addEventListener('click', () => closeSheet());
       const ok = sheet.querySelector('[data-ok]');
       let busy = false;
       ok.addEventListener('click', async () => {

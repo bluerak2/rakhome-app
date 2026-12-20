@@ -4,10 +4,15 @@ import {
   ddayInfo, uid, fmtWon, fmtMan, fridgeEffectiveExpiry, openedShelfDaysFor, memberName,
 } from './util.js';
 
-let runtimeMacro = null;
+let runtimeMacro = null;   // data/macro_ko.json (번들 기본값)
+let runtimeLatest = null;  // data/macro_latest.json (공개 자료 자동 갱신 · GitHub Actions)
 export function setRuntimeMacro(json) { runtimeMacro = json || null; }
+export function setRuntimeLatestMacro(json) { runtimeLatest = json || null; }
+export function getLatestMacro() { return runtimeLatest; }
+export function hasManualMacro(state) { return !!(state && state.settings && state.settings.macro); }
 export function getMacro(state) {
-  const m = state.settings.macro || runtimeMacro || null;
+  // 우선순위: 사용자가 직접 넣은 값 > 자동 갱신값(없으면 캐시·번들 기본값)
+  const m = (state && state.settings && state.settings.macro) || runtimeLatest || runtimeMacro || null;
   return m || { as_of: null, indicators: {}, fetch_status: 'manual', thresholds: { tight_cpi: 3.0, tight_base_rate: 3.5, easing_cpi: 2.5 } };
 }
 export function regimeOf(macro) {
@@ -176,7 +181,7 @@ export function daysLeftInMonth(month, today) {
 
 // ── 배분 추천 엔진 (§4·§5) ───────────────────────────────
 export const STAGE_LABEL = { none: '자녀 계획 없음', preparing: '임신 준비·난임 치료 중', pregnant: '임신 중', parenting: '출산·육아 중' };
-export const WORK_LABEL = { normal: '정상 근무', paid_leave: '유급 휴직', unpaid_leave: '무급 휴직', parental_leave: '육아휴직' };
+export const WORK_LABEL = { normal: '일하는 중', paid_leave: '유급 휴직', unpaid_leave: '무급 휴직', parental_leave: '육아휴직' };
 export const HOUSING_LABEL = { own: '내 집', jeonse: '전세', monthly_rent: '월세', family_free: '가족 집 무료 거주' };
 export const LEAVE_KIND_LABEL = { illness: '질병휴직', infertility: '난임휴직', parental: '육아휴직', etc: '연가·기타' };
 
@@ -319,11 +324,11 @@ export function computeAllocation(state, month) {
 
   // 2층 — 이달의 쓸 수 있는 돈 나누기 (조정 버킷)
   const rows = [];
-  rows.push({ key: 'living', label: '생활비', tag: '쓸 예산', amount: livingDisplay, note: cuts.food || cuts.misc ? `식비 −${fmtWon(cuts.food)} · 잡비 −${fmtWon(cuts.misc)} 감축 반영` : '생활비 예산(관리비 포함)' });
-  if (stage === 'pregnant' || birthReserveApplied > 0) rows.push({ key: 'birth_reserve', label: '출산 준비', tag: '모을 돈', amount: birthReserveApplied, note: birthFlag || (monthsLeft ? `출산까지 약 ${monthsLeft}개월 ÷ 목표` : '') });
+  rows.push({ key: 'living', label: '생활비', tag: '쓸 돈', amount: livingDisplay, note: cuts.food || cuts.misc ? `식비·잡비를 ${fmtWon(cuts.food)}·${fmtWon(cuts.misc)} 줄여서 계산했어요` : '생활비 예산(관리비 포함)' });
+  if (stage === 'pregnant' || birthReserveApplied > 0) rows.push({ key: 'birth_reserve', label: '출산 준비', tag: '모을 돈', amount: birthReserveApplied, note: birthFlag || (monthsLeft ? `목표 금액을 ${monthsLeft}개월로 나눠요` : '') });
   rows.push({ key: 'buffer', label: '의료비 예비비', tag: '모을 돈', amount: buffer, note: `월 목표 ${fmtWon(bufferTarget)} · 이번 달 의료비 ${fmtWon(medicalSpent)}` });
   if ((p.transition_reserve_monthly || 0) > 0) rows.push({ key: 'housing_reserve', label: '이사 예비비', tag: '모을 돈', amount: housingReserve, note: `월 목표 ${fmtWon(p.transition_reserve_monthly)}` });
-  rows.push({ key: 'emergency', label: '비상금', tag: '모을 돈', amount: emergency, note: scenario === 1 ? '남는 돈은 현금으로' : '적자라 모을 돈 없음' });
+  rows.push({ key: 'emergency', label: '비상금', tag: '모을 돈', amount: emergency, note: scenario === 1 ? '남는 돈은 현금으로' : '모자라서 모을 돈이 없어요' });
   if (invest > 0) rows.push({ key: 'invest', label: '장기 투자', tag: '모을 돈', amount: invest, note: '예비비가 다 모이면 남는 돈 일부' });
 
   // 근거 문구
@@ -337,7 +342,7 @@ export function computeAllocation(state, month) {
     else reason2 = '당장 쓸 돈(의료비 예비비)을 먼저 모아요.';
     if (invest > 0) reason2 += ' 금리·물가가 낮은 편이라 남는 돈 30%는 장기 투자로 검토해 보세요.';
   } else {
-    reason2 = `생활비 빼면 −${fmtWon(-remainder)} 부족 → 식비 최대 −20%(${fmtWon(Math.round(bd.food * 0.2))}) · 잡비 최대 −30%(${fmtWon(Math.round(bd.misc * 0.3))}) 줄여 보세요. 임신 준비·용돈은 줄이지 않아요.`;
+    reason2 = `생활비를 빼면 ${fmtWon(-remainder)} 모자라요. 식비를 최대 ${fmtWon(Math.round(bd.food * 0.2))}(20%) · 잡비를 최대 ${fmtWon(Math.round(bd.misc * 0.3))}(30%) 줄여 보세요. 임신 준비·용돈은 줄이지 않아요.`;
     if (adultShortfall > 0) reason2 += ` 부족한 ${fmtWon(adultShortfall)}은 비상금에서 써요.`;
     if (flexCandidates.length) reason2 += ` 금액 조절 가능한 항목: ${flexCandidates.map(r => r.name).join(', ')}.`;
   }
@@ -442,7 +447,7 @@ export function getUpcoming(state, today) {
     const sub = opened ? `개봉 ${f.opened_at} · 개봉 후 ${f.opened_shelf_days != null ? f.opened_shelf_days : (openedShelfDaysFor(f.name) || '원래 기한 유지')}일 기준` : (f.quantity || (f.location === 'freezer' ? '냉동' : f.location === 'room' ? '실온' : '냉장'));
     push({ id: `fridge-${f.id}`, type: 'expiry', title: f.name, date: eff, sub, ref: f.id, opened });
   }
-  // 소모품·패브릭
+  // 소모품·세탁
   for (const c of state.consumables) {
     if (c.care_type === 'stock') {
       if (c.current_qty != null && c.reorder_threshold != null && c.current_qty <= c.reorder_threshold) {
@@ -462,7 +467,13 @@ export function getUpcoming(state, today) {
   // 로봇청소기 자동 청소 루틴 (참고용 — 알림 대신 홈·캘린더 표시)
   // 청소·반려동물
   for (const hc of state.home_care) {
-    if (hc.next_due_on) push({ id: `hc-${hc.id}`, type: 'care', title: `${hc.group_name} · ${hc.name}`, date: hc.next_due_on, sub: hc.assignee || '공동', ref: hc.id, careKey: `hc-${hc.id}` });
+    if (hc.next_due_on) {
+      // 분류 이름이 항목 이름에 이미 들어 있으면(분리수거 · 분리수거 배출) 한 번만 보여 준다
+      const hcName = String(hc.name || '');
+      const hcGroup = String(hc.group_name || '');
+      const title = hcGroup && hcName.startsWith(hcGroup) ? hcName : `${hcGroup} · ${hcName}`;
+      push({ id: `hc-${hc.id}`, type: 'care', title, date: hc.next_due_on, sub: hc.assignee || '공동', ref: hc.id, careKey: `hc-${hc.id}` });
+    }
   }
   // 관리비 납부 마감
   for (const b of state.utility_bills) {

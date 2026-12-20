@@ -2,13 +2,23 @@ package __PACKAGE__;
 
 import android.app.Activity;
 import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.MediaStore;
 import android.provider.OpenableColumns;
+import android.util.Base64;
+import android.webkit.DownloadListener;
+import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient.FileChooserParams;
 import android.webkit.WebView;
+import android.widget.Toast;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.core.content.FileProvider;
@@ -19,8 +29,12 @@ import java.io.BufferedInputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.URLDecoder;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class MainActivity extends BridgeActivity {
 
@@ -29,19 +43,173 @@ public class MainActivity extends BridgeActivity {
     super.load();
     try {
       if (bridge != null && bridge.getWebView() != null) {
-        bridge.getWebView().setWebChromeClient(new RakChromeClient(bridge));
+        WebView wv = bridge.getWebView();
+        wv.setWebChromeClient(new RakChromeClient(bridge));
+        // 파일 저장 다리: 백업 JSON 내보내기·폴라로이드 PNG 저장을 Downloads/RakHome(또는 공유 시트)로 내보낸다
+        wv.addJavascriptInterface(new RakFileBridge(this, bridge), "RakHomeSave");
+        // <a download>/blob 다운로드가 WebView에서 직접 불릴 때도 저장되게 보강
+        wv.setDownloadListener(new RakDownloadListener(this, bridge));
       }
     } catch (Exception e) {
       android.util.Log.w("RakHome", "WebChromeClient patch skipped: " + e.getMessage());
     }
   }
 
+  // ── 파일 저장: MediaStore(Downloads/RakHome) 우선, 옛 기기·실패 시 캐시에 쓰고 공유 시트 ──
+  public static class RakFileBridge {
+    private final Activity act;
+    private final Bridge b;
+
+    public RakFileBridge(Activity act, Bridge b) {
+      this.act = act;
+      this.b = b;
+    }
+
+    @JavascriptInterface
+    public String saveBase64(String filename, String mime, String base64) {
+      try {
+        byte[] data = Base64.decode(base64 == null ? "" : base64, Base64.DEFAULT);
+        return saveBytesToDevice(act, filename, mime, data);
+      } catch (Exception e) {
+        android.util.Log.w("RakHome", "saveBase64 error: " + e.getMessage());
+        return "err:" + e.getMessage();
+      }
+    }
+  }
+
+  private static String cleanFileName(String filename) {
+    String name = filename == null ? "" : filename.trim();
+    if (name.isEmpty()) name = "rakhome_file";
+    name = name.replaceAll("[\\\\/:*?\"<>|]", "_");
+    if (name.length() > 120) name = name.substring(name.length() - 120);
+    return name;
+  }
+
+  private static String extFromMime(String mime) {
+    String m = mime == null ? "" : mime.toLowerCase();
+    if (m.contains("jpeg") || m.contains("jpg")) return ".jpg";
+    if (m.contains("png")) return ".png";
+    if (m.contains("webp")) return ".webp";
+    if (m.contains("json")) return ".json";
+    if (m.contains("text")) return ".txt";
+    return ".bin";
+  }
+
+  // 성공: "Downloads/RakHome/<filename>" · 공유 시트: "share" · 실패: "err:<msg>"
+  public static String saveBytesToDevice(Activity act, String filename, String mime, byte[] data) {
+    String name = cleanFileName(filename);
+    String m = (mime == null || mime.isEmpty()) ? "application/octet-stream" : mime;
+    String mediaErr = null;
+    if (Build.VERSION.SDK_INT >= 29) {
+      try {
+        ContentResolver cr = act.getContentResolver();
+        ContentValues cv = new ContentValues();
+        cv.put(MediaStore.Downloads.DISPLAY_NAME, name);
+        cv.put(MediaStore.Downloads.MIME_TYPE, m);
+        cv.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS + "/RakHome");
+        cv.put(MediaStore.Downloads.IS_PENDING, 1);
+        Uri uri = cr.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+        if (uri == null) throw new IllegalStateException("저장 위치를 만들지 못했어요");
+        try (OutputStream os = cr.openOutputStream(uri)) {
+          if (os == null) throw new IllegalStateException("저장 스트림을 열지 못했어요");
+          os.write(data);
+          os.flush();
+        }
+        ContentValues done = new ContentValues();
+        done.put(MediaStore.Downloads.IS_PENDING, 0);
+        cr.update(uri, done, null, null);
+        return Environment.DIRECTORY_DOWNLOADS + "/RakHome/" + name;
+      } catch (Exception e) {
+        mediaErr = e.getMessage();
+        android.util.Log.w("RakHome", "MediaStore save failed: " + e.getMessage());
+      }
+    }
+    // 옛 기기 또는 MediaStore 실패 → 앱 캐시에 쓰고 시스템 공유 시트 열기
+    try {
+      File dir = new File(act.getCacheDir(), "rakhome_exports");
+      if (!dir.exists()) dir.mkdirs();
+      File dst = new File(dir, name);
+      try (FileOutputStream fos = new FileOutputStream(dst)) {
+        fos.write(data);
+        fos.flush();
+      }
+      Uri furi = FileProvider.getUriForFile(act, act.getPackageName() + ".fileprovider", dst);
+      Intent send = new Intent(Intent.ACTION_SEND);
+      send.setType(m);
+      send.putExtra(Intent.EXTRA_STREAM, furi);
+      send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+      final Intent chooser = Intent.createChooser(send, "저장하거나 보낼 곳을 골라 주세요");
+      chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+      act.runOnUiThread(() -> {
+        try { act.startActivity(chooser); } catch (Exception ex) { android.util.Log.w("RakHome", "share open failed: " + ex.getMessage()); }
+      });
+      return "share";
+    } catch (Exception e2) {
+      android.util.Log.w("RakHome", "share fallback failed: " + e2.getMessage());
+      return "err:" + (mediaErr != null ? mediaErr : e2.getMessage());
+    }
+  }
+
+  private static void showToastUi(final Activity act, final String msg) {
+    if (act == null || msg == null || msg.isEmpty()) return;
+    act.runOnUiThread(() -> {
+      try { Toast.makeText(act, msg, Toast.LENGTH_LONG).show(); } catch (Exception e) {}
+    });
+  }
+
+  // WebView가 data: URL 다운로드를 직접 처리할 때(예: 라이브러리·캔버스)도 실제 파일로 저장
+  public static class RakDownloadListener implements DownloadListener {
+    private final Activity act;
+    private final Bridge b;
+
+    public RakDownloadListener(Activity act, Bridge b) {
+      this.act = act;
+      this.b = b;
+    }
+
+    @Override
+    public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimetype, long contentLength) {
+      if (url == null) return;
+      try {
+        if (url.startsWith("data:")) {
+          int comma = url.indexOf(',');
+          if (comma < 0) return;
+          String meta = url.substring(5, comma);
+          String payload = url.substring(comma + 1);
+          String[] parts = meta.split(";");
+          String mime = parts.length > 0 ? parts[0] : "";
+          if (mime.isEmpty()) mime = (mimetype == null || mimetype.isEmpty()) ? "application/octet-stream" : mimetype;
+          boolean isB64 = meta.toLowerCase().contains(";base64");
+          final byte[] data;
+          if (isB64) data = Base64.decode(payload, Base64.DEFAULT);
+          else data = URLDecoder.decode(payload, "UTF-8").getBytes("UTF-8");
+          String name = "rakhome_download_" + System.currentTimeMillis() + extFromMime(mime);
+          final String nm = name, mm = mime;
+          new Thread(() -> {
+            String res = saveBytesToDevice(act, nm, mm, data);
+            if (res.startsWith("Downloads/")) showToastUi(act, res + "에 저장했어요");
+            else if (res.startsWith("err:")) showToastUi(act, "파일로 저장하지 못했어요");
+          }).start();
+        } else if (url.startsWith("http://") || url.startsWith("https://")) {
+          Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+          view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+          act.runOnUiThread(() -> { try { act.startActivity(view); } catch (Exception e) {} });
+        }
+      } catch (Exception e) {
+        android.util.Log.w("RakHome", "download error: " + e.getMessage());
+      }
+    }
+  }
+
   // 사진 고르기 보강: 고른 content:// URI를 앱 캐시로 먼저 복사한 뒤 FileProvider URI로 WebView에 넘긴다.
   // (WebView가 content://를 못 읽거나 클라우드 사진 스트림이 중간에 끊기는 문제 방지)
+  // 복사는 단일 백그라운드 스레드에서 하고, 취소·오류를 포함한 모든 경로에서 onReceiveValue와 pending 정리를 보장한다.
   public static class RakChromeClient extends BridgeWebChromeClient {
     private final Bridge b;
     private ValueCallback<Uri[]> pending;
     private final ActivityResultLauncher picker;
+    private final ExecutorService io = Executors.newSingleThreadExecutor();
+    private final Handler ui = new Handler(Looper.getMainLooper());
 
     public RakChromeClient(Bridge bridge) {
       super(bridge);
@@ -49,37 +217,53 @@ public class MainActivity extends BridgeActivity {
       this.picker = bridge.registerForActivityResult(
         new ActivityResultContracts.StartActivityForResult(),
         result -> {
-          ValueCallback<Uri[]> cb = pending;
+          final ValueCallback<Uri[]> cb = pending;
           pending = null;
           if (cb == null) return;
-          Uri[] out = null;
+          final Intent data = (result.getResultCode() == Activity.RESULT_OK) ? result.getData() : null;
+          final Activity act = b.getActivity();
           try {
-            if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
-              Intent data = result.getData();
-              List<Uri> uris = new ArrayList<>();
-              if (data.getClipData() != null) {
-                for (int i = 0; i < data.getClipData().getItemCount(); i++) {
-                  Uri u = data.getClipData().getItemAt(i).getUri();
-                  if (u != null) uris.add(u);
+            io.execute(() -> {
+              Uri[] out = null;
+              try {
+                if (data != null) {
+                  List<Uri> uris = new ArrayList<>();
+                  if (data.getClipData() != null) {
+                    for (int i = 0; i < data.getClipData().getItemCount(); i++) {
+                      Uri u = data.getClipData().getItemAt(i).getUri();
+                      if (u != null) uris.add(u);
+                    }
+                  } else if (data.getData() != null) {
+                    uris.add(data.getData());
+                  }
+                  if (!uris.isEmpty()) {
+                    List<Uri> copied = new ArrayList<>();
+                    for (Uri u : uris) {
+                      Uri c = copyToCache(u);
+                      copied.add(c != null ? c : u);
+                    }
+                    out = copied.toArray(new Uri[0]);
+                  }
                 }
-              } else if (data.getData() != null) {
-                uris.add(data.getData());
+              } catch (Exception e) {
+                android.util.Log.w("RakHome", "file result error: " + e.getMessage());
+                out = null;
               }
-              if (!uris.isEmpty()) {
-                List<Uri> copied = new ArrayList<>();
-                for (Uri u : uris) {
-                  Uri c = copyToCache(u);
-                  copied.add(c != null ? c : u);
-                }
-                out = copied.toArray(new Uri[0]);
-              }
-            }
-          } catch (Exception e) {
-            android.util.Log.w("RakHome", "file result error: " + e.getMessage());
+              final Uri[] finalOut = out;
+              deliverResult(act, cb, finalOut);
+            });
+          } catch (Exception ex) {
+            android.util.Log.w("RakHome", "executor error: " + ex.getMessage());
+            deliverResult(act, cb, null);
           }
-          cb.onReceiveValue(out);
         }
       );
+    }
+
+    private void deliverResult(Activity act, ValueCallback<Uri[]> cb, Uri[] out) {
+      Runnable r = () -> { try { cb.onReceiveValue(out); } catch (Exception e) { android.util.Log.w("RakHome", "onReceiveValue error: " + e.getMessage()); } };
+      if (act != null) act.runOnUiThread(r);
+      else ui.post(r);
     }
 
     private Uri copyToCache(Uri src) {
@@ -101,7 +285,7 @@ public class MainActivity extends BridgeActivity {
           if (dot >= 0 && dot < name.length() - 1) ext = name.substring(dot).toLowerCase();
         }
         if (ext.length() > 6 || !ext.matches("\\.[a-z0-9]+")) ext = "";
-        if (ext.isEmpty() && mime != null) ext = extFromMime(mime);
+        if (ext.isEmpty() && mime != null) ext = extFromMime2(mime);
         InputStream raw = cr.openInputStream(src);
         if (raw == null) return null;
         BufferedInputStream in = new BufferedInputStream(raw);
@@ -111,7 +295,7 @@ public class MainActivity extends BridgeActivity {
         try { n = in.read(head, 0, 16); } catch (Exception e) {}
         in.reset();
         if (ext.isEmpty()) ext = extFromMagic(head, n);
-        if (ext.isEmpty() && mime != null) ext = extFromMime(mime);
+        if (ext.isEmpty() && mime != null) ext = extFromMime2(mime);
         File dir = new File(b.getContext().getCacheDir(), "rakhome_picks");
         if (!dir.exists()) dir.mkdirs();
         try {
@@ -134,7 +318,7 @@ public class MainActivity extends BridgeActivity {
       }
     }
 
-    private static String extFromMime(String mime) {
+    private static String extFromMime2(String mime) {
       String m = mime.toLowerCase();
       if (m.contains("jpeg") || m.contains("jpg")) return ".jpg";
       if (m.contains("png")) return ".png";
@@ -164,6 +348,7 @@ public class MainActivity extends BridgeActivity {
       if (filePathCallback == null) return false;
       if (pending != null) {
         try { pending.onReceiveValue(null); } catch (Exception e) {}
+        pending = null;
       }
       pending = filePathCallback;
       try {

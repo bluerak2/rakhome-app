@@ -132,13 +132,13 @@ function renderStock(state) {
     const est = estimateDepletion(state, c);
     return `<div class="card item-card drag-item" data-drag-item data-id="${esc(c.id)}">
       <div class="item-head">
+        <button type="button" class="drag-handle" data-drag-handle aria-label="끌어서 순서 바꾸기" title="끌어서 순서 바꾸기">⠿</button>
         <div class="grow">
           <div class="item-title">${esc(c.name)} ${low ? '<span class="badge tone-danger">부족</span>' : ''}${c.needs_check ? ' <span class="check-need">확인 필요</span>' : ''}</div>
           <div class="item-sub">${c.reorder_threshold != null ? `${esc(fmtQty(c.reorder_threshold, c.unit))} 남으면 알림` : '<span class="chip-unknown">알림 기준 미입력</span>'}${c.unit_price_memo ? ' · ' + esc(c.unit_price_memo) : ''}</div>
         </div>
         <div class="right row" style="gap:2px;align-items:center;justify-content:flex-end">
           <div class="qty-big">${c.current_qty != null ? esc(fmtQty(c.current_qty, c.unit)) : '<span class="chip-unknown">미입력</span>'}</div>
-          <button type="button" class="drag-handle" data-drag-handle aria-label="끌어서 순서 바꾸기" title="끌어서 순서 바꾸기">⋮⋮</button>
         </div>
       </div>
       <div class="item-line">${est ? (est.ok ? `다 떨어질 날 ${esc(est.date)} <span class="dday tone-${ddayInfo(est.date, today).tone}">${esc(ddayInfo(est.date, today).label)}</span>` : esc(est.note)) : ''}</div>
@@ -301,7 +301,7 @@ function renderClean(state) {
 function renderShopping(state) {
   const list = [...state.shopping];
   const rows = list.map(s => `<div class="shop-row drag-item${s.checked ? ' checked' : ''}" data-drag-item data-id="${esc(s.id)}">
-    <button type="button" class="drag-handle" data-drag-handle aria-label="끌어서 순서 바꾸기" title="끌어서 순서 바꾸기">⋮⋮</button>
+    <button type="button" class="drag-handle" data-drag-handle aria-label="끌어서 순서 바꾸기" title="끌어서 순서 바꾸기">⠿</button>
     <button type="button" class="check-circle${s.checked ? ' done' : ''}" data-act="shop-toggle" data-id="${esc(s.id)}" aria-label="구매 완료">${s.checked ? '✓' : ''}</button>
     <div class="entry-main"><div class="shop-name entry-title">${esc(s.name)}${s.qty ? ' · ' + esc(s.qty) : ''}</div>
       <div class="entry-sub">${s.auto || s.source_consumable_id ? '<span class="badge tone-accent">자동 추가</span>' : ''}${s.store_hint ? ' ' + esc(s.store_hint) : ''}${s.source_consumable_id ? ' · 구매 완료 시 수량 반영' : ''}</div></div>
@@ -324,7 +324,7 @@ export function render(state) {
   return `<div class="stack">
     <div class="page-head"><h2 class="page-title">케어</h2><div class="page-sub">부족 ${lowCount} · 임박 ${immin} · 오늘 ${cs.todayCare.length}</div></div>
     <div class="chip-row care-chips" role="tablist">${chip('stock', '소모품')}${chip('appliance', '가전')}${chip('fabric', '세탁')}${chip('clean', '청소')}${chip('shopping', '장보기')}${chip('health', '검진')}${chip('cycle', '주기')}</div>
-    <div class="care-recap">완료 ${cs.monthDone}</div>
+    <div class="care-recap">끝낸 일 ${cs.monthDone}</div>
     ${body}
   </div>`;
 }
@@ -943,7 +943,20 @@ export const actions = {
     }
     s.checked = !s.checked; st.save('shop-toggle');
   },
-  'shop-del': (ds) => { const st = store(); st.state.shopping = st.state.shopping.filter(x => x.id !== ds.id); st.save('shop-del'); },
+  'shop-del': (ds) => {
+    const st = store();
+    const idx = st.state.shopping.findIndex(x => x.id === ds.id);
+    if (idx < 0) return;
+    const removed = st.state.shopping[idx];
+    st.state.shopping = st.state.shopping.filter(x => x.id !== ds.id);
+    st.save('shop-del');
+    toast('삭제했어요', { action: '되돌리기', onAction: () => {
+      const s2 = store();
+      if (!removed || s2.state.shopping.some(x => x.id === removed.id)) return;
+      s2.state.shopping.splice(Math.min(idx, s2.state.shopping.length), 0, removed);
+      s2.save('shop-del-undo');
+    } });
+  },
   // ── 건강검진 ──
   'health-profile': (ds, el, e, ctx) => openHealthProfileSheet(store().state, ds.member),
   'health-add-record': (ds, el, e, ctx) => openCheckupRecordSheet(store().state, ds.member, null),

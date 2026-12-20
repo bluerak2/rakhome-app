@@ -3,8 +3,9 @@ import {
   esc, fmtWon, fmtMan, todayKST, currentMonthKST, prettyDate, ddayInfo, ddayChip, uid, textOrNull, numOrNull,
   sha256Hex, downloadText, readFileText, processImageSquare, processImageCover, isLikelyImageFile, photoErrorMessage, dateInputHTML, APP_VERSION, memberName, memberInitial,
 } from './util.js';
-import { computeAllocation, getFixedSummary, applyAllocation, getMacro, regimeOf, REGIME_LABEL, STAGE_LABEL, WORK_LABEL, HOUSING_LABEL } from './engine.js';
+import { computeAllocation, getFixedSummary, applyAllocation, getMacro, getLatestMacro, hasManualMacro, regimeOf, REGIME_LABEL, STAGE_LABEL, WORK_LABEL, HOUSING_LABEL } from './engine.js';
 import { openSheet, closeSheet, toast, confirmSheet } from './ui.js';
+import { STORAGE_KEY } from './store.js';
 import { loadBundledBenefits, getBenefitsData, matchBenefits, estimateBracket, medianIncome, STATUS_LABEL, STATUS_TONE, stageFromProfile } from './benefits.js';
 import * as Supa from '../lib/supabase-adapter.js';
 import { openRoutineSheet as _openRoutineSheet } from './tabs-care.js';
@@ -445,13 +446,34 @@ function openGoalsSheet() {
   });
 }
 
-// ── 금리 · 물가 (직접 입력) ───────────────────────────────
+// ── 금리 · 물가 (직접 입력 + 자동 갱신값 보기·복원) ───────────────────────────────
+function macroAutoStamp(auto) {
+  if (!auto) return '';
+  const ind = auto.indicators || {};
+  if (!Object.values(ind).some(x => x && x.value != null)) return '';
+  return String(auto.updated_at || (auto.fetched_at || '').slice(0, 10) || auto.as_of || '');
+}
+function macroAutoDetail(auto) {
+  if (!auto || !auto.indicators) return '';
+  return [['기준금리', auto.indicators.base_rate], ['물가', auto.indicators.cpi_yoy], ['예금', auto.indicators.deposit_rate], ['환율', auto.indicators.usd_krw]]
+    .filter(([, x]) => x && x.value != null)
+    .map(([l, x]) => `${l} ${x.as_of || ''}`.trim()).join(' · ');
+}
 export function openMacroSheet() {
-  const m = getMacro(store().state);
+  const st0 = store().state;
+  const manual = hasManualMacro(st0);
+  const m = getMacro(st0);
+  const auto = getLatestMacro();
+  const autoStamp = macroAutoStamp(auto);
   const ind = m.indicators || {};
   const num = (k) => ind[k] && ind[k].value != null ? ind[k].value : '';
+  const topCard = manual
+    ? `<div class="row between" style="gap:6px"><span class="small bold">직접 입력한 값을 쓰고 있어요.</span><button class="btn ghost sq" type="button" data-reset-inline>자동값 복원</button></div>`
+    : (autoStamp
+      ? `<div class="row between" style="gap:6px"><span class="small bold" data-macro-auto-label>자동 갱신 · ${esc(autoStamp)}</span><span class="tiny muted">공개 자료</span></div>${macroAutoDetail(auto) ? `<div class="tiny muted mt4">${esc(macroAutoDetail(auto))}</div>` : ''}`
+      : `<span class="muted">기준금리·물가·예금금리·환율은 필요할 때 직접 넣는 값이에요. 비워 두면 계산 안내에서 빠져요.</span>`);
   const html = `<div class="stack">
-    <div class="card soft tight small">기준금리·물가·예금금리·환율은 필요할 때 직접 넣는 값이에요. 비워 두면 계산 안내에서 빠져요.</div>
+    <div class="card soft tight small">${topCard}</div>
     <div class="form-grid">
       <div class="field"><label for="mc-asof">기준일</label>${dateInputHTML('mc-asof', m.as_of || '', { label: '기준일' })}</div>
       <div class="field"><label for="mc-status">상태</label><select class="input" id="mc-status"><option value="manual"${(m.fetch_status || 'manual') === 'manual' ? ' selected' : ''}>직접 입력</option><option value="ok"${m.fetch_status === 'ok' ? ' selected' : ''}>자동 갱신</option><option value="stale"${m.fetch_status === 'stale' ? ' selected' : ''}>예전 값</option></select></div>
@@ -463,23 +485,27 @@ export function openMacroSheet() {
     <div class="field"><label for="mc-note">메모(선택)</label><input class="input" id="mc-note" value="${esc(m.notes || '')}" placeholder="예: 확인한 곳"></div>
   </div>`;
   openSheet({
-    title: '📈 금리 · 물가', html, foot: '<button class="btn ghost auto" type="button" data-reset>초기화</button><button class="btn ghost auto" type="button" data-cancel>취소</button><button class="btn primary" type="button" data-save>저장</button>',
+    title: '📈 금리 · 물가', html, foot: '<button class="btn ghost auto" type="button" data-reset>자동값 복원</button><button class="btn ghost auto" type="button" data-cancel>취소</button><button class="btn primary" type="button" data-save>저장</button>',
     onMount(sheet) {
+      const restore = () => {
+        const st = store(); st.state.settings.macro = null; st.save('macro-restore'); closeSheet(true);
+        toast(autoStamp ? '자동 갱신값으로 되돌렸어요' : '직접 입력값을 비웠어요');
+      };
       sheet.querySelector('[data-cancel]').addEventListener('click', () => closeSheet(true));
-      sheet.querySelector('[data-reset]').addEventListener('click', () => { const st = store(); st.state.settings.macro = null; st.save('macro-reset'); closeSheet(true); toast('금리·물가를 초기화했어요'); });
+      sheet.querySelector('[data-reset]').addEventListener('click', restore);
+      const inline = sheet.querySelector('[data-reset-inline]'); if (inline) inline.addEventListener('click', restore);
       sheet.querySelector('[data-save]').addEventListener('click', () => {
         const q = s => sheet.querySelector(s);
-        const mk = (k, prev) => ({ value: numOrNull(q(k).value), prev: prev != null ? prev : null, unit: '', source: '', as_of: q('#mc-asof').value || null });
-        const base = numOrNull(q('#mc-base').value);
+        const baseTh = (auto && auto.thresholds) || { tight_cpi: 3.0, tight_base_rate: 3.5, easing_cpi: 2.5 };
         const macro = {
-          as_of: textOrNull(q('#mc-asof').value), fetched_at: null, fetch_status: q('#mc-status').value,
+          as_of: textOrNull(q('#mc-asof').value), fetched_at: null, fetch_status: 'manual',
           indicators: {
-            base_rate: { value: base, prev: null, unit: '%', source: '수동 입력', as_of: textOrNull(q('#mc-asof').value) },
+            base_rate: { value: numOrNull(q('#mc-base').value), prev: null, unit: '%', source: '수동 입력', as_of: textOrNull(q('#mc-asof').value) },
             cpi_yoy: { value: numOrNull(q('#mc-cpi').value), prev: null, unit: '%', source: '수동 입력', as_of: textOrNull(q('#mc-asof').value) },
             deposit_rate: { value: numOrNull(q('#mc-dep').value), prev: null, unit: '%', source: '수동 입력', as_of: textOrNull(q('#mc-asof').value) },
             usd_krw: { value: numOrNull(q('#mc-fx').value), prev: null, unit: '원', source: '수동 입력', as_of: textOrNull(q('#mc-asof').value) },
           },
-          thresholds: { tight_cpi: 3.0, tight_base_rate: 3.5, easing_cpi: 2.5 },
+          thresholds: { tight_cpi: baseTh.tight_cpi != null ? baseTh.tight_cpi : 3.0, tight_base_rate: baseTh.tight_base_rate != null ? baseTh.tight_base_rate : 3.5, easing_cpi: baseTh.easing_cpi != null ? baseTh.easing_cpi : 2.5 },
           benefits: [], notes: textOrNull(q('#mc-note').value),
         };
         const st = store(); st.state.settings.macro = macro; st.save('macro');
@@ -491,6 +517,21 @@ export function openMacroSheet() {
 }
 
 // ── 설정 ───────────────────────────────
+function notifyPermText(perm) {
+  if (perm === 'granted') return '알림이 켜져 있어요';
+  if (perm === 'denied') return '알림이 꺼져 있어요 (폰 설정에서 켜 주세요)';
+  if (perm === 'default') return '아직 안 물어봤어요';
+  return '이 기기에서는 알림을 지원하지 않아요';
+}
+function storageUsageText() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY) || '';
+    const bytes = new Blob([raw]).size;
+    const pct = Math.min(100, Math.round((bytes / (5 * 1024 * 1024)) * 100));
+    const size = bytes < 0.1 * 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))}KB` : `${(bytes / (1024 * 1024)).toFixed(2)}MB`;
+    return `${size} / 약 5MB (${pct}%)`;
+  } catch (e) { return '확인하지 못했어요'; }
+}
 export function openSettingsSheet(ctx) {
   let includeSensitive = false;
   const renderBody = (sheet) => {
@@ -520,8 +561,8 @@ export function openSettingsSheet(ctx) {
       <div class="card set-card">
         <div class="set-title">이름 · 사진</div>
         <div class="row wrap" style="gap:8px">
-          <div class="center"><div class="avatar lg">${p.me_photo ? `<img src="${esc(p.me_photo)}" alt="">` : esc(memberInitial(p, 'me'))}</div><button class="btn ghost sq mt4" type="button" data-set-pick="me">사진 1</button></div>
-          <div class="center"><div class="avatar lg">${p.wife_photo ? `<img src="${esc(p.wife_photo)}" alt="">` : esc(memberInitial(p, 'wife'))}</div><button class="btn ghost sq mt4" type="button" data-set-pick="wife">사진 2</button></div>
+          <div class="center"><div class="avatar lg">${p.me_photo ? `<img src="${esc(p.me_photo)}" alt="">` : esc(memberInitial(p, 'me'))}</div><button class="btn ghost sq mt4" type="button" data-set-pick="me">${esc(memberName(p, 'me'))} 사진</button></div>
+          <div class="center"><div class="avatar lg">${p.wife_photo ? `<img src="${esc(p.wife_photo)}" alt="">` : esc(memberInitial(p, 'wife'))}</div><button class="btn ghost sq mt4" type="button" data-set-pick="wife">${esc(memberName(p, 'wife'))} 사진</button></div>
           <div class="grow"><div class="field"><label for="set-name-me">이름 1</label><input class="input" id="set-name-me" value="${esc(p.display_name_me || '')}" placeholder="예: 이름"></div>
             <div class="field mt4"><label for="set-name-wife">이름 2</label><input class="input" id="set-name-wife" value="${esc(p.display_name_wife || '')}" placeholder="예: 이름"></div></div>
         </div>
@@ -532,7 +573,7 @@ export function openSettingsSheet(ctx) {
       <div class="card set-card">
         <div class="set-title">기본 정보</div>
         <div class="form-grid">
-          <div class="field"><label for="set-stage">자녀 계획</label><select class="input" id="set-stage">${Object.entries(STAGE_LABEL).map(([v, l]) => `<option value="${v}"${sel(v, p.child_stage)}>${l}</option>`).join('')}</select></div>
+          <div class="field full"><label for="set-stage">자녀 계획</label><select class="input" id="set-stage">${Object.entries(STAGE_LABEL).map(([v, l]) => `<option value="${v}"${sel(v, p.child_stage)}>${l}</option>`).join('')}</select></div>
           <div class="field"><label for="set-edd">출산예정일</label>${dateInputHTML('set-edd', p.expected_due_date || '', { label: '출산예정일' })}</div>
           <div class="field"><label for="set-me-birth">${esc(memberName(p, 'me'))} 생년월일</label>${dateInputHTML('set-me-birth', p.me_birth_date || '', { label: memberName(p, 'me') + ' 생년월일' })}</div>
           <div class="field"><label for="set-wife-birth">${esc(memberName(p, 'wife'))} 생년월일</label>${dateInputHTML('set-wife-birth', p.wife_birth_date || '', { label: memberName(p, 'wife') + ' 생년월일' })}</div>
@@ -562,7 +603,17 @@ export function openSettingsSheet(ctx) {
 
       <div class="card tight set-card">
         <div class="row between">
-          <div><div class="set-title">금리 · 물가</div><div class="tiny muted">${esc(getMacro(st).as_of || '미입력')} · ${esc(REGIME_LABEL[regimeOf(getMacro(st))])}</div></div>
+          ${(() => {
+            const mm = getMacro(st), rg = regimeOf(mm), auto = getLatestMacro();
+            const manual = hasManualMacro(st);
+            const stamp = macroAutoStamp(auto);
+            const parts = [];
+            if (manual) parts.push('직접 입력');
+            else if (stamp) parts.push(`자동 갱신 · ${stamp}`);
+            parts.push(rg === 'unknown' ? '아직 안 넣었어요' : REGIME_LABEL[rg]);
+            if (rg !== 'unknown' && mm.as_of) parts.push(mm.as_of);
+            return `<div><div class="set-title">금리 · 물가</div><div class="tiny muted">${esc(parts.join(' · '))}</div></div>`;
+          })()}
           <button class="btn ghost sq" type="button" data-act="open-macro">입력</button>
         </div>
       </div>
@@ -574,7 +625,7 @@ export function openSettingsSheet(ctx) {
 
       <div class="card set-card">
         <div class="set-title">알림</div>
-        <div class="row wrap" style="gap:6px"><button class="btn ghost sq" type="button" data-set-notify>알림 권한 · 테스트</button><span class="small muted" id="set-notify-status">${typeof Notification !== 'undefined' ? '권한: ' + Notification.permission : '지원 안 함'}</span></div>
+        <div class="row wrap" style="gap:6px"><button class="btn ghost sq" type="button" data-set-notify>알림 켜기</button><button class="btn ghost sq" type="button" data-set-notify-test>테스트 알림 보내기</button><span class="small muted" id="set-notify-status">${typeof Notification !== 'undefined' ? esc(notifyPermText(Notification.permission)) : '지원 안 함'}</span></div>
       </div>
 
       <div class="card set-card">
@@ -582,13 +633,14 @@ export function openSettingsSheet(ctx) {
         <label class="row small bold" style="gap:6px;min-height:44px"><input type="checkbox" id="set-include-sensitive" ${includeSensitive ? 'checked' : ''} style="width:20px;height:20px"> 비공개 메모 포함해서 내보내기</label>
         <div class="row wrap" style="gap:6px">
           <button class="btn soft sq" type="button" data-set-export>백업 파일 내보내기</button>
-          <select class="input grow" id="set-import-mode" style="min-width:110px"><option value="replace">전체 바꾸기</option><option value="merge">빈 칸만 채우기</option></select>
+          <select class="input grow" id="set-import-mode" style="min-width:110px"><option value="merge" selected>빈 칸만 채우기</option><option value="replace">전체 바꾸기</option></select>
           <button class="btn primary sq" type="button" data-set-import>파일 고르기</button>
         </div>
         <div class="tiny muted">처음에 받은 데이터 파일(JSON)을 고르면 초기값이 한 번에 채워져요.</div>
-        <input type="file" id="set-import-file" accept=".json,application/json" class="hidden">
+        <div class="tiny muted" data-storage-usage>저장 공간 사용량 ${esc(storageUsageText())}</div>
+        <input type="file" id="set-import-file" accept="*/*" class="hidden">
         <hr class="divider">
-        <button class="btn danger sq" type="button" data-set-reset>빈 화면으로 초기화</button>
+        <button class="btn danger sq" type="button" data-set-reset>삭제하고 빈 화면으로 초기화</button>
       </div>
 
       <details class="card tight set-card" id="set-supa-card">
@@ -673,16 +725,24 @@ export function openSettingsSheet(ctx) {
           if (typeof Notification === 'undefined') { toast('이 브라우저는 알림을 지원하지 않아요'); return; }
           try {
             const perm = await Notification.requestPermission();
-            const el = q('#set-notify-status'); if (el) el.textContent = '권한: ' + perm;
-            if (perm === 'granted') { new Notification('락홈 테스트 알림', { body: '아침 요약 알림이 이렇게 도착해요.' }); toast('테스트 알림을 보냈어요'); }
-            else toast('알림 권한이 허용되지 않았어요');
+            const el = q('#set-notify-status'); if (el) el.textContent = notifyPermText(perm);
+            if (perm === 'granted') { new Notification('락홈 테스트 알림', { body: '아침 요약 알림이 이렇게 도착해요.' }); toast('알림을 켰어요'); }
+            else toast(notifyPermText(perm));
           } catch (err) { toast('알림 권한 요청에 실패했어요'); }
+          return;
+        }
+        if (t.closest('[data-set-notify-test]')) {
+          if (typeof Notification === 'undefined') { toast('이 브라우저는 알림을 지원하지 않아요'); return; }
+          if (Notification.permission !== 'granted') { toast(notifyPermText(Notification.permission)); return; }
+          new Notification('락홈 테스트 알림', { body: '아침 요약 알림이 이렇게 도착해요.' });
+          toast('테스트 알림을 보냈어요');
           return;
         }
         if (t.closest('[data-set-export]')) {
           const payload = st().exportPayload({ includeSensitive });
-          downloadText(`rakhome_backup_${todayKST()}.json`, JSON.stringify(payload, null, 2));
-          toast('백업 파일을 내보냈어요');
+          const res = downloadText(`rakhome_backup_${todayKST()}.json`, JSON.stringify(payload, null, 2));
+          if (res && res.android) toast(res.ok ? (res.message || '백업 파일을 내보냈어요') : '백업 파일을 저장하지 못했어요');
+          else toast('백업 파일을 내보냈어요');
           return;
         }
         if (t.closest('[data-set-import]')) { q('#set-import-file').click(); return; }
@@ -704,22 +764,43 @@ export function openSettingsSheet(ctx) {
           return;
         }
         if (t.closest('[data-set-reset]')) {
-          confirmSheet({ title: '빈 화면으로 초기화', lines: ['이 기기의 모든 락홈 데이터가 지워져요. 되돌릴 수 없어요.'], confirmText: '초기화', tone: 'danger', onConfirm: () => { st().reset(); window.__rakhome.applyTheme(); closeSheet(true); toast('초기화했어요'); } });
+          confirmSheet({ title: '모든 데이터 지우고 처음부터', lines: ['이 기기의 모든 락홈 데이터가 지워져요. 되돌릴 수 없어요.'], confirmText: '초기화', tone: 'danger', onConfirm: () => { st().reset(); window.__rakhome.applyTheme(); closeSheet(true); toast('초기화했어요'); } });
         }
       });
       sheet.addEventListener('change', async (e) => {
         const f = e.target;
         if (f.id === 'set-include-sensitive') { includeSensitive = f.checked; return; }
         if (f.id === 'set-import-file' && f.files && f.files[0]) {
+          // 전체 파일 고르기(*/*) — 내용을 먼저 검증하고, 기본은 비파괴 '빈 칸만 채우기'
+          const file = f.files[0];
+          const mode = q('#set-import-mode').value;
           try {
-            const txt = await readFileText(f.files[0]);
-            const obj = JSON.parse(txt);
-            const mode = q('#set-import-mode').value;
-            st().importPayload(obj, { mode });
+            const txt = await readFileText(file);
+            let obj;
+            try { obj = JSON.parse(txt); }
+            catch (pe) { toast('JSON 파일을 읽지 못했어요. 락홈 백업 파일인지 확인해 주세요'); return; }
+            if (!obj || typeof obj !== 'object' || Array.isArray(obj) || (!obj.state && !obj.data && !obj.schema)) {
+              toast('락홈 백업 파일이 아니에요'); return;
+            }
+            if (mode === 'replace') {
+              confirmSheet({
+                title: '전체 바꾸기',
+                lines: ['지금 기기의 락홈 데이터를 모두 지우고 이 파일로 바꿔요.', '바꾸기 전 상태는 자동으로 한 번 따로 보관해요.'],
+                confirmText: '전체 바꾸기', tone: 'danger',
+                onConfirm: () => {
+                  st().importPayload(obj, { mode: 'replace' });
+                  window.__rakhome.applyTheme(); window.__rakhome.refreshThemeFromSettings();
+                  toast('파일을 불러왔어요');
+                },
+              });
+              return;
+            }
+            st().importPayload(obj, { mode: 'merge' });
             window.__rakhome.applyTheme(); window.__rakhome.refreshThemeFromSettings();
             closeSheet(true);
-            toast(mode === 'replace' ? '파일을 불러왔어요' : '빈 칸을 채웠어요');
+            toast('빈 칸을 채웠어요');
           } catch (err) { toast('JSON을 읽지 못했어요: ' + (err.message || '')); }
+          finally { try { f.value = ''; } catch (e2) {} }
           return;
         }
         if (f.id === 'set-file-me' || f.id === 'set-file-wife' || f.id === 'set-file-cover') {
@@ -732,10 +813,18 @@ export function openSettingsSheet(ctx) {
               ? await processImageCover(file, 720, 720, 0.82)
               : await processImageSquare(file, 512, 0.8);
             const s = st().state;
-            if (f.id === 'set-file-me') s.profile.me_photo = dataUrl;
-            else if (f.id === 'set-file-wife') s.profile.wife_photo = dataUrl;
-            else s.profile.cover_photo = dataUrl;
-            st().save('photo'); window.__rakhome.refreshThemeFromSettings(); renderBody(sheet); toast('사진을 저장했어요');
+            const field = f.id === 'set-file-me' ? 'me_photo' : f.id === 'set-file-wife' ? 'wife_photo' : 'cover_photo';
+            const prev = s.profile[field];
+            s.profile[field] = dataUrl;
+            const ok = st().save('photo');
+            if (!ok) {
+              // 저장 공간(쿼터) 초과 — 사진 변경 되돌리고 시트 유지
+              s.profile[field] = prev;
+              st().emit('photo-rollback');
+              toast('저장 공간이 부족해요. 오래된 사진이나 백업을 정리해 주세요.');
+              return;
+            }
+            window.__rakhome.refreshThemeFromSettings(); renderBody(sheet); toast('사진을 저장했어요');
           } catch (err) { console.warn('[rakhome] photo', err); toast(photoErrorMessage(err)); }
         }
       });

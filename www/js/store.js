@@ -4,6 +4,7 @@ import { defaultCategories } from './categories.js';
 import { APP_VERSION, todayKST, nowKST, currentMonthKST, uid } from './util.js';
 
 export const STORAGE_KEY = 'rakhome_v1_state';
+export const LAST_BACKUP_KEY = 'rakhome_v1_last_backup';
 
 export function freshState() {
   return {
@@ -88,6 +89,47 @@ export function freshState() {
 }
 
 function isObj(v) { return v && typeof v === 'object' && !Array.isArray(v); }
+function isBlank(v) {
+  if (v == null) return true;
+  if (typeof v === 'string') return v.trim() === '';
+  if (Array.isArray(v)) return v.length === 0;
+  return false;
+}
+function cloneJSON(v) { return JSON.parse(JSON.stringify(v)); }
+// '빈 칸만 채우기' — 현재 비어 있는 칸(없는 키·null·빈 문자열·빈 배열)에만 들어온 값을 채운다.
+// 이미 값이 있는 항목은 덮어쓰지 않고, id가 있는 목록은 없는 항목만 뒤에 더한다.
+function mergeMissing(dst, src) {
+  if (!isObj(src) || !isObj(dst)) return dst;
+  for (const k of Object.keys(src)) {
+    const sv = src[k], dv = dst[k];
+    if (isObj(sv)) {
+      if (isObj(dv)) mergeMissing(dv, sv);
+      else if (isBlank(dv)) dst[k] = cloneJSON(sv);
+    } else if (Array.isArray(sv)) {
+      if (!Array.isArray(dv) || dv.length === 0) {
+        if (sv.length) dst[k] = cloneJSON(sv);
+        else if (!Array.isArray(dv)) dst[k] = [];
+      } else if (sv.length && sv[0] && typeof sv[0] === 'object' && sv[0].id != null) {
+        const have = new Set(dv.map(x => x && x.id));
+        for (const it of sv) if (it && !have.has(it.id)) dv.push(cloneJSON(it));
+      }
+    } else if (isBlank(dv)) {
+      dst[k] = sv;
+    }
+  }
+  return dst;
+}
+// 현재 상태가 빈 템플릿(시드·기록 없음)인지 — 이 경우 '빈 칸만 채우기'는 들어온 값을 그대로 채운다
+function isEmptyTemplate(st) {
+  if (!st || !st.meta) return true;
+  if (st.meta.seed_loaded) return false;
+  for (const k of ['transactions', 'events', 'recurring', 'fridge', 'memories', 'shopping', 'consumables', 'home_care', 'incomes']) {
+    const v = st[k];
+    if (Array.isArray(v) && v.length) return false;
+    if (isObj(v) && Object.keys(v).length) return false;
+  }
+  return true;
+}
 
 // 누락 키를 기본값으로 보완 (스키마 진화 대비)
 export function normalizeState(raw) {
@@ -191,28 +233,42 @@ export const store = {
   },
 
   // 백업(json) · 초기 시드(json) · 원시 state(json) 모두 허용
-  importPayload(obj, { mode = 'replace' } = {}) {
+  importPayload(obj, { mode = 'merge' } = {}) {
     if (!isObj(obj)) throw new Error('JSON 형식이 올바르지 않아요');
     const src = isObj(obj.state) ? obj.state : (isObj(obj.data) ? obj.data : obj);
+    if (!isObj(src)) throw new Error('JSON 형식이 올바르지 않아요');
+    if (mode !== 'merge' && !isObj(src.settings) && !isObj(src.profile) && !Array.isArray(src.recurring)) throw new Error('락홈 데이터가 아니에요');
     const incoming = normalizeState(src);
     if (mode === 'merge') {
-      // 빈 항목만 채우는 병합: 기존 배열에 없는 항목 추가
-      const cur = this.state;
-      for (const k of ['recurring', 'transactions', 'events', 'fridge', 'consumables', 'appliances', 'robot_routines', 'home_care', 'shopping', 'utility_bills', 'notes', 'reminders', 'gifts', 'decisions', 'goals', 'memories', 'meal_notes']) {
-        if (Array.isArray(incoming[k]) && incoming[k].length) {
-          const have = new Set(cur[k].map(x => x && x.id));
-          for (const it of incoming[k]) if (!have.has(it.id)) cur[k].push(it);
-        }
+      // 빈 템플릿이면 그대로 채우고, 이미 쓰던 데이터가 있으면 빈 칸·없는 항목만 더한다(비파괴)
+      if (isEmptyTemplate(this.state)) {
+        this.state = incoming;
+        this.state.meta.seed_loaded = true;
+        this.state.meta.seed_label = obj.label || obj.kind || 'imported';
+        this.save('import-merge');
+        return { merged: false, filled: true, state: this.state };
       }
+      const cur = this.state;
+      mergeMissing(cur, incoming);
       cur.meta.seed_loaded = cur.meta.seed_loaded || incoming.meta.seed_loaded;
-      if (obj.label) cur.meta.seed_label = obj.label;
+      if (obj.label && !cur.meta.seed_label) cur.meta.seed_label = obj.label;
       this.save('import-merge');
       return { merged: true, state: cur };
     }
+    // 전체 바꾸기 — 덮어쓰기 직전 상태를 메모리와 localStorage에 한 번 따로 보관한다
+    try {
+      this.lastBackup = { saved_at: nowKST(), state: cloneJSON(this.state) };
+      try { localStorage.setItem(LAST_BACKUP_KEY, JSON.stringify(this.lastBackup)); } catch (e) {}
+    } catch (e) { this.lastBackup = null; }
     this.state = incoming;
     this.state.meta.seed_loaded = true;
     this.state.meta.seed_label = obj.label || obj.kind || 'imported';
-    this.save('import');
+    const ok = this.save('import');
+    if (!ok) {
+      // 저장 공간 부족으로 새 데이터를 저장하지 못하면 직전 상태로 되돌린다
+      if (this.lastBackup && this.lastBackup.state) { this.state = this.lastBackup.state; this.emit('import-rollback'); }
+      throw new Error('저장 공간이 부족해요. 오래된 사진이나 백업을 정리해 주세요.');
+    }
     return { merged: false, state: this.state };
   },
 };

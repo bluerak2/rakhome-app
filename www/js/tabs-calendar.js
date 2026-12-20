@@ -237,7 +237,7 @@ function renderDetail(state, date, sums) {
         <div class="small bold ellipsis">${esc(m.title || '추억')}</div>
         ${m.note ? `<div class="tiny muted" style="overflow-wrap:anywhere">${esc(m.note)}</div>` : ''}
         <div class="row mt4" style="gap:4px">
-          <button type="button" class="btn ghost sq" style="min-height:44px;padding:0 10px" data-act="memory-polaroid" data-id="${esc(m.id)}">PNG</button>
+          <button type="button" class="btn ghost sq" style="min-height:44px;padding:0 10px" data-act="memory-polaroid" data-id="${esc(m.id)}">사진 저장</button>
           <button type="button" class="btn ghost sq" style="min-height:44px;padding:0 10px" data-act="memory-edit" data-id="${esc(m.id)}">수정</button>
           <button type="button" class="btn danger icon" data-act="memory-del" data-id="${esc(m.id)}" aria-label="삭제">🗑</button>
         </div>
@@ -428,7 +428,7 @@ export function render(state) {
     <div class="summary-bar" role="group" aria-label="이번 달 요약">
       <div class="sb-cell"><div class="sb-label">입금</div><div class="sb-val">${esc(fmtWon(totalIn))}</div><div class="sb-sub">${inc.total ? '급여' : ''}${inc.total && sums.income ? '+' : ''}${sums.income ? '수입' : ''}${!inc.total && !sums.income ? '없음' : ''}</div></div>
       <div class="sb-cell"><div class="sb-label">지출</div><div class="sb-val">${esc(fmtWon(expense))}</div><div class="sb-sub" style="${budgetPct > 100 ? 'color:var(--danger-text)' : ''}">예산 ${budgetPct}%</div></div>
-      <div class="sb-cell"><div class="sb-label">잔액</div><div class="sb-val" style="${balance < 0 ? 'color:var(--danger-text)' : ''}">${esc(fmtWon(balance))}</div><div class="sb-sub">${state.settings.week_start === 'mon' ? '월 시작' : '일 시작'}</div></div>
+      <div class="sb-cell"><div class="sb-label">잔액</div><div class="sb-val" style="${balance < 0 ? 'color:var(--danger-text)' : ''}">${esc(fmtWon(balance))}</div><div class="sb-sub">입금−지출</div></div>
     </div>
     <div class="chip-row" role="tablist" aria-label="달력 필터">
       ${Object.entries(FILTER_LABEL).map(([k, v]) => `<button type="button" class="chip${filter === k ? ' active' : ''}" data-act="cal-filter" data-filter="${k}"${filter === k ? ' aria-pressed="true"' : ''}>${v}</button>`).join('')}
@@ -782,7 +782,7 @@ function openMemorySheet(state, ctx, date, memoryId = null) {
     <canvas id="mem-canvas" class="mem-canvas hidden" aria-label="폴라로이드 미리보기"></canvas>
     <div class="row" style="gap:6px">
       <button class="btn soft sq grow" type="button" id="mem-pick">사진 선택</button>
-      <button class="btn ghost sq" type="button" id="mem-export">PNG 저장</button>
+      <button class="btn ghost sq" type="button" id="mem-export">사진으로 저장</button>
       <input type="file" id="mem-file" accept="image/*" class="hidden">
     </div>
     <div class="field"><label for="mem-title">한 줄 제목</label><input class="input" id="mem-title" value="${esc(mem ? (mem.title || '') : '')}" placeholder="한 줄 제목" maxlength="40"></div>
@@ -832,8 +832,9 @@ function openMemorySheet(state, ctx, date, memoryId = null) {
         try {
           const info = await exportPolaroidPng({ ...form(), id: 'preview' });
           window.__rakhome.lastPolaroid = info;
-          toast(`PNG 저장 · ${info.width}×${info.height}`);
-        } catch (err) { toast('PNG를 만들지 못했어요'); }
+          if (info.android) toast(info.ok === false ? (info.message || '사진을 저장하지 못했어요') : (info.message || '사진으로 저장했어요'));
+          else toast(`사진으로 저장 · ${info.width}×${info.height}`);
+        } catch (err) { toast('사진을 만들지 못했어요'); }
       });
       q('[data-cancel]').addEventListener('click', () => closeSheet(true));
       q('[data-save]').addEventListener('click', () => {
@@ -853,7 +854,7 @@ function openMemorySheet(state, ctx, date, memoryId = null) {
           st.state.memories = JSON.parse(snapshot);
           st.state.settings.selected_date = prevSel;
           st.emit('revert');
-          toast('저장 공간이 부족해요 — 사진을 줄이거나 추억을 정리해 주세요');
+          toast('저장 공간이 부족해요. 오래된 사진이나 백업을 정리해 주세요.');
           return;
         }
         closeSheet(true);
@@ -861,7 +862,7 @@ function openMemorySheet(state, ctx, date, memoryId = null) {
       });
       const del = q('[data-del]');
       if (del) del.addEventListener('click', () => {
-        closeSheet(true);
+        // 수정 시트 위에 확인 시트를 쌓는다 — 취소하면 수정 시트로 돌아오고, 확인하면 둘 다 닫힌다
         confirmSheet({
           title: '추억 삭제', lines: [`<b>${esc(mem.title || mem.date)}</b> 삭제할까요?`], confirmText: '삭제', tone: 'danger',
           onConfirm: () => { const st = window.__rakhome.store; st.state.memories = (st.state.memories || []).filter(x => x.id !== mem.id); st.save('memory-del'); toast('삭제했어요'); },
@@ -882,7 +883,11 @@ export const actions = {
   'memory-edit': (ds, el, e, ctx) => openMemorySheet(import_store().state, ctx, null, ds.id),
   'memory-polaroid': (ds) => {
     const st = import_store().store; const m = (st.state.memories || []).find(x => x.id === ds.id); if (!m) return;
-    exportPolaroidPng(m).then(info => { window.__rakhome.lastPolaroid = info; toast(`PNG 저장 · ${info.width}×${info.height}`); }).catch(() => toast('PNG를 만들지 못했어요'));
+    exportPolaroidPng(m).then(info => {
+      window.__rakhome.lastPolaroid = info;
+      if (info.android) toast(info.ok === false ? (info.message || '사진을 저장하지 못했어요') : (info.message || '사진으로 저장했어요'));
+      else toast(`사진으로 저장 · ${info.width}×${info.height}`);
+    }).catch(() => toast('사진을 만들지 못했어요'));
   },
   'memory-del': (ds) => {
     const st = import_store().store; const m = (st.state.memories || []).find(x => x.id === ds.id); if (!m) return;

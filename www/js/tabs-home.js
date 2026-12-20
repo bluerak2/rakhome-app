@@ -114,9 +114,9 @@ export function render(state) {
     ? `급여 <b>${fmtWon(hs.income.total)}</b> · 쓸 돈 <b>${fmtWon(hs.available)}</b> · 남는 돈 <b>${hs.remainder >= 0 ? '+' : '−'}${fmtWon(Math.abs(hs.remainder)).replace('원', '')}원</b>`
     : `급여 <b>미입력</b> · 쓸 돈 <b>—</b> · 남는 돈 <b>—</b>`;
 
-  // D-day 배지 (임박 1~2개)
+  // D-day 배지 (임박 1~2개) + 같은 줄 오른쪽 '더보기 ›' — 누르면 임박 항목 전체 시트
   const badges = ups.filter(u => u.dday && u.dday.days <= 14).slice(0, 2);
-  const badgeHTML = badges.length ? `<div class="dday-badges">${badges.map(u => `<button class="dday-pill" type="button" data-act="open-upcoming" data-type="all"><span class="dday tone-${u.dday.tone}">${esc(u.dday.label)}</span><span class="ellipsis">${esc(u.title)}</span></button>`).join('')}<button class="dday-pill" type="button" data-act="open-upcoming" data-type="all" aria-label="임박 항목 전체 보기">⋯</button></div>` : '';
+  const badgeHTML = badges.length ? `<div class="dday-badges">${badges.map(u => `<button class="dday-pill" type="button" data-act="open-upcoming" data-type="all"><span class="dday tone-${u.dday.tone}">${esc(u.dday.label)}</span><span class="dday-ellipsis">${esc(u.title)}</span></button>`).join('')}<button class="dday-pill dday-more" type="button" data-act="open-upcoming" data-type="all" aria-label="임박 항목 전체 보기 (${ups.length}개)">더보기 ›</button></div>` : '';
 
   // 1줄 요약 4개
   const todayEvents = ups.filter(u => u.type === 'event');
@@ -125,8 +125,8 @@ export function render(state) {
   const careSoon = [...ups.filter(u => u.type === 'low'), ...ups.filter(u => u.type === 'care' && u.dday && u.dday.days <= 7)];
   const row = (actType, icon, title, arr, fmt) => {
     let text;
-    if (!arr.length) text = `<span class="muted">없음</span>`;
-    else text = `${esc(fmt(arr[0]))}${arr.length > 1 ? ` <span class="muted">+${arr.length - 1}건</span>` : ''}`;
+    if (!arr.length) text = `<span class="muted">없어요</span>`;
+    else text = `${esc(fmt(arr[0]))}${arr.length > 1 ? ` <span class="muted">외 ${arr.length - 1}건</span>` : ''}`;
     return `<button class="summary-row" type="button" data-act="open-upcoming" data-type="${actType}">
       <span class="summary-ico" aria-hidden="true">${icon}</span>
       <span class="summary-text"><span class="st-title">${title}</span>${text}</span>
@@ -135,7 +135,7 @@ export function render(state) {
   };
   const fmtUp = u => `${u.title}${u.dday ? ' ' + u.dday.label : ''}`;
   const summaryHTML = `<div class="card tight" style="padding-top:2px;padding-bottom:2px">
-    ${row('today', '🗓️', '오늘', todayEvents, u => `${u.time ? u.time + ' ' : ''}${u.title}`)}
+    ${row('today', '🗓️', '오늘 일정', todayEvents, u => `${u.time ? u.time + ' ' : ''}${u.title}`)}
     ${row('pay', '💳', '결제', paySoon, u => `${u.title} ${u.dday.label}`)}
     ${row('expiry', '🧊', '소비기한', expirySoon, u => `${u.title} ${u.dday.label}`)}
     ${row('care', '🧹', '케어', careSoon, u => `${u.title}${u.dday ? ' ' + u.dday.label : ''}`)}

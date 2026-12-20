@@ -1,0 +1,49 @@
+{
+  "as_of": "2026-12-18",
+  "fetched_at": "2026-12-20T03:43:23Z",
+  "updated_at": "2026-12-20",
+  "fetch_status": "ok",
+  "indicators": {
+    "base_rate": {
+      "value": 3.25,
+      "prev": 3.0,
+      "unit": "%",
+      "source": "한국은행 기준금리",
+      "as_of": "2026-11-26",
+      "updated_at": "2026-12-20"
+    },
+    "cpi_yoy": {
+      "value": 2.73,
+      "prev": 2.82,
+      "unit": "%",
+      "source": "OECD · 한국 소비자물가 상승률(전년동월비)",
+      "as_of": "2026-11",
+      "updated_at": "2026-12-20"
+    },
+    "deposit_rate": {
+      "value": 3.91,
+      "prev": 3.74,
+      "unit": "%",
+      "source": "한국은행 ECOS · 예금은행 정기예금(6개월~1년 미만) 신규취급액",
+      "as_of": "2026-10",
+      "updated_at": "2026-12-20"
+    },
+    "usd_krw": {
+      "value": 1349.9,
+      "prev": 1350.8,
+      "unit": "원",
+      "source": "한국은행 ECOS · 원/미국달러 매매기준율",
+      "as_of": "2026-12-18",
+      "updated_at": "2026-12-20"
+    }
+  },
+  "thresholds": {
+    "tight_cpi": 3.0,
+    "tight_base_rate": 3.5,
+    "easing_cpi": 2.5
+  },
+  "benefits": [],
+  "notes": "",
+  "failed": [],
+  "source_note": "공개 자료 자동 수집(한국은행·OECD·세계은행·ECB/ExchangeRate-API). 개인정보 없음."
+}

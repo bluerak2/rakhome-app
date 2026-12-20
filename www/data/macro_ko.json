@@ -38,5 +38,5 @@
     "tight_base_rate": 3.5,
     "easing_cpi": 2.5
   },
-  "notes": "초기값은 비어 있어요. 설정 → 금리·물가에서 직접 넣거나, GitHub Actions 자동 갱신으로 채울 수 있어요. 값이 없으면 안내 문구에서 빠져요."
+  "notes": ""
 }

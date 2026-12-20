@@ -195,8 +195,11 @@ textarea.input { min-height: 72px; resize: vertical; line-height: 1.4; }
 .summary-text { flex: 1; min-width: 0; font-size: 13.5px; font-weight: 600; }
 .summary-text .st-title { font-weight: 800; font-size: 12.5px; color: var(--muted); display: block; }
 .summary-arrow { color: var(--muted); font-size: 14px; flex: none; }
-.dday-badges { display: flex; flex-wrap: wrap; gap: 6px; }
+.dday-badges { display: flex; flex-wrap: nowrap; align-items: center; gap: 6px; overflow: hidden; }
 .dday-pill { min-height: 44px; min-width: 44px; justify-content: center; padding: 0 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 13px; }
+.dday-badges .dday-pill { flex: 0 1 auto; min-width: 0; }
+.dday-ellipsis { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dday-pill.dday-more { flex: none; color: var(--accent-text); font-weight: 800; padding: 0 12px; white-space: nowrap; }
 .meta-line { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); font-weight: 600; padding: 0 2px; }
 .meta-line button { border: 0; background: none; color: var(--muted); font-size: 12px; font-weight: 700; min-height: 44px; padding: 0 4px; }
 .cover-banner { position: relative; height: 84px; border-radius: var(--radius); overflow: hidden; border: 1px solid var(--line); background: var(--card2); }
@@ -432,9 +435,19 @@ html[data-theme="dark"] .dot.memory { background: #FB923C; }
 
 /* ── v1.1.1: 끌어서 순서 바꾸기(손가락 추적) · 수정/삭제 버튼 구분 ─────────────────────────────── */
 .drag-item { min-width: 0; }
-.drag-handle { touch-action: none; user-select: none; -webkit-user-select: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; min-width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 15px; font-weight: 800; letter-spacing: -2px; flex: none; cursor: grab; opacity: .8; }
+.drag-handle { touch-action: none; user-select: none; -webkit-user-select: none; display: inline-flex; align-items: center; justify-content: center; width: 44px; min-width: 44px; height: 44px; padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 19px; font-weight: 800; letter-spacing: 0; flex: none; cursor: grab; opacity: .95; }
 .drag-handle:active { cursor: grabbing; opacity: 1; }
 .drag-placeholder { border: 1.5px dashed var(--accent-line); border-radius: var(--radius); background: var(--accent-soft); opacity: .75; }
 .drag-lifted { border-radius: var(--radius); box-shadow: 0 14px 32px rgba(15, 17, 21, .22), 0 2px 6px rgba(15, 17, 21, .12); background: var(--card); border: 1px solid var(--accent-line); }
 .btn.danger.icon { background: var(--danger-bg); border-color: transparent; color: var(--danger-text); width: 44px; padding: 0; }
 .link-btn.danger-link { color: var(--danger-text); }
+
+/* ── v1.1.2: 접힘 카드 화살표 · 같은 줄 더보기 · 휴대용 설정 폭 ─────────────────────────────── */
+details.set-card > summary { list-style: none; }
+details.set-card > summary::-webkit-details-marker { display: none; }
+details.set-card > summary::before { content: '▸'; display: inline-block; width: 16px; flex: none; color: var(--muted); font-size: 12px; }
+details.set-card[open] > summary::before { content: '▾'; }
+details.set-card[open] > summary { margin-bottom: 2px; }
+#set-stage { min-width: 0; width: 100%; }
+.dday-badges .dday { flex: none; }
+.dday-badges .dday-pill > span:not(.dday):not(.dday-ellipsis) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

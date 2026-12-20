@@ -2,7 +2,7 @@
 import { store } from './store.js';
 import { APP_VERSION, todayKST, prettyDate, esc, sha256Hex, processImageSquare, processImageCover, isLikelyImageFile, photoErrorMessage, memberName, memberInitial } from './util.js';
 import { openSheet, closeSheet, toast, confirmSheet } from './ui.js';
-import { setRuntimeMacro } from './engine.js';
+import { setRuntimeMacro, setRuntimeLatestMacro } from './engine.js';
 import { loadBundledBenefits } from './benefits.js';
 import * as Home from './tabs-home.js';
 import * as Calendar from './tabs-calendar.js';
@@ -149,7 +149,7 @@ window.addEventListener('resize', () => requestAnimationFrame(runFabGuard));
 // <details> 접힘 카드 토글처럼 DOM 높이가 바뀔 때도 FAB 가림을 다시 판정한다
 document.addEventListener('toggle', () => requestAnimationFrame(runFabGuard), true);
 // localStorage 용량 초과 등 저장 실패는 무음으로 넘기지 않는다
-window.addEventListener('rakhome-save-failed', () => { try { toast('저장 공간 부족 — 사진을 정리해 주세요'); } catch (e) {} });
+window.addEventListener('rakhome-save-failed', () => { try { toast('저장 공간이 부족해요. 오래된 사진이나 백업을 정리해 주세요.'); } catch (e) {} });
 // 날짜 칸을 잘못 입력한 채 저장을 누르면 알려 준다(빨간 표시는 입력칸에 함께 표시)
 window.addEventListener('rakhome-date-invalid', () => { try { toast('날짜를 확인해 주세요 (예: 1990-01-31)'); } catch (e) {} });
 function switchTab(tab) {
@@ -218,8 +218,16 @@ function openPhotoSheet(kind = 'cover') {
       const dataUrl = def[0] === 'cover'
         ? await processImageCover(file, def[3], def[4], def[5])
         : await processImageSquare(file, def[3], def[5]);
+      const prev = store.state.profile[def[2]];
       store.state.profile[def[2]] = dataUrl;
-      store.save('photo');
+      const ok = store.save('photo');
+      if (!ok) {
+        // 저장 공간(쿼터) 초과 등 — 사진 변경을 되돌리고 시트를 유지한다
+        store.state.profile[def[2]] = prev;
+        store.emit('photo-rollback');
+        toast('저장 공간이 부족해요. 오래된 사진이나 백업을 정리해 주세요.');
+        return;
+      }
       closeSheet(true);
       toast('사진을 저장했어요 · 이 기기에만');
     } catch (err) {
@@ -315,6 +323,7 @@ function showLockIfNeeded(onUnlock = null) {
 }
 
 // ── 부팅 ───────────────────────────────
+const MACRO_CACHE_KEY = 'rakhome_macro_latest_v1';
 let uiStarted = false;
 function startUI() {
   if (uiStarted) return;
@@ -339,6 +348,20 @@ async function boot() {
     const res = await fetch('./data/macro_ko.json', { cache: 'no-cache' });
     if (res.ok) { const j = await res.json(); setRuntimeMacro(j); if (uiStarted && currentTab === 'assets') renderView(); }
   } catch (e) { /* 오프라인 등 — 무시 */ }
+  // 공개 자료 자동 갱신값(금리·물가) — 오프라인일 때는 지난번에 받아 둔 값을 캐시로 쓴다
+  try {
+    const cached = localStorage.getItem(MACRO_CACHE_KEY);
+    if (cached) { setRuntimeLatestMacro(JSON.parse(cached)); if (uiStarted && currentTab === 'assets') renderView(); }
+  } catch (e) {}
+  try {
+    const resL = await fetch('./data/macro_latest.json', { cache: 'no-cache' });
+    if (resL.ok) {
+      const jl = await resL.json();
+      setRuntimeLatestMacro(jl);
+      try { localStorage.setItem(MACRO_CACHE_KEY, JSON.stringify(jl)); } catch (e) {}
+      if (uiStarted && currentTab === 'assets') renderView();
+    }
+  } catch (e) { /* 오프라인 — 캐시된 자동값 유지 */ }
   await loadBundledBenefits();
   if (uiStarted && currentTab === 'home') renderView();
 

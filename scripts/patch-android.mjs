@@ -115,7 +115,7 @@ try {
     const pm = /package\s+([a-zA-Z0-9_.]+)\s*;/.exec(cur);
     const pkg = pm ? pm[1] : 'app.rakhome.couple';
     fs.writeFileSync(mainJava, fs.readFileSync(tplPath, 'utf-8').replace('__PACKAGE__', pkg), 'utf-8');
-    console.log('Patched MainActivity.java (file picker copy-to-cache) package', pkg);
+    console.log('Patched MainActivity.java (file picker copy-to-cache + background executor + RakHomeSave/DownloadListener) package', pkg);
   } else {
     console.warn('WARN: MainActivity.java or template not found');
   }
@@ -127,7 +127,7 @@ try {
   const resXml = path.join(resDir2, 'xml');
   fs.mkdirSync(resXml, { recursive: true });
   fs.writeFileSync(path.join(resXml, 'rakhome_paths.xml'),
-    '<?xml version="1.0" encoding="utf-8"?>\n<paths xmlns:android="http://schemas.android.com/apk/res/android">\n    <cache-path name="rakhome_picks" path="rakhome_picks/" />\n</paths>\n', 'utf-8');
+    '<?xml version="1.0" encoding="utf-8"?>\n<paths xmlns:android="http://schemas.android.com/apk/res/android">\n    <cache-path name="rakhome_picks" path="rakhome_picks/" />\n    <cache-path name="rakhome_exports" path="rakhome_exports/" />\n</paths>\n', 'utf-8');
   const manifestPath = path.join(resDir2, '..', 'AndroidManifest.xml');
   if (fs.existsSync(manifestPath)) {
     let manifest = fs.readFileSync(manifestPath, 'utf-8');

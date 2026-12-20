@@ -1,5 +1,5 @@
 // 공통 유틸 — 날짜(KST 기준), 금액 포맷, DOM/파일 도우미
-export const APP_VERSION = '1.1.1';
+export const APP_VERSION = '1.1.2';
 
 // ── 대칭 호칭 — 고정 '본인/아내' 없이 설정한 표시 이름을 모든 화면에서 사용 ──
 export const DEFAULT_MEMBER_NAMES = { me: 'A', wife: 'B', shared: '공동' };
@@ -160,13 +160,36 @@ export async function sha256Hex(text) {
   return Array.from(new Uint8Array(hash)).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
+// Android APK WebView는 <a download>로 파일을 저장하지 못한다. 네이티브 저장 다리가 있으면
+// (window.RakHomeSave.saveBase64 → MediaStore Downloads/RakHome 또는 공유 시트) 그쪽으로 보내고 결과를 돌려준다.
+export function saveBase64Native(filename, mime, base64) {
+  if (typeof window === 'undefined' || !window.RakHomeSave || typeof window.RakHomeSave.saveBase64 !== 'function') return null;
+  try { return String(window.RakHomeSave.saveBase64(filename, mime, base64) || ''); } catch (e) { return 'err:' + (e && e.message ? e.message : e); }
+}
+export function nativeSaveMessage(result, filename) {
+  if (!result) return null;
+  if (result.indexOf('err:') === 0) return '파일로 저장하지 못했어요';
+  if (result === 'share') return '공유 창을 열었어요 — 저장할 곳을 골라 주세요';
+  return `${result}에 저장했어요`;
+}
+export function textToBase64(text) {
+  const bytes = new TextEncoder().encode(String(text == null ? '' : text));
+  let bin = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  return btoa(bin);
+}
 export function downloadText(filename, text, mime = 'application/json') {
+  // Android APK: 네이티브 저장 다리 우선
+  const nativeRes = saveBase64Native(filename, mime, textToBase64(text));
+  if (nativeRes !== null) return { ok: nativeRes.indexOf('err:') !== 0, android: true, result: nativeRes, filename, message: nativeSaveMessage(nativeRes, filename) };
   const blob = new Blob([text], { type: mime });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url; a.download = filename;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 2000);
+  return { ok: true, android: false, filename, message: null };
 }
 
 export function readFileText(file) {
@@ -194,15 +217,16 @@ export function readFileDataURL(file) {
 // 실패할 수 있다. 타입이 비어 있으면 앞 16바이트만으로 형식을 확인해 Blob에 형식을 입히고,
 // ① blob URL → ② createImageBitmap → ③ data URL(작은 파일만) 순으로 넘어간다.
 // Base64 변환은 메모리를 크게 쓰므로 큰 사진에는 쓰지 않는다(OOM 방지).
-const PHOTO_MAX_BYTES = 40 * 1024 * 1024;
+const PHOTO_MAX_BYTES = 25 * 1024 * 1024;
 const PHOTO_BASE64_MAX = 12 * 1024 * 1024;
+const PHOTO_MAX_PIXELS = 60 * 1000 * 1000; // 6000만 화소 초과 해상도는 메모리 보호를 위해 거절
 function photoError(code) { const e = new Error(code); e.code = code; return e; }
 export function photoErrorMessage(err) {
   const code = err && err.code;
   if (code === 'too_large') return '사진 용량이 너무 커요 — 다른 사진이나 JPG로 줄여서 다시 시도해 주세요';
-  if (code === 'unsupported') return '이 사진 형식은 열 수 없어요 — JPG·PNG로 저장해서 골라 주세요';
+  if (code === 'unsupported' || code === 'heic') return '이 사진 형식은 열 수 없어요 — 아이폰 HEIC 사진은 JPG로 바꿔 다시 골라 주세요';
   if (code === 'encode_failed') return '사진을 저장할 수 있게 변환하지 못했어요 — 다른 사진으로 시도해 주세요';
-  return '사진을 처리하지 못했어요 — 다른 사진으로 시도해 주세요';
+  return '사진을 처리하지 못했어요 — JPG 사진으로 다시 골라 주세요';
 }
 export function isLikelyImageFile(file) {
   if (!file) return false;
@@ -257,6 +281,7 @@ async function decodeImageFile(file) {
   const weakType = !t0 || t0 === 'application/octet-stream';
   // 타입이 비어 있으면 앞 16바이트만 읽어 진짜 그림 형식을 확인하고, 그 형식으로 Blob을 다시 감싼다.
   const realType = weakType ? await sniffFileMime(file) : t0;
+  if (realType === 'image/heic' || realType === 'image/heif') throw photoError('heic');
   let srcBlob = file;
   if (weakType && realType) { try { srcBlob = new Blob([file], { type: realType }); } catch (e) { srcBlob = file; } }
   // 1차: blob URL — 메모리 효율이 좋아 큰 사진도 base64를 만들지 않는다
@@ -284,11 +309,13 @@ function imgSize(img) {
   return { w, h };
 }
 function canvasDataUrl(canvas, quality) {
+  // WebP를 지원하지 않는 환경은 toDataURL('image/webp')가 조용히 PNG를 돌려준다.
+  // 받은 데이터의 MIME이 요청한 형식과 같은지 확인해야 JPEG(용량 작음)로 제대로 넘어간다.
   const tries = [['image/webp', quality], ['image/jpeg', quality], ['image/png', null]];
   for (const [mime, q] of tries) {
     try {
       const url = q != null ? canvas.toDataURL(mime, q) : canvas.toDataURL(mime);
-      if (url && url.indexOf('data:image/') === 0) return url;
+      if (url && url.startsWith('data:' + mime)) return url;
     } catch (e) {}
   }
   throw photoError('encode_failed');
@@ -300,6 +327,7 @@ export async function processImageSquare(file, size = 512, quality = 0.8) {
   const img = await decodeImageFile(file);
   const { w, h } = imgSize(img);
   if (!w || !h) { releaseImg(img); throw photoError('unsupported'); }
+  if (w * h > PHOTO_MAX_PIXELS) { releaseImg(img); throw photoError('too_large'); }
   const side = Math.min(w, h);
   const out = Math.max(16, Math.round(Number(size) || 512));
   const canvas = document.createElement('canvas');
@@ -316,6 +344,7 @@ export async function processImageCover(file, maxW = 720, maxH = 720, quality = 
   const img = await decodeImageFile(file);
   const { w: iw, h: ih } = imgSize(img);
   if (!iw || !ih) { releaseImg(img); throw photoError('unsupported'); }
+  if (iw * ih > PHOTO_MAX_PIXELS) { releaseImg(img); throw photoError('too_large'); }
   const ratio = Math.min(1, maxW / iw, maxH / ih);
   const w = Math.max(1, Math.round(iw * ratio));
   const h = Math.max(1, Math.round(ih * ratio));
@@ -499,11 +528,35 @@ if (typeof document !== 'undefined') {
       return;
     }
   }, true);
+  // 6자리 생년월일(950302 같은 주민번호 앞자리 습관)은 연도를 붙여 1995-03-02로 완성해 준다. 8자리는 그대로 둔다.
+  function _expandSixDigitDate(t) {
+    const mode = _dateMode(t);
+    if (mode !== 'date') return false;
+    const digits = String(t.value || '').replace(/\D/g, '');
+    if (digits.length !== 6) return false;
+    const yy = Number(digits.slice(0, 2));
+    const curYY = Number(todayKST().slice(2, 4));
+    const year = yy <= curYY ? 2000 + yy : 1900 + yy;
+    const cand = `${year}-${digits.slice(2, 4)}-${digits.slice(4, 6)}`;
+    if (!isValidDateStr(cand, 'date')) return false;
+    t.value = cand;
+    t.dataset.touched = '1';
+    t.dataset.lastGood = cand;
+    const wrap = t.closest('.date-input');
+    const nat = wrap && wrap.querySelector('.date-native');
+    if (nat) { nat.value = cand; nat.dataset.lastVal = cand; }
+    return true;
+  }
   document.addEventListener('focusout', (e) => {
     const t = e.target;
     if (t && t.matches && t.matches('[data-date-input]')) {
+      const expanded = _expandSixDigitDate(t);
       t.dataset.touched = '1';
       _setDateState(t);
+      if (expanded) {
+        t.dispatchEvent(new Event('change', { bubbles: true }));
+        t.dispatchEvent(new Event('input', { bubbles: true }));
+      }
     }
   }, true);
   // 저장 버튼을 누를 때 비어 있지 않은 날짜 칸이 잘못됐으면 저장을 막고 빨간 표시로 알린다.
@@ -518,6 +571,7 @@ if (typeof document !== 'undefined') {
     if (!inputs.length) return;
     const bad = [];
     for (const inp of inputs) {
+      _expandSixDigitDate(inp);
       const mode = _dateMode(inp);
       const v = inp.value.trim();
       if (v.length !== _dateFull(mode) || !isValidDateStr(v, mode)) {
@@ -541,7 +595,7 @@ export function textOrNull(v) {
 }
 
 // ── 손가락으로 순서 바꾸기(드래그 정렬) ───────────────────────────────────
-// 락핏 루틴 카드처럼: 핸들(⋮⋮)을 누른 채 손가락을 따라 카드가 뜨고(살짝 확대+그림자),
+// 락핏 루틴 카드처럼: 핸들(⠿)을 누른 채 손가락을 따라 카드가 뜨고(살짝 확대+그림자),
 // 자리 표시자 사이를 넘기면 그 자리로 들어간다. 핸들에만 touch-action:none을 줘서
 // 목록 나머지 부분은 평소처럼 스크롤된다. 순서는 저장 후 해당 목록만 다시 그린다.
 const _dragHandlers = {};
@@ -551,13 +605,14 @@ export function enableDragSort(name, handler) {
 // 전체 배열에서 orderedIds에 있는 항목들만 그 순서로 다시 꽂는다(필터된 목록의 순서 변경용).
 export function reorderSubset(list, orderedIds) {
   const arr = Array.isArray(list) ? list : [];
-  const ids = new Set((orderedIds || []).filter(Boolean));
+  const key = (v) => String(v == null ? '' : v);
+  const ids = new Set((orderedIds || []).filter(Boolean).map(key));
   if (!ids.size) return arr.slice();
   const byId = new Map();
-  arr.forEach(x => { if (x && ids.has(x.id)) byId.set(x.id, x); });
-  const seq = (orderedIds || []).map(id => byId.get(id)).filter(Boolean);
+  arr.forEach(x => { if (x && ids.has(key(x.id))) byId.set(key(x.id), x); });
+  const seq = (orderedIds || []).map(id => byId.get(key(id))).filter(Boolean);
   let k = 0;
-  return arr.map(x => (x && ids.has(x.id)) ? seq[k++] : x);
+  return arr.map(x => (x && ids.has(key(x.id))) ? seq[k++] : x);
 }
 if (typeof document !== 'undefined' && typeof window !== 'undefined') {
   let _ds = null;
@@ -592,8 +647,11 @@ if (typeof document !== 'undefined' && typeof window !== 'undefined') {
     const y = st.startY + st.dy;
     const scroller = st.container.closest ? st.container.closest('.sheet-body') : null;
     const scRect = scroller ? scroller.getBoundingClientRect() : null;
-    const top = scRect ? scRect.top : 0;
-    const bottom = scRect ? scRect.bottom : window.innerHeight;
+    // 자동 스크롤은 화면에 보이는 목록 가장자리 기준 — 위 고정 헤더와 아래 탭바 뒤에 걸리지 않게 한다
+    const topbar = document.getElementById('topbar');
+    const bottomnav = document.querySelector('.bottomnav');
+    const top = scRect ? scRect.top : (topbar ? Math.max(0, topbar.getBoundingClientRect().bottom) : 0);
+    const bottom = scRect ? scRect.bottom : (bottomnav ? Math.min(window.innerHeight, bottomnav.getBoundingClientRect().top) : window.innerHeight);
     let v = 0;
     if (y < top + edge) v = -Math.min(maxS, Math.max(1, Math.round((top + edge - y) / 2.5)));
     else if (y > bottom - edge) v = Math.min(maxS, Math.max(1, Math.round((y - (bottom - edge)) / 2.5)));

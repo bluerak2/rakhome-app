@@ -128,7 +128,7 @@ export function render(state) {
       </div>
       <div class="item-actions">
         <button type="button" class="btn ok" data-act="fridge-eat" data-id="${esc(f.id)}">다 먹음</button>
-        <button type="button" class="btn danger" data-act="fridge-discard" data-id="${esc(f.id)}">폐기</button>
+        <button type="button" class="btn danger" data-act="fridge-discard" data-id="${esc(f.id)}">버림</button>
       </div>
     </div>`;
   }).join('');
@@ -163,7 +163,7 @@ export const actions = {
     it.status = 'discarded'; it.done_at = todayKST();
     const added = addShoppingFor(st.state, it.name, it.id);
     st.save('fridge-discard');
-    toast(`${it.name} 폐기${added ? ' · 장보기에 추가' : ''}`, { action: '되돌리기', onAction: () => { const s2 = store(); const it2 = s2.state.fridge.find(f => f.id === ds.id); if (it2) { it2.status = 'active'; } s2.state.shopping = s2.state.shopping.filter(s => s.source_fridge_id !== it.id); s2.save('undo'); } });
+    toast(`${it.name} 버림${added ? ' · 장보기에 추가' : ''}`, { action: '되돌리기', onAction: () => { const s2 = store(); const it2 = s2.state.fridge.find(f => f.id === ds.id); if (it2) { it2.status = 'active'; } s2.state.shopping = s2.state.shopping.filter(s => s.source_fridge_id !== it.id); s2.save('undo'); } });
   },
   'fridge-undo': (ds) => { const st = store(); const it = st.state.fridge.find(f => f.id === ds.id); if (it) { it.status = 'active'; it.done_at = null; st.save('undo'); } },
   'fridge-open': (ds) => {
