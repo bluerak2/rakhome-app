@@ -5,7 +5,7 @@
 // · 보내는 값은 일정·D-day 제목, 금액, 테마·포인트 색뿐이며 계좌번호 같은 금융 식별 정보는 넣지 않는다.
 import { todayKST, addDays, weekdayKR, fmtWon, fmtMan, memberName } from './util.js';
 import { getHomeSummary, getUpcoming, LEAVE_KIND_LABEL } from './engine.js';
-import { compactWidgetTitle, widgetDedupeTitle, buildWidgetMonth } from './widgets.js';
+import { compactWidgetTitle, widgetDedupeTitle, buildWidgetMonth, eventCovers } from './widgets.js';
 
 export const WIDGET_SYNC_DEBOUNCE_MS = 800;
 export const WIDGET_PAYLOAD_VERSION = 1;
@@ -54,7 +54,7 @@ export function widgetDays(state, today, ups) {
     const ds = addDays(today, i);
     if (!ds) break;
     const items = [];
-    for (const e of (st.events || [])) if (e && e.date === ds && !e.done) items.push(compactWidgetTitle(e.title));
+    for (const e of (st.events || [])) if (e && !e.done && eventCovers(e, ds)) items.push(compactWidgetTitle(e.title));
     for (const l of (st.leave_periods || [])) {
       if (!l) continue;
       if (l.start_date === ds) items.push(`${memberName(st.profile, l.member)} ${LEAVE_KIND_LABEL[l.kind] || '휴직'} 시작`);

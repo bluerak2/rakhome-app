@@ -915,10 +915,10 @@ export function openWidgetsSheet(ctx) {
         <div class="wm-head-row"><div class="wm-head">${esc(mo.label)}</div>${mo.periodBadge ? `<span class="wm-period">${esc(mo.periodBadge)}</span>` : ''}</div>
         <div class="wm-grid">
           ${['일', '월', '화', '수', '목', '금', '토'].map((wd, i) => `<span class="wm-wd${i === 0 ? ' sun' : i === 6 ? ' sat' : ''}">${wd}</span>`).join('')}
-          ${mo.days.slice(0, (mo.rows || 6) * 7).map(dd => `<span class="wm-day${dd.inMonth ? '' : ' out'}${dd.isToday ? ' today' : ''}${dd.isSun ? ' sun' : ''}${dd.isSat ? ' sat' : ''}"><b class="wm-num">${dd.d}</b><em class="wm-chip${dd.chipText ? ' on' : ''}">${(dd.chipText && dd.owner) ? `<i class="wm-odot ${esc(dd.owner)}" aria-hidden="true"></i>` : ''}${esc(dd.chipText || '')}</em></span>`).join('')}
+          ${mo.days.slice(0, (mo.rows || 6) * 7).map(dd => `<span class="wm-day${dd.inMonth ? '' : ' out'}${dd.isToday ? ' today' : ''}${dd.isSun ? ' sun' : ''}${dd.isSat ? ' sat' : ''}${dd.span ? ' span ' + dd.span + ' o-' + esc(dd.owner || 'shared') : ''}"><b class="wm-num">${dd.d}</b><em class="wm-chip${dd.chipText ? ' on' : ''}${dd.owner ? ' o-' + esc(dd.owner) : ''}">${esc(dd.span === 'cont' ? '' : (dd.chipText || ''))}</em></span>`).join('')}
         </div>
-        <div class="wm-week-head">이번 주</div>
-        ${mo.weekEvents.length ? mo.weekEvents.slice(0, (mo.rows || 6) === 5 ? 5 : 4).map(ev => `<div class="wm-ev"><span class="wm-ev-date">${esc(ev.dateLabel)}</span>${esc(ev.title)}${ev.time ? `<span class="wm-ev-time">${esc(ev.time)}</span>` : ''}</div>`).join('') : '<div class="widget-sub">이번 주 일정이 없습니다</div>'}
+        ${(mo.rows || 6) === 6 ? '' : `<div class="wm-week-head">이번 주</div>
+        ${mo.weekEvents.length ? mo.weekEvents.slice(0, (mo.rows || 6) === 5 ? 3 : 5).map(ev => `<div class="wm-ev"><span class="wm-ev-date">${esc(ev.dateLabel)}</span>${esc(ev.title)}${ev.time ? `<span class="wm-ev-time">${esc(ev.time)}</span>` : ''}</div>`).join('') : '<div class="widget-sub">이번 주 일정이 없습니다</div>'}`}
         <div class="row between" style="margin-top:6px"><span class="widget-sub">오늘 지출 ${esc(fmtWon(up.today_spent))} · 남은 생활비 ${esc(fmtWon(up.remaining_living))}</span><span class="widget-chip">+ 빠른 입력</span></div>
       </div>
       <div class="tiny muted wg-keep">테마는 위 미리보기 배경만 바꿔요. 위젯 색은 앱의 테마·포인트 색(코랄/에메랄드)을 따릅니다.</div>

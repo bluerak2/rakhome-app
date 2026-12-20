@@ -1,5 +1,5 @@
 // 공통 유틸 — 날짜(KST 기준), 금액 포맷, DOM/파일 도우미
-export const APP_VERSION = '1.2.7';
+export const APP_VERSION = '1.2.8';
 
 // ── 대칭 호칭 — 고정 '본인/아내' 없이 설정한 표시 이름을 모든 화면에서 사용 ──
 export const DEFAULT_MEMBER_NAMES = { me: 'A', wife: 'B', shared: '공동' };
@@ -42,6 +42,20 @@ export function diffDays(fromStr, toStr) {
   const a = parseDate(fromStr), b = parseDate(toStr);
   if (!a || !b) return null;
   return Math.round((b - a) / 86400000);
+}
+// v1.2.8 — 연속(다일) 일정: 종료일(endDate)까지 며칠짜리인지 · 그 날짜가 기간 안에 있는지
+export function eventEndDate(ev) {
+  if (!ev || !ev.date) return null;
+  return (ev.endDate && ev.endDate > ev.date) ? ev.endDate : ev.date;
+}
+export function eventSpanDays(ev) {
+  if (!ev || !ev.date) return 1;
+  const d = diffDays(ev.date, eventEndDate(ev));
+  return d != null && d >= 0 ? d + 1 : 1;
+}
+export function eventCovers(ev, date) {
+  if (!ev || !ev.date || !date) return false;
+  return date >= ev.date && date <= eventEndDate(ev);
 }
 export function daysInMonth(y, m) { return new Date(Date.UTC(y, m, 0)).getUTCDate(); }
 export function addMonths(month, delta) {

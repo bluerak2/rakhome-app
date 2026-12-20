@@ -18,16 +18,17 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 /**
- * 락홈 v1.2.7 — ④ 4×4 월간 달력 + 이번 주 위젯 (v1.2.6 디자인 → v1.2.7 텍스트 칩·기간 배지·5행 최적화).
+ * 락홈 v1.2.8 — ④ 4×4 월간 달력 + 이번 주 위젯 (v1.2.7 텍스트 칩 → v1.2.8 실기기 글씨 확대 · 다일 일정 밴드).
  *
- * · 상단 '2026년 12월' 헤더(포인트 색) + 오른쪽 초슬림 긴 기간 배지('질병휴직 D-70' — 15일 이상 기간 일정만)
- *   + 요일 행(일 월 화 수 목 금 토 — 일요일 코랄/빨강 · 토요일 블루)
- * · 중간 6행(mw_row0~5) × 7열 42칸 — 날짜 숫자(mw_d{i}) + 날짜 아래 초단축 일정 키워드 칩(mw_chip{i}, 최대 4자 · '+N')
- *   · 칩은 JS compactCalendarChipTitle() 결과(payload.month.days[i].chipText) — 긴 기간 일정은 칸에 넣지 않는다
- *   · 6번째 주가 전부 다른 달이면 payload.month.rows=5(또는 4) → 해당 행을 GONE 으로 줄여 칸 높이를 키운다
+ * · 상단 '2026년 12월' 헤더(14sp, 포인트 색) + 오른쪽 기간 배지('질병휴직 D-70' — 15일 이상 기간 일정만, 10.5sp)
+ *   + 요일 행(10sp, 일요일 코랄/빨강 · 토요일 파랑)
+ * · 중간 6행(mw_row0~5) × 7열 42칸 — 날짜 숫자(mw_d{i}, 11.5sp·높이 14dp) + 날짜 아래 초단축 일정 키워드 칩(mw_chip{i}, 10sp 고정·높이 12dp·최대 3자 · '+N')
+ *   · v1.2.8: 소유자 색은 글자 앞 점(●) 대신 칩 글자색(SpannableString ForegroundColorSpan) — 점이 차지하던 폭을 글자에 준다
+ *   · v1.2.8: 2~14일 연속 일정은 시작 칸(과 주 첫 칸)에만 라벨, 이어지는 칸은 글자 없이 소유자 색 밴드 배경(45% 불투명 · alpha 0x73)
+ *   · 6번째 주가 전부 다른 달이면 payload.month.rows=5(또는 4) → 그 행을 GONE 으로 줄여 칸 높이를 키운다
  *   · 예전(v1.2.6) payload 처럼 chipText 가 없으면 hasEvent 일 때 '•' 로 대체(하위 호환)
- * · 하단 '이번 주' 헤더 + 이번 주(일~토 7일) 실제 일정 텍스트(6행 월 최대 4줄 · 5행 월 5줄 · 4행 월 6줄, 없으면 '이번 주 일정이 없습니다')
- *   + footer '오늘 지출 · 남은 생활비' + '+ 빠른 입력' 알약 버튼(rakhom://quick-add)
+ * · 하단 '이번 주' 헤더(10.5sp) + 이번 주(일~토 7일) 실제 일정 텍스트(10.5sp — 5행 월 3줄 · 4행 월 5줄 · 6행 월은 숨김, 없으면 '이번 주 일정이 없습니다')
+ *   + footer '오늘 지출 · 남은 생활비' 10.5sp + '+ 빠른 입력' 알약 버튼(rakhom://quick-add)
  * · 위젯 본문(mw_root)을 누르면 rakhom://tab/calendar → 락홈 앱의 '달력' 탭으로 바로 이동한다 (v1.2.7).
  * · 내용은 SharedPreferences("rakhome_widget") 의 payload.month · scheduleFoot 를 쓴다.
  * · 모든 레이아웃 태그는 @RemoteView 허용 태그(FrameLayout·LinearLayout·TextView)만 사용한다 — android.view.View 금지.
@@ -171,32 +172,44 @@ public class RakHomeMonthWidgetProvider extends AppWidgetProvider {
           v.setInt(DAY_IDS[i], "setBackgroundResource", 0);
           v.setTextColor(DAY_IDS[i], !inMonth ? muted : isSun ? sun : isSat ? sat : ink);
         }
-        // v1.2.7: 날짜 아래 초단축 일정 키워드 칩 (없으면 '' — 예전 payload 는 hasEvent → '•')
-        //  · 소유자(나/배우자/공동)가 있으면 글자 앞에 소유자 색 점 '●' (SpannableString, 실패 시 일반 텍스트로 폴백)
+        // v1.2.8: 초단축 일정 칩 — 소유자 색은 글자색으로, 2~14일 연속 일정은 시작 칸 라벨 + 이어지는 칸은 색 밴드 배경
+        String span = "";
+        try { span = d.optString("span", ""); } catch (Exception ignored) {}
+        if (span == null) span = "";
         String chip = "";
         try { chip = d.optString("chipText", ""); } catch (Exception ignored) {}
         if (chip == null) chip = "";
-        if (chip.isEmpty() && d.optBoolean("hasEvent", false)) chip = "•";
+        if (chip.isEmpty() && d.optBoolean("hasEvent", false) && span.isEmpty()) chip = "•";
         String owner = "";
         try { owner = d.optString("owner", ""); } catch (Exception ignored) {}
         if (owner == null) owner = "";
-        if (!chip.isEmpty() && !owner.isEmpty() && !"•".equals(chip)) {
+        int ownerCol = RakHomeWidgetProvider.ownerColor(owner, dark);
+        if (!span.isEmpty() && !owner.isEmpty()) {
+          int band = (ownerCol & 0x00FFFFFF) | 0x73000000; // v1.2.8 사후검수: 밴드 45% 불투명(회색으로 보이지 않고 소유자 색이 드러나게)
+          v.setInt(CHIP_IDS[i], "setBackgroundColor", band);
+        } else {
+          v.setInt(CHIP_IDS[i], "setBackgroundColor", 0);
+        }
+        String chipShown = "cont".equals(span) ? "" : chip;
+        if (!chipShown.isEmpty() && !owner.isEmpty() && !"•".equals(chipShown)) {
           try {
-            SpannableString ss = new SpannableString("● " + chip);
-            ss.setSpan(new ForegroundColorSpan(RakHomeWidgetProvider.ownerColor(owner, dark)), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+            SpannableString ss = new SpannableString(chipShown);
+            ss.setSpan(new ForegroundColorSpan(ownerCol), 0, chipShown.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
             v.setCharSequence(CHIP_IDS[i], "setText", ss);
           } catch (Exception ex) {
-            v.setTextViewText(CHIP_IDS[i], chip);
+            v.setTextViewText(CHIP_IDS[i], chipShown);
           }
         } else {
-          v.setTextViewText(CHIP_IDS[i], chip);
+          v.setTextViewText(CHIP_IDS[i], chipShown);
+          try { v.setTextColor(CHIP_IDS[i], inMonth ? rowInk : muted); } catch (Exception ignored) {}
         }
-        try { v.setTextColor(CHIP_IDS[i], inMonth ? rowInk : muted); } catch (Exception ignored) {}
       }
       JSONArray evs = null;
       try { evs = m.optJSONArray("weekEvents"); } catch (Exception ignored) {}
-      int weekMax = rows == 4 ? 6 : rows == 5 ? 5 : 3;
-      int n = evs == null ? 0 : Math.min(weekMax, evs.length());
+      // v1.2.8: 6행 월은 이번 주 목록을 숨겨(0줄) 달력 칸을 키운다 · 5행 월 3줄 · 4행 월 5줄
+      int weekMax = rows == 6 ? 0 : rows == 5 ? 3 : 5;
+      try { v.setViewVisibility(R.id.mw_week_head, weekMax > 0 ? View.VISIBLE : View.GONE); } catch (Exception ignored) {}
+      int n = (weekMax == 0 || evs == null) ? 0 : Math.min(weekMax, evs.length());
       for (int i = 0; i < 6; i++) {
         JSONObject e = null;
         if (i < n) { try { e = evs.optJSONObject(i); } catch (Exception ignored) {} }
@@ -211,7 +224,7 @@ public class RakHomeMonthWidgetProvider extends AppWidgetProvider {
         if (!time.isEmpty()) line = (line + " " + time).trim();
         v.setTextViewText(EV_IDS[i], line);
       }
-      v.setViewVisibility(R.id.mw_week_empty, n == 0 ? View.VISIBLE : View.GONE);
+      v.setViewVisibility(R.id.mw_week_empty, (weekMax > 0 && n == 0) ? View.VISIBLE : View.GONE);
     }
     v.setTextViewText(R.id.mw_foot, RakHomeWidgetProvider.text(p, "scheduleFoot", "오늘 지출 — · 남은 생활비 —원"));
     return v;

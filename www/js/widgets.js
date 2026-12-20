@@ -1,5 +1,6 @@
 // 홈 화면 위젯 스냅샷 생성 — Android 네이티브 위젯(v1.2.2) · iOS 단축어·Scriptable 대안용 JSON
-import { todayKST, addDays, parseDate, ddayInfo, fmtWon, weekdayKR, prettyDate, diffDays, memberName } from './util.js';
+import { todayKST, addDays, parseDate, ddayInfo, fmtWon, weekdayKR, prettyDate, diffDays, memberName, eventSpanDays, eventCovers, eventEndDate } from './util.js';
+export { eventSpanDays, eventCovers, eventEndDate };
 import { getHomeSummary, getUpcoming, getLeaveSummary, getCareSummary } from './engine.js';
 import { computeCycleAnalysis } from './cycle.js';
 import { LEAVE_KIND_LABEL } from './engine.js';
@@ -86,8 +87,44 @@ export function compactCalendarChipTitle(title, profile, max = 4) {
     pick = words[0];
   }
   const chars = [...pick];
-  // 5자 이상은 '앞 4자 + …' 자리(4칸)에 맞춰 3자만 — 예: '크리스마스' → '크리스'
-  return chars.length > max ? chars.slice(0, Math.max(2, max - 1)).join('') : pick;
+  // v1.2.7: 4자 자리(max=4)는 5자 이상을 '앞 3자'로, v1.2.8: 위젯 3자 자리(max=3)는 4자 이상을 '앞 3자'로 자른다
+  //  (예: 4칸 '크리스마스' → '크리스', 3칸 '크리스마스' → '크리스')
+  const lim = max >= 4 ? Math.max(2, max - 1) : max;
+  return chars.length > max ? chars.slice(0, Math.max(2, lim)).join('') : pick;
+}
+
+// v1.2.8 — 연속(다일) 일정 분류: 2~14일 = 다일 바/밴드, 15일 이상 = 긴 기간 배지(칸에 반복하지 않음)
+export function isMultiDayEvent(ev) { const n = eventSpanDays(ev); return n >= 2 && n < LONG_PERIOD_MIN_DAYS; }
+export function isLongEvent(ev) { return eventSpanDays(ev) >= LONG_PERIOD_MIN_DAYS; }
+
+// v1.2.8 — 긴 기간(15일 이상) 일정 배지 — 앱 달력 상단 1줄 슬림 배지(휴직 배지와 같은 모양).
+export function longEventBadges(state, today, month) {
+  const t = today || todayKST();
+  const out = [];
+  let mStart = null, mEnd = null;
+  if (month) {
+    const [y, m] = String(month).split('-').map(Number);
+    const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+    mStart = `${month}-01`; mEnd = `${month}-${String(last).padStart(2, '0')}`;
+  }
+  for (const e of ((state && state.events) || [])) {
+    if (!e || !e.date || e.done || !isLongEvent(e)) continue;
+    const end = eventEndDate(e);
+    if (t > end) continue;
+    if (mStart && (e.date > mEnd || end < mStart)) continue;
+    const title = compactWidgetTitle(e.title) || '일정';
+    const activeNow = t >= e.date && t <= end;
+    const days = activeNow ? diffDays(t, end) : diffDays(t, e.date);
+    const ddayText = days === 0 ? 'D-day' : `D-${days}`;
+    out.push({
+      id: e.id, eventId: e.id, kind: 'event', isEvent: true, label: title, memberLabel: '', owner: e.owner || 'shared',
+      start_date: e.date, end_date: end, phase: activeNow ? 'active' : 'upcoming', days, ddayText,
+      short: `${title} ${ddayText}`,
+      long: activeNow ? `${title} 진행 중 · 종료까지 ${ddayText}` : `${title} ${ddayText} 시작`,
+    });
+  }
+  out.sort((a, b) => a.days - b.days || String(a.start_date).localeCompare(String(b.start_date)));
+  return out;
 }
 
 // v1.2.7 — 긴 기간 일정(15일 이상) 배지 — 앱 달력 상단 1줄 슬림 배지 · 위젯 헤더 배지 공용.
@@ -150,33 +187,59 @@ export function buildWidgetMonth(state, today) {
   const ownerRank = { shared: 0, me: 1, wife: 2 };
   const OWNER_CLASS_MAP = { me: 'me', wife: 'wife', shared: 'shared' };
   const eventsByDate = {};
+  // v1.2.8: 2~14일 연속 일정은 기간의 매일 칸에 들어간다(시작/주 첫 칸 라벨, 나머지 칸은 연결 밴드). 15일 이상은 헤더 배지로만.
   for (const e of active) {
-    const ds = String(e.date).slice(0, 10);
-    (eventsByDate[ds] = eventsByDate[ds] || []).push(e);
+    if (isLongEvent(e)) continue;
+    const end = eventEndDate(e);
+    let ds = String(e.date).slice(0, 10);
+    for (let guard = 0; guard < 400 && ds && ds <= end; guard++) {
+      (eventsByDate[ds] = eventsByDate[ds] || []).push(e);
+      ds = addDays(ds, 1);
+    }
   }
+  const sortEv = (a, b) => {
+    const ta = a.time ? String(a.time) : '99:99', tb = b.time ? String(b.time) : '99:99';
+    return String(a.date).localeCompare(String(b.date)) || ta.localeCompare(tb) || (ownerRank[a.owner] ?? 1) - (ownerRank[b.owner] ?? 1);
+  };
   const days = [];
   for (let i = 0; i < 42; i++) {
     const ds = addDays(gridStart, i);
     const dt = parseDate(ds);
     const dow = dt ? dt.getUTCDay() : 0;
+    const col = i % 7; // 0=일요일(주 첫 칸)
     const inMonth = ds.slice(0, 7) === monthStr;
     let chip = '';
     let more = 0;
     let hasEvent = false;
     let owner = '';
+    let span = ''; // '' | 'start' | 'cont' — 다일 일정 밴드
     if (inMonth) {
-      const list = (eventsByDate[ds] || []).slice().sort((a, b) => {
-        const ta = a.time ? String(a.time) : '99:99', tb = b.time ? String(b.time) : '99:99';
-        return ta.localeCompare(tb) || (ownerRank[a.owner] ?? 1) - (ownerRank[b.owner] ?? 1);
-      });
+      const list = (eventsByDate[ds] || []).slice().sort(sortEv);
+      const spans = list.filter(e => isMultiDayEvent(e));
+      const singles = list.filter(e => !isMultiDayEvent(e));
       const labels = [];
-      for (const e of list) {
-        const c = compactCalendarChipTitle(e.title, profile, 4);
-        if (c && !labels.includes(c)) { labels.push(c); if (labels.length === 1) owner = OWNER_CLASS_MAP[e.owner] || 'shared'; }
+      for (const e of singles) {
+        const c = compactCalendarChipTitle(e.title, profile, 3);
+        if (c && !labels.includes(c)) { labels.push(c); if (labels.length === 1 && !spans.length) owner = OWNER_CLASS_MAP[e.owner] || 'shared'; }
       }
-      hasEvent = labels.length > 0;
-      chip = labels[0] || '';
-      more = Math.max(0, labels.length - 1);
+      if (spans.length) {
+        const primary = spans[0];
+        owner = OWNER_CLASS_MAP[primary.owner] || 'shared';
+        const isLabelDay = String(primary.date).slice(0, 10) === ds || col === 0;
+        span = isLabelDay ? 'start' : 'cont';
+        hasEvent = true;
+        if (isLabelDay) {
+          chip = compactCalendarChipTitle(primary.title, profile, 3);
+          more = (spans.length - 1) + labels.length;
+        } else {
+          chip = '';
+          more = 0;
+        }
+      } else {
+        hasEvent = labels.length > 0;
+        chip = labels[0] || '';
+        more = Math.max(0, labels.length - 1);
+      }
     }
     days.push({
       d: dt ? dt.getUTCDate() : 0,
@@ -189,33 +252,58 @@ export function buildWidgetMonth(state, today) {
       more,
       chipText: chip ? (more > 0 ? `${chip}+${more}` : chip) : '',
       owner,
+      span,
     });
   }
   // 5/6행 최적화: 뒤쪽 주가 전부 다음 달 날짜면 그 주(들)을 접는다 (4~6행)
   let rows = 6;
   while (rows > 4 && days.slice((rows - 1) * 7, rows * 7).every(x => !x.inMonth)) rows--;
-  // 긴 기간 일정 배지 (헤더 오른쪽) — 이 달과 겹치고 아직 끝나지 않은 것 중 가장 임박한 1개
-  const badges = longLeaveBadges(state, t, monthStr);
+  // 긴 기간 일정 배지 (헤더 오른쪽) — 이 달과 겹치고 아직 끝나지 않은 것 중 가장 임박한 1개 (휴직 + 15일 이상 일정)
+  const badges = [...longLeaveBadges(state, t, monthStr), ...longEventBadges(state, t, monthStr)]
+    .sort((a, b) => a.days - b.days || String(a.start_date).localeCompare(String(b.start_date)));
   const periodBadge = badges.length ? badges[0].short : '';
-  // 이번 주 = 오늘이 속한 일요일~토요일 7일
+  // 이번 주 = 오늘이 속한 일요일~토요일 7일 (v1.2.8: 기간이 이번 주와 겹치는 다일 일정도 한 줄로, '12/19~23' 표기)
   const todayDow = parseDate(t) ? parseDate(t).getUTCDay() : 0;
   const weekStart = addDays(t, -todayDow);
   const weekEnd = addDays(weekStart, 6);
   const inWeek = active
-    .filter(e => { const ds = String(e.date).slice(0, 10); return ds >= weekStart && ds <= weekEnd; })
+    .filter(e => { const ds = String(e.date).slice(0, 10); const en = eventEndDate(e); return ds <= weekEnd && en >= weekStart; })
     .sort((a, b) => `${String(a.date).slice(0, 10)} ${a.time || '99:99'}`.localeCompare(`${String(b.date).slice(0, 10)} ${b.time || '99:99'}`));
+  const md = (s) => { const d = parseDate(s); return d ? `${d.getUTCMonth() + 1}/${d.getUTCDate()}` : String(s || '').slice(5).replace('-', '/'); };
   const weekEvents = [];
   const seen = new Set();
   for (const e of inWeek) {
     const ds = String(e.date).slice(0, 10);
     const title = compactWidgetTitle(e.title);
     if (!title) continue;
-    const key = `${ds}|${title}`;
+    const multi = isMultiDayEvent(e);
+    const key = `${multi ? e.id : ds}|${title}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    const dt = parseDate(ds);
-    const dateLabel = dt ? `${dt.getUTCMonth() + 1}/${dt.getUTCDate()} (${weekdayKR(ds)})` : ds;
-    weekEvents.push({ date: ds, dateLabel, title, time: e.time || '' });
+    const en0 = eventEndDate(e);
+    const longEv = isLongEvent(e);
+    const spanning = multi || longEv;
+    let dateLabel;
+    if (multi) {
+      // v1.2.8: 2~14일 연속 일정은 전체 기간 표기(12/19~23 · 달 넘어가면 12/30~1/2)
+      const en = en0;
+      const sameMonth = en.slice(0, 7) === ds.slice(0, 7);
+      dateLabel = `${md(ds)}~${sameMonth ? +en.slice(8, 10) : md(en)}`;
+    } else if (longEv) {
+      // v1.2.8: 15일 이상 긴 기간 일정 — 이번 주(일~토) 안에 보이는 구간만 표기(주 경계를 넘으면 시작·끝 생략: ~12/20 · 12/21~)
+      const en = en0;
+      if (ds < weekStart && en > weekEnd) dateLabel = `${md(weekStart)}~${md(weekEnd)}`;
+      else if (ds < weekStart) dateLabel = `~${md(en)}`;
+      else if (en > weekEnd) dateLabel = `${md(ds)}~`;
+      else {
+        const sameMonth = en.slice(0, 7) === ds.slice(0, 7);
+        dateLabel = `${md(ds)}~${sameMonth ? +en.slice(8, 10) : md(en)}`;
+      }
+    } else {
+      const dt = parseDate(ds);
+      dateLabel = dt ? `${dt.getUTCMonth() + 1}/${dt.getUTCDate()} (${weekdayKR(ds)})` : ds;
+    }
+    weekEvents.push({ date: ds, dateLabel, title, time: spanning && !e.time ? '' : (e.time || '') });
     if (weekEvents.length >= WIDGET_WEEK_MAX) break;
   }
   return { year: y, month: m, label, rows, days, weekStart, weekEnd, weekEvents, periodBadge };
@@ -229,7 +317,7 @@ export function buildWidgetSnapshot(state) {
   for (let i = 0; i < 4; i++) {
     const ds = addDays(today, i);
     const items = [];
-    for (const e of state.events) if (e.date === ds && !e.done) items.push({ kind: 'event', title: compactWidgetTitle(e.title), time: e.time || null, owner: e.owner || 'shared' });
+    for (const e of state.events) if (!e.done && eventCovers(e, ds)) items.push({ kind: 'event', title: compactWidgetTitle(e.title), time: e.time || null, owner: e.owner || 'shared' });
     for (const l of (state.leave_periods || [])) {
       if (l.start_date === ds) items.push({ kind: 'leave', title: `${memberName(state.profile, l.member)} ${LEAVE_KIND_LABEL[l.kind] || '휴직'} 시작` });
       if (l.end_date === ds) items.push({ kind: 'leave', title: `${memberName(state.profile, l.member)} ${LEAVE_KIND_LABEL[l.kind] || '휴직'} 종료` });

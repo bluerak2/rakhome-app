@@ -3,6 +3,7 @@ import {
   esc, fmtWon, fmtMan, fmtCellAmount, fmtSignedMan, todayKST, currentMonthKST, prettyDate, weekdayKR,
   monthRange, addMonths, monthOf, parseDate, diffDays, ddayInfo, fmtDateUTC, uid, numOrNull, textOrNull, fmtPct,
   memberName, ownerName, processImageSquare, isLikelyImageFile, photoErrorMessage, dateInputHTML, enableDragSort, reorderSubset,
+  addDays, eventSpanDays, eventCovers, eventEndDate,
 } from './util.js';
 import { renderPolaroid, exportPolaroidPng } from './polaroid.js';
 import {
@@ -15,7 +16,7 @@ import { openScanModal } from './scan.js';
 import { openBenefitsSheet } from './views-extra.js';
 import { computeCycleAnalysis, cycleCalendarMap } from './cycle.js';
 import { LEAVE_KIND_LABEL } from './engine.js';
-import { compactCalendarChipTitle, LONG_PERIOD_MIN_DAYS, leaveSpanDays, longLeaveBadges } from './widgets.js';
+import { compactCalendarChipTitle, LONG_PERIOD_MIN_DAYS, leaveSpanDays, longLeaveBadges, isMultiDayEvent, isLongEvent, longEventBadges } from './widgets.js';
 
 export const HOLIDAYS = {
   '2026-01-01': '신정', '2026-02-16': '설 연휴', '2026-02-17': '설날', '2026-02-18': '설 연휴',
@@ -94,10 +95,20 @@ function planItemsByDay(state, month) {
 }
 
 function eventsByDay(state, month) {
+  // v1.2.8 — 연속 일정은 기간의 모든 날짜에 들어간다(칸에서는 2~14일은 바, 15일+는 배지/시작·끝 칩)
   const map = {};
-  for (const ev of state.events) {
-    if (monthOf(ev.date) !== month) continue;
-    (map[ev.date] = map[ev.date] || []).push(ev);
+  for (const ev of (state.events || [])) {
+    if (!ev || !ev.date) continue;
+    const end = eventEndDate(ev);
+    if (eventSpanDays(ev) === 1) {
+      if (monthOf(ev.date) === month) (map[ev.date] = map[ev.date] || []).push(ev);
+      continue;
+    }
+    let ds = ev.date;
+    for (let guard = 0; guard < 400 && ds && ds <= end; guard++) {
+      if (monthOf(ds) === month) (map[ds] = map[ds] || []).push(ev);
+      ds = addDays(ds, 1);
+    }
   }
   return map;
 }
@@ -151,7 +162,7 @@ function leaveCovering(state, date) {
 //  같은 순위 안에서는 시간순, 다음으로 소유자 순서(공동 → 나 → 배우자).
 //  긴 기간(15일+) 일정은 진행 중인 날짜에 칩을 반복하지 않는다 (상단 슬림 배지가 담당).
 export function calendarChipItems(state, date, data) {
-  const { evMap, planMap, filter, leaveLayout: ll, profile } = data;
+  const { evMap, planMap, filter, leaveLayout: ll, profile, evLongStart, evLongEnd } = data;
   const items = [];
   const seen = new Set();
   const add = (it) => {
@@ -173,15 +184,45 @@ export function calendarChipItems(state, date, data) {
       return ta.localeCompare(tb) || (ownerRank[a.owner] ?? 1) - (ownerRank[b.owner] ?? 1);
     });
     for (const ev of evs) {
+      // v1.2.8: 2~14일 연속 일정은 아래 '연속 바'가 그리고, 15일 이상 긴 기간은 아래 시작/끝 칩으로만 표시한다
+      if (isMultiDayEvent(ev) || isLongEvent(ev)) continue;
       add({ kind: 'event', cls: OWNER_CLASS[ev.owner] || 'shared', rank: ev.time ? 0 : 1, time: ev.time || '', ownerRank: ownerRank[ev.owner] ?? 1, title: compactCalendarChipTitle(ev.title, profile, 4), full: ev.title, timed: !!ev.time });
     }
     for (const l of (ll.longStart[date] || [])) add({ kind: 'leave', cls: 'leave', rank: 1, time: '', ownerRank: 0, title: '휴직 시작', full: `${l.memberLabel} ${l.label} 시작` });
     for (const l of (ll.longEnd[date] || [])) add({ kind: 'leave', cls: 'leave', rank: 1, time: '', ownerRank: 0, title: '휴직 끝', full: `${l.memberLabel} ${l.label} 종료` });
     for (const l of (ll.shortStart[date] || [])) add({ kind: 'leave', cls: 'leave', rank: 2, time: '', ownerRank: 0, title: compactCalendarChipTitle(l.label, profile, 4) || '휴직', full: `${l.memberLabel} ${l.label} 시작` });
+    // v1.2.8: 15일 이상 긴 기간 일정(휴직과 같은 규칙) — 시작일·종료일 칸에만 짧은 칩
+    for (const e of ((evLongStart || {})[date] || [])) add({ kind: 'event', cls: OWNER_CLASS[e.owner] || 'shared', rank: 1, time: '', ownerRank: ownerRank[e.owner] ?? 1, title: compactCalendarChipTitle(e.title, profile, 4) || '시작', full: `${e.title} 시작` });
+    for (const e of ((evLongEnd || {})[date] || [])) add({ kind: 'event', cls: OWNER_CLASS[e.owner] || 'shared', rank: 1, time: '', ownerRank: ownerRank[e.owner] ?? 1, title: '끝', full: `${e.title} 종료` });
   }
-  // 예정은 시간 있는 일정과 같은 우선순위(0)이되 시간 있는 일정 뒤에 — time '99:99' 취급
+  // 예정은 시간 있는 일정과 같은 우선순위(0)이되 시간 있는 일정 뒤에 — time '99:99' 처리
   items.sort((a, b) => a.rank - b.rank || String(a.time || '99:98').localeCompare(String(b.time || '99:98')) || a.ownerRank - b.ownerRank);
   return items;
+}
+
+// v1.2.8 — 연속(2~14일) 일정 바: 한 칸 안의 조그만 조각이지만 칸 여백+간격을 넘어 이어져 한 줄 띠처럼 보인다.
+//  · 시작 칸과 주 첫 칸(col 0)에만 제목 라벨, 중간/끝 칸은 색 띠만
+//  · 같은 칸에 바가 있으면 바가 항상 첫 줄(들)을 차지한다
+export function calendarBarItems(state, date, data) {
+  const { evMap, filter, profile } = data;
+  if (filter !== 'all' && filter !== 'event') return [];
+  const col = (data.colMap && data.colMap[date] != null) ? data.colMap[date] : 0;
+  const ownerRank = { shared: 0, me: 1, wife: 2 };
+  const list = (evMap[date] || []).filter(ev => isMultiDayEvent(ev)).slice().sort((a, b) =>
+    String(a.date).localeCompare(String(b.date)) || (ownerRank[a.owner] ?? 1) - (ownerRank[b.owner] ?? 1) || String(a.title || '').localeCompare(String(b.title || '')));
+  return list.slice(0, 2).map(ev => {
+    const end = eventEndDate(ev);
+    const label = ev.date === date || col === 0;
+    return {
+      id: ev.id,
+      cls: OWNER_CLASS[ev.owner] || 'shared',
+      label,
+      text: label ? (compactCalendarChipTitle(ev.title, profile, 4) || '일정') : '',
+      title: `${ev.title} (${String(ev.date).slice(5).replace('-', '/')}~${String(end).slice(5).replace('-', '/')}, ${eventSpanDays(ev)}일)`,
+      leftCont: date > ev.date && col > 0,
+      rightCont: date < end && col < 6,
+    };
+  });
 }
 
 function renderCalendarCell(state, date, inMonth, today, data) {
@@ -200,33 +241,41 @@ function renderCalendarCell(state, date, inMonth, today, data) {
   const cyc = showCycle ? (cycleMap[date] || []) : [];
   const day = sums.byDay[date] || { exp: 0, inc: 0, count: 0 };
   const dots = [];
-  // v1.2.1: 같은 종류의 점은 하나로 합친다(색+종류 1개씩) — 아래 일정/내역 목록의 점과 1:1 대응
+  // v1.2.1: 같은 종류의 점은 하나로 합친다(색+종류 1개씩)
+  // v1.2.8: 일정·예정·휴직은 칸의 칩/연속 바로 표시되므로 날짜 옆 점을 중복으로 찍지 않는다 — 점은 칩/바로 표시되지 않는 주기·관계일·추억만
   const addDot = (cls, label = '') => { if (!dots.some(d => d.cls === cls)) dots.push({ cls, label }); };
   if (memMap && memMap[date] && memMap[date].length) addDot('memory', '추억');
   if (cyc.some(c => c.type === 'intimacy')) addDot('intimacy', '관계일');
-  if (filter === 'all' || filter === 'plan') {
-    if (plans.some(p => p.cls === 'plan')) addDot('plan');
-  }
-  if (filter === 'all' || filter === 'event') {
-    evs.forEach(ev => addDot(OWNER_CLASS[ev.owner] || 'shared'));
-    // v1.2.7: 긴 기간 일정은 시작·종료일 칸에만 점 — 진행 중인 날에는 반복하지 않는다 (상단 배지가 담당)
-    if (lStart || lEnd) addDot('leave');
-  }
   if (cyc.some(c => c.type === 'period') || cyc.some(c => c.type === 'predicted')) addDot('cycle');
   else if (cyc.some(c => c.type === 'ovulation' || c.type === 'ovulation_confirmed')) addDot('ovul');
   else if (cyc.some(c => c.type === 'fertile')) addDot('fertile');
   if (cyc.some(c => c.type === 'pill_day' || c.type === 'pill_off')) addDot('pill');
   // 최대 4개 점 (관계일 하트 점이 우선 포함되도록 상한을 조정)
   const dotsHTML = dots.length ? `<span class="cal-dots">${dots.slice(0, 4).map(d => `<span class="dot ${d.cls}"${d.label ? ` aria-label="${d.label}"` : ''}></span>`).join('')}${dots.length > 4 ? `<span class="cal-more-x" aria-label="외 ${dots.length - 4}개">+${dots.length - 4}</span>` : ''}</span>` : '';
+  // v1.2.8: 연속(2~14일) 일정 바 — 칸마다 같은 슬롯에 조각을 놓고 좌우 여백+칸 간격을 넘어 이어 붙인다
+  const bars = calendarBarItems(state, date, data);
+  const barsHTML = bars.map(b => `<span class="cal-bar ${b.cls}${b.leftCont ? ' bl' : ''}${b.rightCont ? ' br' : ''}${b.label ? '' : ' n'}" title="${esc(b.title)}">${b.label ? esc(b.text) : ''}</span>`).join('');
   // v1.2.7: 칸 안 텍스트 칩 — 최대 2자리. 3개 이상이면 1개 칩 + '+N' (나머지 개수)
+  // v1.2.8: 바가 있으면 바가 첫 줄(들)을 먼저 차지하고 남은 줄 수만큼만 칩을 보여 준다
   let chipsHTML = '';
   if (filter !== 'ledger') {
     const items = calendarChipItems(state, date, data);
-    if (items.length) {
-      const shown = items.length <= 2 ? items : items.slice(0, 1);
-      const rest = items.length - shown.length;
-      chipsHTML = `<span class="cal-chips">${shown.map(it => `<span class="cal-chip ${it.cls}${it.timed ? ' timed' : ''}" title="${esc(it.full || it.title)}">${esc(it.title)}</span>`).join('')}${rest > 0 ? `<span class="cal-more" aria-label="외 ${rest}개">+${rest}</span>` : ''}</span>`;
+    let shown = [], rest = 0;
+    if (bars.length === 0) {
+      shown = items.length <= 2 ? items : items.slice(0, 1);
+      rest = items.length - shown.length;
+    } else if (bars.length === 1) {
+      shown = items.slice(0, 1);
+      rest = items.length - shown.length;
+    } else {
+      shown = [];
+      rest = items.length;
     }
+    if (barsHTML || items.length) {
+      chipsHTML = `<span class="cal-chips">${barsHTML}${shown.map(it => `<span class="cal-chip ${it.cls}${it.timed ? ' timed' : ''}" title="${esc(it.full || it.title)}">${esc(it.title)}</span>`).join('')}${rest > 0 ? `<span class="cal-more" aria-label="외 ${rest}개">+${rest}</span>` : ''}</span>`;
+    }
+  } else if (barsHTML) {
+    chipsHTML = `<span class="cal-chips">${barsHTML}</span>`;
   }
   // 짧은 다일 일정이 이어지는 날 — 칸 아래 얇은 색 선
   const multiHTML = (lCover.length && (filter === 'all' || filter === 'event')) ? '<span class="cal-multi" aria-hidden="true"></span>' : '';
@@ -248,7 +297,9 @@ function renderCalendarCell(state, date, inMonth, today, data) {
 
 function renderDetail(state, date, sums) {
   const today = todayKST();
-  const evs = state.events.filter(e => e.date === date);
+  // v1.2.8: 선택한 날짜를 걸쳐 있는 연속 일정도 함께 보여 준다 (날짜순 → 시작일 첫 번째)
+  const evs = state.events.filter(e => eventCovers(e, date))
+    .sort((a, b) => (a.date === date ? 0 : 1) - (b.date === date ? 0 : 1) || String(a.date).localeCompare(String(b.date)));
   const leaves = leaveCovering(state, date);
   const txs = state.transactions.filter(t => t.entry_date === date).sort((a, b) => (b.created_at || '').localeCompare(a.created_at || ''));
   const memories = (state.memories || []).filter(m => m.date === date);
@@ -277,12 +328,16 @@ function renderDetail(state, date, sums) {
   const cycHTML = (cycleOnlyItems.length ? `<div class="entry-row"><span class="summary-ico">🌸</span><div class="entry-main"><div class="entry-title">${cycDotsHTML}${cycleOnlyItems.map(c => esc(cycLabel[c.type] || c.label)).filter((v, i, arr) => arr.indexOf(v) === i).join(' · ')}</div><div class="entry-sub">${cycleAn.pill && cycleAn.pill.active ? '피임약 복용 기간' : '추정'} · 참고용</div></div></div>` : '') + (intimacyItems.length ? intimacyItems.map(c => `<div class="entry-row"><span class="summary-ico">💗</span><div class="entry-main"><div class="entry-title"><span class="dot entry-dot intimacy" aria-hidden="true"></span>관계일</div><div class="entry-sub">${esc(PROTC_LABEL[c.protection || 'unknown'] || '피임 미입력')}${c.memo ? ' · ' + esc(c.memo) : ''}</div></div></div>`).join('') : '');
   const evHTML = evs.length ? evs.map(ev => {
     const ocls = OWNER_CLASS[ev.owner] || 'shared';
+    const span = eventSpanDays(ev);
+    const end = eventEndDate(ev);
+    const mdw = (ds) => { const d = parseDate(ds); return d ? `${d.getUTCMonth() + 1}/${d.getUTCDate()} (${weekdayKR(ds)})` : ds; };
+    const multiRange = span >= 2 ? `${mdw(ev.date)} ~ ${mdw(end)} · ${span}일` : '';
     return `<div class="entry-row drag-item" data-drag-item data-id="${esc(ev.id)}">
       <button type="button" class="drag-handle" data-drag-handle aria-label="끌어서 순서 바꾸기" title="끌어서 순서 바꾸기">⋮⋮</button>
       <button type="button" class="check-circle${ev.done ? ' done' : ''}" data-act="event-toggle" data-id="${esc(ev.id)}" aria-label="완료 확인">${ev.done ? '✓' : ''}</button>
       <div class="entry-main">
         <div class="entry-title" ${ev.done ? 'style="text-decoration:line-through;color:var(--muted)"' : ''}><span class="dot entry-dot ${ocls}" aria-hidden="true"></span>${esc(ev.title)}</div>
-        <div class="entry-sub">${ev.time ? esc(ev.time) + ' · ' : ''}${ev.kind === 'todo' ? '할 일' : '일정'} · <span class="badge tone-${ocls}">${esc(ownerName(state, ev.owner))}</span></div>
+        <div class="entry-sub">${ev.time ? esc(ev.time) + ' · ' : ''}${ev.kind === 'todo' ? '할 일' : '일정'}${multiRange ? ' · ' + esc(multiRange) : ''} · <span class="badge tone-${ocls}">${esc(ownerName(state, ev.owner))}</span></div>
       </div>
       <button type="button" class="btn icon ghost" data-act="edit-event" data-id="${esc(ev.id)}" aria-label="일정 수정" title="일정 수정">✏️</button>
     </div>`;
@@ -488,12 +543,22 @@ export function render(state) {
   }
   const weekdays = weekStart === 'mon' ? ['월', '화', '수', '목', '금', '토', '일'] : ['일', '월', '화', '수', '목', '금', '토'];
   const weekdaysHTML = weekdays.map(w => `<span class="${w === '일' ? 'sun' : w === '토' ? 'sat' : ''}">${w}</span>`).join('');
-  const data = { sums, evMap, planMap, filter, selected, leaveLayout: leaveLayoutData, cycleMap, showCycle, memMap, profile: state.profile };
+  const colMap = {}; cells.forEach((c, i) => { colMap[c.date] = i % 7; });
+  // v1.2.8: 15일 이상 긴 기간 일정 — 칸에는 시작/끝 칩만, 달력 위 슬림 배지로 진행 상태를 알린다 (휴직과 같은 규칙)
+  const longEv = longEventBadges(state, today, month);
+  const evLongStart = {}, evLongEnd = {};
+  for (const b of longEv) {
+    const item = { id: b.id, title: b.label, owner: b.owner || 'shared' };
+    if (b.start_date && monthOf(b.start_date) === month) (evLongStart[b.start_date] = evLongStart[b.start_date] || []).push(item);
+    if (b.end_date && monthOf(b.end_date) === month) (evLongEnd[b.end_date] = evLongEnd[b.end_date] || []).push(item);
+  }
+  const data = { sums, evMap, planMap, filter, selected, leaveLayout: leaveLayoutData, cycleMap, showCycle, memMap, profile: state.profile, colMap, evLongStart, evLongEnd };
   const grid = cells.map(c => renderCalendarCell(state, c.date, c.inMonth, today, data)).join('');
   // v1.2.7 — 긴 기간 일정(15일+)은 달력 위 1줄 슬림 배지로만 알린다 (예: '휴직 A 진행 중 · 종료까지 D-70')
-  const badges = leaveLayoutData.longBadges || [];
+  const badges = [...(leaveLayoutData.longBadges || []), ...longEv]
+    .sort((a, b) => a.days - b.days || String(a.start_date).localeCompare(String(b.start_date)));
   const badgesHTML = (badges.length && (filter === 'all' || filter === 'event'))
-    ? `<div class="cal-periods" role="list" aria-label="긴 기간 일정">${badges.slice(0, 1).map(b => `<div class="cal-period-badge" role="listitem" data-leave-id="${esc(b.id || '')}" title="${esc(b.long)}"><span class="cpb-dot ${b.phase === 'active' ? 'on' : ''}" aria-hidden="true"></span><span class="cpb-text">${esc(b.long)}</span></div>`).join('')}${badges.length > 1 ? `<span class="cpb-more" title="${esc(badges.slice(1).map(b => b.long).join(' / '))}">+${badges.length - 1}</span>` : ''}</div>`
+    ? `<div class="cal-periods" role="list" aria-label="긴 기간 일정">${badges.slice(0, 1).map(b => `<div class="cal-period-badge" role="listitem" ${b.isEvent ? `data-event-id="${esc(b.eventId || b.id || '')}"` : `data-leave-id="${esc(b.id || '')}"`} title="${esc(b.long)}"><span class="cpb-dot ${b.phase === 'active' ? 'on' : ''}" aria-hidden="true"></span><span class="cpb-text">${esc(b.long)}</span></div>`).join('')}${badges.length > 1 ? `<span class="cpb-more" title="${esc(badges.slice(1).map(b => b.long).join(' / '))}">+${badges.length - 1}</span>` : ''}</div>`
     : '';
   const selDate = parseDate(selected) ? selected : today;
   // v1.2.1: 달력 셀 색과 1:1 대웅하는 1줄 색 범례 — 이 달에 실제로 쓰인 색만 보여 준다.
@@ -560,6 +625,7 @@ export function render(state) {
 function openEventSheet(state, ctx, date, eventId) {
   const ev = eventId ? state.events.find(e => e.id === eventId) : null;
   const d = ev ? ev.date : (date || todayKST());
+  const evEnd = ev && ev.endDate && ev.endDate > ev.date ? ev.endDate : '';
   const title = ev ? '일정 수정' : '일정 추가';
   const html = `<div class="form-stack">
     <div class="field"><label for="ev-mode">종류</label><select class="input" id="ev-mode"><option value="normal">일정 · 할 일</option><option value="leave">🏖️ 휴직</option></select></div>
@@ -567,7 +633,8 @@ function openEventSheet(state, ctx, date, eventId) {
       <div class="field"><label for="ev-title">제목</label><input class="input" id="ev-title" value="${esc(ev ? ev.title : '')}" placeholder="제목"></div>
     </div>
     <div class="form-grid">
-      <div class="field"><label for="ev-date">${ev ? '날짜' : '시작일'}</label>${dateInputHTML('ev-date', d, { label: ev ? '날짜' : '시작일' })}</div>
+      <div class="field"><label for="ev-date">시작일</label>${dateInputHTML('ev-date', d, { label: '시작일' })}</div>
+      <div class="field"><label for="ev-end">종료일(선택)</label>${dateInputHTML('ev-end', evEnd, { label: '종료일(선택)' })}<div class="tiny muted" style="margin-top:2px">비워 두면 하루 일정 · 여러 날이면 연속 일정</div></div>
       <div class="field" id="ev-time-f"><label for="ev-time">시간</label><input class="input" id="ev-time" type="time" value="${esc(ev && ev.time ? ev.time : '')}"></div>
       <div class="field"><label for="ev-owner">담당</label><select class="input" id="ev-owner">${[['me', memberName(state.profile, 'me')], ['wife', memberName(state.profile, 'wife')], ['shared', '공동']].map(([v, l]) => `<option value="${v}"${(ev ? ev.owner : 'shared') === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
       <div class="field" id="ev-kind-f"><label for="ev-kind">구분</label><select class="input" id="ev-kind">${[['event', '일정'], ['todo', '할 일']].map(([v, l]) => `<option value="${v}"${(ev ? ev.kind : 'event') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
@@ -614,8 +681,14 @@ function openEventSheet(state, ctx, date, eventId) {
         const dt = q('#ev-date').value;
         if (!t) { toast('제목을 입력해 주세요'); return; }
         if (!dt) { toast('날짜를 선택해 주세요'); return; }
-        const payload = { title: t, date: dt, time: textOrNull(q('#ev-time').value), owner: q('#ev-owner').value, kind: q('#ev-kind').value, note: textOrNull(q('#ev-note').value) };
-        if (ev) { Object.assign(ev, payload); }
+        // v1.2.8: 종료일(선택) — 시작일보다 빠르면 막고, 같거나 비면 하루 일정(endDate 없음)
+        const endRaw = textOrNull(q('#ev-end').value);
+        if (endRaw && endRaw < dt) { toast('종료일은 시작일보다 빠를 수 없어요'); return; }
+        const endDate = endRaw && endRaw > dt ? endRaw : null;
+        const noteEl = q('#ev-note');
+        const payload = { title: t, date: dt, endDate, time: textOrNull(q('#ev-time').value), owner: q('#ev-owner').value, kind: q('#ev-kind').value, note: textOrNull(noteEl ? noteEl.value : null) };
+        if (!endDate) delete payload.endDate;
+        if (ev) { Object.assign(ev, payload); if (!endDate) delete ev.endDate; }
         else state.events.push({ id: uid('ev'), done: false, done_at: null, ...payload });
         mounted = false;
         import('./store.js').then(({ store }) => store.save('event'));

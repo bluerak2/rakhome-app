@@ -2,7 +2,7 @@
 import { esc, fmtWon, fmtSignedMan, todayKST, prettyDate, ddayInfo, monthOf, diffDays, memberInitial, memberName } from './util.js';
 import { getHomeSummary, getUpcoming, getCareSummary, getNextRobotRun, getMissingCount, getFixedSummary, getActivePlan, getLeaveSummary } from './engine.js';
 import { openSheet, toast } from './ui.js';
-import { completeCare } from './tabs-care.js';
+import { completeCare, toggleCareDone, undoCareComplete } from './tabs-care.js';
 import * as Extra from './views-extra.js';
 import { computeCycleAnalysis, CYCLE_DISCLAIMER } from './cycle.js';
 import { iconSvg } from './icons.js';
@@ -30,50 +30,87 @@ function cycleHomeLines(state, today) {
   return lines;
 }
 
-export function upcomingRow(u, today, profile) {
-  const d = u.dday ? `<span class="dday tone-${u.dday.tone}">${esc(u.dday.label)}</span>` : `<span class="chip-unknown">날짜 없음</span>`;
+export function upcomingRow(u, today, profile, careDone = false) {
+  const care = u.type === 'care' && !!u.careKey;
+  const checked = care && !!careDone;
+  // v1.2.8: 체크(✓) 상태에서는 D-day 배지를 숨기고 다음 일정만 보여 준다 (완료와 D-day가 충돌하지 않게)
+  const d = checked ? '' : (u.dday ? `<span class="dday tone-${u.dday.tone}">${esc(u.dday.label)}</span>` : `<span class="chip-unknown">날짜 없음</span>`);
   const dateStr = u.date ? prettyDate(u.date) : '';
   // v1.2.7: 담당 표시가 raw 소유자 키(shared/me/wife)면 대칭 호칭(공동/이름)으로 바꿔 보여 준다.
   let sub = u.sub || '';
   if (u.type === 'care' && ['shared', 'me', 'wife'].includes(sub)) sub = memberName(profile || {}, sub);
-  const subLine = [UP_LABEL[u.type] || '', u.time || '', dateStr, sub].filter(Boolean).join(' · ');
-  // v1.2.7: 임박 시트에서 케어 항목을 바로 완료 처리 (케어 탭과 같은 completeCare 로직 재사용)
-  const doneBtn = (u.type === 'care' && u.careKey)
-    ? `<button class="btn soft sq care-done" type="button" data-act="upcoming-care-done" data-care-key="${esc(u.careKey)}" data-ref="${esc(u.ref || '')}" aria-label="${esc(u.title)} 완료 처리">완료</button>`
+  let subLine;
+  if (checked) {
+    // v1.2.8: 체크된 카드는 오늘 완료임을 보여 주고 다음 예정일을 함께 적는다
+    const nextStr = u.date ? prettyDate(u.date) : '';
+    subLine = ['케어', '오늘 완료', nextStr ? `다음 ${nextStr}` : '', sub].filter(Boolean).join(' · ');
+  } else {
+    subLine = [UP_LABEL[u.type] || '', u.time || '', dateStr, sub].filter(Boolean).join(' · ');
+  }
+  // v1.2.8: 완료 버튼 대신 ○↔✓ 토글 체크박스 (aria: role=checkbox)
+  const toggle = care
+    ? `<button class="care-toggle${checked ? ' done' : ''}" type="button" role="checkbox" aria-checked="${checked}" data-act="upcoming-care-toggle" data-care-key="${esc(u.careKey)}" data-ref="${esc(u.ref || '')}" aria-label="${esc(u.title)} ${checked ? '완료 취소' : '완료로 표시'}"><span class="care-box" aria-hidden="true">${checked ? '✓' : ''}</span></button>`
     : '';
-  return `<div class="entry-row up-row">
+  return `<div class="entry-row up-row${checked ? ' care-done-row' : ''}">
     <span class="summary-ico" aria-hidden="true">${iconSvg(UP_ICON[u.type] || 'dot', 16)}</span>
     <div class="entry-main">
       <div class="entry-title">${esc(u.title)}</div>
       <div class="entry-sub">${esc(subLine)}</div>
     </div>
-    <div class="up-actions">${d}${doneBtn}</div>
+    <div class="up-actions">${d}${toggle}</div>
   </div>`;
 }
 
+// v1.2.8 — 열려 있는 '임박' 시트가 쓰는 케어 토글 핸들러 (액션 맵에서 호출)
+let upcomingCareToggle = null;
+
 export function openUpcomingSheet(state, ctx, filterType = 'all') {
   const today = todayKST();
-  const build = () => {
-    const ups = getUpcoming(state, today);
+  // 시트가 열려 있는 동안 체크한 항목: careKey → 되돌리기 토큰 (시트를 닫으면 사라진다)
+  const doneMap = new Map();
+  // v1.2.8: 체크해도 카드가 제자리에 있도록 시트를 연 시점의 항목 순서를 기억한다 (임박순 재정렬 방지)
+  let order = null;
+  const filterList = (ups) => {
     let list = ups;
     if (filterType === 'pay') list = ups.filter(u => ['payment', 'maturity', 'cancel', 'bill', 'reminder'].includes(u.type));
     else if (filterType === 'expiry') list = ups.filter(u => u.type === 'expiry');
     else if (filterType === 'care') list = ups.filter(u => u.type === 'care' || u.type === 'low');
     else if (filterType === 'today') list = ups.filter(u => u.type === 'event');
+    return list;
+  };
+  const build = () => {
+    const list = filterList(getUpcoming(state, today));
+    if (!order) order = list.map(u => u.id);
+    const rank = (id) => { const i = order.indexOf(id); return i < 0 ? 9999 : i; };
+    list.sort((a, b) => rank(a.id) - rank(b.id));
     return list.length
-      ? `<div class="stack">${list.map(u => `<div class="card tight" data-upcoming-id="${esc(u.id)}" data-upcoming-type="${esc(u.type || '')}">${upcomingRow(u, today, state.profile)}</div>`).join('')}</div>`
+      ? `<div class="stack">${list.map(u => { const token = (u.type === 'care' && u.careKey) ? doneMap.get(u.careKey) : null; return `<div class="card tight${token ? ' care-checked' : ''}" data-upcoming-id="${esc(u.id)}" data-upcoming-type="${esc(u.type || '')}"${token ? ' data-care-checked="1"' : ''}>${upcomingRow(u, today, state.profile, token)}</div>`; }).join('')}</div>`
       : `<div class="empty">임박한 항목이 없어요</div>`;
   };
   openSheet({
     title: '임박', html: build(), wide: true, id: 'upcoming-sheet',
     onMount(sheet, backdrop) {
-      // 완료·되돌리기 등으로 상태가 바뀌면 열려 있는 시트 내용을 바로 갱신한다 (닫히면 구독 해지).
+      // 완료·해제 등으로 상태가 바뀌면 열려 있는 시트 내용을 바로 갱신한다 (닫히면 구독 해지).
       let unsub = null;
       const refresh = () => {
-        if (!document.body.contains(backdrop)) { if (unsub) { unsub(); unsub = null; } return; }
+        if (!document.body.contains(backdrop)) { if (unsub) { unsub(); unsub = null; } if (upcomingCareToggle === toggle) upcomingCareToggle = null; return; }
         const body = sheet.querySelector('.sheet-body');
         if (body) body.innerHTML = build();
       };
+      const toggle = (careKey, ref) => {
+        if (doneMap.has(careKey)) {
+          const token = doneMap.get(careKey);
+          doneMap.delete(careKey);
+          const ok = undoCareComplete(token);
+          if (!ok) { doneMap.set(careKey, token); toast('이전 상태를 찾지 못해 되돌리지 못했어요'); }
+          refresh();
+        } else {
+          const token = toggleCareDone(careKey, ref);
+          if (token) doneMap.set(careKey, token);
+          refresh();
+        }
+      };
+      upcomingCareToggle = toggle;
       unsub = window.__rakhome.store.subscribe(refresh);
     },
   });
@@ -240,7 +277,10 @@ export const actions = {
   'go-care-cycle': (ds, el, e, ctx) => { const st = storeState(); st.settings.care_filter = 'cycle'; window.__rakhome.store.save('care-filter'); ctx.switchTab('care'); },
   'cycle-home-toggle': () => { const st = storeState(); st.settings.show_cycle_home = !(st.settings.show_cycle_home !== false); window.__rakhome.store.save('cycle-home'); },
   'open-upcoming': (ds) => openUpcomingSheet(storeState(), { toast }, ds.type || 'all'),
-  'upcoming-care-done': (ds) => { completeCare(ds.careKey, ds.ref || null); },
+  'upcoming-care-toggle': (ds) => {
+    if (upcomingCareToggle) upcomingCareToggle(ds.careKey, ds.ref || null);
+    else completeCare(ds.careKey, ds.ref || null);
+  },
   'open-missing': () => openMissingSheet(storeState(), { toast }),
   'add-robot-routine': (ds, el, e, ctx) => Extra.openRoutineSheet(storeState(), ctx),
   'open-widgets': (ds, el, e, ctx) => Extra.openWidgetsSheet(ctx),

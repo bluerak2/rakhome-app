@@ -2,6 +2,7 @@
 import {
   todayKST, currentMonthKST, parseDate, addDays, diffDays, daysInMonth, monthRange, monthOf,
   ddayInfo, uid, fmtWon, fmtMan, fridgeEffectiveExpiry, openedShelfDaysFor, memberName,
+  eventCovers, eventEndDate, eventSpanDays,
 } from './util.js';
 
 let runtimeMacro = null;   // data/macro_ko.json (번들 기본값)
@@ -434,9 +435,12 @@ export function getUpcoming(state, today) {
     if (e.date) e.dday = ddayInfo(e.date, t);
     list.push(e);
   };
-  // 오늘 일정·할 일
+  // 오늘 일정·할 일 (v1.2.8: 오늘을 걸쳐 있는 연속 일정도 오늘 일정으로 보여 준다)
   for (const ev of state.events) {
-    if (ev.date === t && !ev.done) push({ id: ev.id, type: 'event', title: ev.title, date: t, time: ev.time || null, sub: ev.kind === 'todo' ? '할 일' : '일정', owner: ev.owner || 'shared' });
+    if (ev.done || !eventCovers(ev, t)) continue;
+    const multi = eventSpanDays(ev) >= 2;
+    const range = multi ? `${String(ev.date).slice(5).replace('-', '/')}~${String(eventEndDate(ev)).slice(5).replace('-', '/')}` : '';
+    push({ id: ev.id, type: 'event', title: ev.title, date: t, time: ev.time || null, sub: multi ? `${range} ${ev.kind === 'todo' ? '할 일' : '일정'}` : (ev.kind === 'todo' ? '할 일' : '일정'), owner: ev.owner || 'shared' });
   }
   // 고정·구독 결제일 / 만기 / 해지
   for (const r of state.recurring) {

@@ -60,26 +60,30 @@ const SRC_LABEL = { official: '제품 기준', standard: '보통 주기', custom
 const SRC_TONE = { official: 'ok', standard: 'muted', custom: 'accent' };
 
 // ── 완료 처리 ───────────────────────────────
-function completeApplianceTask(state, applianceId, taskId) {
+// v1.2.8 — 완료 처리를 '되돌리기 토큰'으로 나눈다: 적용(apply) → 토큰, 되돌리기(undo) → 이전 nextDue·로그 복원.
+//  홈 '임박' 시트의 ○↔✓ 토글은 토큰을 기억했다가 체크 해제 때 그 토큰만 되돌린다(다른 항목·다른 기기 변경을 덮어쓰지 않음).
+function applyApplianceTask(state, applianceId, taskId) {
   const ap = state.appliances.find(a => a.id === applianceId);
-  if (!ap) return;
+  if (!ap) return null;
   const tk = (ap.tasks || []).find(t => t.id === taskId);
-  if (!tk) return;
-  if (!tk.cycle_days) { toast('주기가 미확인 — 먼저 주기를 설정해 주세요'); return; }
+  if (!tk) return null;
+  if (!tk.cycle_days) { toast('주기가 미확인 — 먼저 주기를 설정해 주세요'); return null; }
   const t = todayKST();
-  const prev = { last: tk.last_done_on, next: tk.next_due_on };
+  const token = { kind: 'ap', applianceId: ap.id, taskId: tk.id, prevLast: tk.last_done_on, prevNext: tk.next_due_on, logId: null, doneOn: t };
   tk.last_done_on = t;
   tk.next_due_on = nextDueFrom(tk.cycle_days, tk.season_month || null, t);
   const log = { id: uid('al'), appliance_id: ap.id, task_id: tk.id, task_name: tk.name, done_on: t, cost: null, vendor: null, memo: null, done_by: 'local' };
   state.appliance_logs.push(log);
+  token.logId = log.id; token.nextDue = tk.next_due_on;
+  token.label = `${ap.kind} · ${tk.name}`;
   store().save('ap-done');
-  toast(`${ap.kind} · ${tk.name} 완료 — 다음 ${tk.next_due_on}`, { action: '되돌리기', onAction: () => { const s2 = store(); const a2 = s2.state.appliances.find(a => a.id === applianceId); const t2 = a2 && (a2.tasks || []).find(x => x.id === taskId); if (t2) { t2.last_done_on = prev.last; t2.next_due_on = prev.next; } s2.state.appliance_logs = s2.state.appliance_logs.filter(l => l.id !== log.id); s2.save('undo'); } });
+  return token;
 }
-function completeConsumableCycle(state, consId) {
+function applyConsumableCycle(state, consId) {
   const c = state.consumables.find(x => x.id === consId);
-  if (!c) return;
+  if (!c) return null;
   const t = todayKST();
-  const prev = { last: c.last_replaced_on, next: c.next_due_on };
+  const token = { kind: 'cons', id: c.id, prevLast: c.last_replaced_on, prevNext: c.next_due_on, prevVersion: c.product_version, prevHistoryLen: (c.product_history || []).length, logId: null, doneOn: t };
   c.last_replaced_on = t;
   c.next_due_on = nextDueFrom(c.cycle_days, null, t);
   c.product_version = c.product_version || 1;
@@ -90,23 +94,74 @@ function completeConsumableCycle(state, consId) {
   }
   const log = { id: uid('cl'), consumable_id: c.id, action: 'replace', qty: null, version: c.product_version, logged_on: t, logged_by: 'local' };
   state.consumable_logs.push(log);
+  token.logId = log.id; token.nextDue = c.next_due_on;
+  token.label = c.name;
   store().save('cons-done');
-  toast(`${c.name} 완료 — 다음 ${c.next_due_on}`, { action: '되돌리기', onAction: () => { const s2 = store(); const c2 = s2.state.consumables.find(x => x.id === consId); if (c2) { c2.last_replaced_on = prev.last; c2.next_due_on = prev.next; } s2.state.consumable_logs = s2.state.consumable_logs.filter(l => l.id !== log.id); s2.save('undo'); } });
+  return token;
 }
-function completeHomeCare(state, hcId) {
+function applyHomeCare(state, hcId) {
   const hc = state.home_care.find(x => x.id === hcId);
-  if (!hc) return;
+  if (!hc) return null;
   const t = todayKST();
-  const prev = { last: hc.last_done_on, next: hc.next_due_on };
+  const token = { kind: 'hc', id: hc.id, prevLast: hc.last_done_on, prevNext: hc.next_due_on, prevLastBy: hc.last_done_by, logId: null, doneOn: t };
   hc.last_done_on = t;
   hc.last_done_by = 'local';
   hc.next_due_on = nextDueFrom(hc.cycle_days, null, t);
   const log = { id: uid('hl'), task_id: hc.id, group_name: hc.group_name, name: hc.name, done_on: t, done_by: 'local', memo: null };
   state.home_care_logs.push(log);
-  store().save('hc-done');
+  token.logId = log.id; token.nextDue = hc.next_due_on;
   // v1.2.7: 분류 이름이 항목 이름에 이미 들어 있으면(분리수거 · 분리수거 배출) 한 번만 보여 준다 (engine 제목과 같은 규칙)
-  const hcTitle = (hc.group_name && !String(hc.name || '').startsWith(String(hc.group_name)) ? `${hc.group_name} · ` : '') + hc.name;
-  toast(`${hcTitle} 완료 — 다음 ${hc.next_due_on}`, { action: '되돌리기', onAction: () => { const s2 = store(); const h2 = s2.state.home_care.find(x => x.id === hcId); if (h2) { h2.last_done_on = prev.last; h2.next_due_on = prev.next; } s2.state.home_care_logs = s2.state.home_care_logs.filter(l => l.id !== log.id); s2.save('undo'); } });
+  token.label = (hc.group_name && !String(hc.name || '').startsWith(String(hc.group_name)) ? `${hc.group_name} · ` : '') + hc.name;
+  store().save('hc-done');
+  return token;
+}
+
+// v1.2.8 — 토큰 되돌리기: 체크한 그 로그 한 줄만 지우고 이전 last/next 값을 복원한다.
+export function undoCareComplete(token) {
+  const st = window.__rakhome && window.__rakhome.store;
+  if (!st || !token) return false;
+  const state = st.state;
+  let ok = false;
+  if (token.kind === 'hc') {
+    const h = (state.home_care || []).find(x => x.id === token.id);
+    if (h) {
+      h.last_done_on = token.prevLast; h.next_due_on = token.prevNext; h.last_done_by = token.prevLastBy;
+      state.home_care_logs = (state.home_care_logs || []).filter(l => l.id !== token.logId);
+      ok = true;
+    }
+  } else if (token.kind === 'cons') {
+    const c = (state.consumables || []).find(x => x.id === token.id);
+    if (c) {
+      c.last_replaced_on = token.prevLast; c.next_due_on = token.prevNext;
+      if (token.prevVersion !== undefined) c.product_version = token.prevVersion;
+      if (c.product_history && token.prevHistoryLen !== undefined) c.product_history = c.product_history.slice(0, token.prevHistoryLen);
+      state.consumable_logs = (state.consumable_logs || []).filter(l => l.id !== token.logId);
+      ok = true;
+    }
+  } else if (token.kind === 'ap') {
+    const a = (state.appliances || []).find(x => x.id === token.applianceId);
+    const t2 = a && (a.tasks || []).find(x => x.id === token.taskId);
+    if (t2) { t2.last_done_on = token.prevLast; t2.next_due_on = token.prevNext; ok = true; }
+    state.appliance_logs = (state.appliance_logs || []).filter(l => l.id !== token.logId);
+  }
+  if (ok) st.save('undo');
+  return ok;
+}
+
+function completeApplianceTask(state, applianceId, taskId) {
+  const token = applyApplianceTask(state, applianceId, taskId);
+  if (!token) return;
+  toast(`${token.label} 완료 — 다음 ${token.nextDue}`, { action: '되돌리기', onAction: () => undoCareComplete(token) });
+}
+function completeConsumableCycle(state, consId) {
+  const token = applyConsumableCycle(state, consId);
+  if (!token) return;
+  toast(`${token.label} 완료 — 다음 ${token.nextDue}`, { action: '되돌리기', onAction: () => undoCareComplete(token) });
+}
+function completeHomeCare(state, hcId) {
+  const token = applyHomeCare(state, hcId);
+  if (!token) return;
+  toast(`${token.label} 완료 — 다음 ${token.nextDue}`, { action: '되돌리기', onAction: () => undoCareComplete(token) });
 }
 
 // v1.2.7 — 홈 '임박' 시트 등 다른 화면에서도 같은 케어 완료 처리를 바로 쓸 수 있는 공용 진입점.
@@ -140,6 +195,32 @@ export function completeCare(careKey, ref = null) {
     return true;
   }
   return false;
+}
+
+// v1.2.8 — 홈 '임박' 시트 ○↔✓ 토글 전용: 완료(토스트 없음) → 토큰 반환, 되돌리기 → undoCareComplete.
+export function toggleCareDone(careKey, ref = null) {
+  const st = window.__rakhome && window.__rakhome.store;
+  if (!st) return null;
+  const state = st.state;
+  const k = String(careKey || '');
+  if (k.startsWith('hc-')) {
+    const id = k.slice(3);
+    if (!(state.home_care || []).some(x => x.id === id)) return null;
+    return applyHomeCare(state, id);
+  }
+  if (k.startsWith('cons-')) {
+    const id = k.slice(5);
+    if (!(state.consumables || []).some(x => x.id === id)) return null;
+    return applyConsumableCycle(state, id);
+  }
+  if (k.startsWith('ap-')) {
+    const tid = k.slice(3);
+    const ap = (state.appliances || []).find(a => a.id === ref && (a.tasks || []).some(t => t.id === tid))
+      || (state.appliances || []).find(a => (a.tasks || []).some(t => t.id === tid));
+    if (!ap) return null;
+    return applyApplianceTask(state, ap.id, tid);
+  }
+  return null;
 }
 
 // ── 소진 예상일 ───────────────────────────────
