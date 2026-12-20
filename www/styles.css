@@ -433,6 +433,25 @@ html[data-theme="dark"] .cal-cell.ovul-day { background: rgba(167, 139, 250, .16
 .widget-dotline { display: flex; flex-wrap: wrap; gap: 4px; }
 .widget-chip { font-size: 10.5px; font-weight: 800; padding: 2px 6px; border-radius: 6px; background: var(--accent-soft); color: var(--accent-text); }
 html[data-theme="dark"] .widget-preview.w-light .widget-chip { color: #B43F48; background: rgba(201, 74, 83, .12); }
+/* v1.2.6 — ④ 4×4 월간 달력 + 이번 주 위젯 미리보기 */
+.widget-month { display: flex; flex-direction: column; gap: 4px; }
+.wm-head { font-size: 13.5px; font-weight: 800; color: var(--accent-text); line-height: 1.25; }
+.wm-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+.wm-wd { text-align: center; font-size: 10px; font-weight: 700; color: var(--muted); line-height: 1.4; }
+.wm-wd.sun, .wm-day.sun { color: #C94A53; }
+.wm-wd.sat, .wm-day.sat { color: #2563EB; }
+.wm-day { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 21px; font-size: 11px; font-weight: 700; line-height: 1.1; }
+.wm-day.out { opacity: .38; }
+.wm-day.today { background: var(--accent); color: var(--accent-fg); border-radius: 9px; }
+.wm-dot { display: block; width: 4px; height: 4px; border-radius: 50%; margin-top: 1px; background: transparent; }
+.wm-dot.on { background: var(--accent); }
+.wm-day.today .wm-dot.on { background: var(--accent-fg); }
+.wm-week-head { font-size: 11px; font-weight: 800; color: var(--accent-text); margin-top: 2px; }
+.wm-ev { font-size: 11px; font-weight: 600; line-height: 1.45; }
+.wm-ev-date { font-weight: 800; color: var(--accent-text); margin-right: 5px; }
+.widget-preview.w-light .wm-head, .widget-preview.w-light .wm-week-head, .widget-preview.w-light .wm-ev-date { color: #B43F48; }
+.widget-preview.w-dark .wm-head, .widget-preview.w-dark .wm-week-head, .widget-preview.w-dark .wm-ev-date { color: #F07178; }
+.widget-preview.w-dark .wm-day.today { color: #1A1012; }
 
 /* ── 부부 히어로 카드 (비공개 사진) ─────────────────────────────── */
 .couple-hero { position: relative; height: 144px; border-radius: 12px; overflow: hidden; border: 1px solid var(--accent-line); background: var(--card); display: block; width: 100%; padding: 0; text-align: left; color: inherit; font: inherit; cursor: pointer; }

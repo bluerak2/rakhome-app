@@ -233,11 +233,12 @@ public class MainActivity extends BridgeActivity {
           .putString(RakHomeWidgetProvider.KEY_PAYLOAD, json)
           .putLong(RakHomeWidgetProvider.KEY_UPDATED_AT, System.currentTimeMillis())
           .apply();
-        // v1.2.3: 위젯 3종 Provider 전부 즉시 다시 그린다.
+        // v1.2.3: 위젯 3종 Provider 전부 즉시 다시 그린다. (v1.2.6: ④ 월간 달력 추가 — 4종)
         act.runOnUiThread(() -> {
           try { RakHomeWidgetProvider.updateAll(act); } catch (Exception e) {}
           try { RakHomeScheduleWidgetProvider.updateAll(act); } catch (Exception e) {}
           try { RakHomeDdayWidgetProvider.updateAll(act); } catch (Exception e) {}
+          try { RakHomeMonthWidgetProvider.updateAll(act); } catch (Exception e) {}
         });
         return "ok";
       } catch (Exception e) {

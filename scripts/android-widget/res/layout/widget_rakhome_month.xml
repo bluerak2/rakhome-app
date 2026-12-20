@@ -1,0 +1,1737 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 락홈 v1.2.6 — ④ 4×4 월간 달력 + 이번 주 위젯 (RakHomeMonthWidgetProvider)
+     · 상단: '2026년 12월' 헤더(포인트 색) + 요일 행(일~토 · 일요일 코랄/빨강 · 토요일 블루)
+     · 중간: 고정 6행 × 7열 그리드(42칸) — 날짜 숫자 · 오늘은 둥근 포인트 배경(mw_d[idx]) · 일정 있는 날은 날짜 아래 색 점(mw_dot[idx], '•')
+     · 구분선은 @RemoteView 인 <FrameLayout 1dp> (android.view.View 금지 → "위젯을 추가할 수 없습니다." 방지)
+     · 하단: '이번 주' 헤더 + 이번 주 실제 일정 텍스트(최대 6줄, 없으면 '이번 주 일정이 없습니다' 한 줄) + '오늘 지출 · 남은 생활비' + '+ 빠른 입력' 알약
+     · 기본 문구는 중립 예시(12월 샘플 달력 · 예시 일정)만 둔다. 실제 값은 JS payload.month 로 채운다. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/mw_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:paddingStart="12dp"
+        android:paddingEnd="12dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="9dp">
+
+        <!-- 헤더: 2026년 12월 -->
+        <TextView
+            android:id="@+id/mw_head"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/widget_month_head_default"
+            android:textColor="@color/widget_rakhome_accent_text"
+            android:textSize="13.5sp"
+            android:textStyle="bold"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:autoSizeTextType="uniform"
+            android:autoSizeMinTextSize="10sp"
+            android:autoSizeMaxTextSize="13.5sp"
+            android:autoSizeStepGranularity="0.5sp"
+            android:includeFontPadding="false" />
+
+        <!-- 요일 행: 일 월 화 수 목 금 토 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:orientation="horizontal"
+            android:baselineAligned="false">
+
+                <TextView
+                    android:id="@+id/mw_wd0"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="@string/widget_month_w0"
+                    android:textColor="@color/widget_rakhome_sun"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold"
+                    android:maxLines="1"
+                    android:includeFontPadding="false" />
+                <TextView
+                    android:id="@+id/mw_wd1"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="@string/widget_month_w1"
+                    android:textColor="@color/widget_rakhome_muted"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold"
+                    android:maxLines="1"
+                    android:includeFontPadding="false" />
+                <TextView
+                    android:id="@+id/mw_wd2"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="@string/widget_month_w2"
+                    android:textColor="@color/widget_rakhome_muted"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold"
+                    android:maxLines="1"
+                    android:includeFontPadding="false" />
+                <TextView
+                    android:id="@+id/mw_wd3"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="@string/widget_month_w3"
+                    android:textColor="@color/widget_rakhome_muted"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold"
+                    android:maxLines="1"
+                    android:includeFontPadding="false" />
+                <TextView
+                    android:id="@+id/mw_wd4"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="@string/widget_month_w4"
+                    android:textColor="@color/widget_rakhome_muted"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold"
+                    android:maxLines="1"
+                    android:includeFontPadding="false" />
+                <TextView
+                    android:id="@+id/mw_wd5"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="@string/widget_month_w5"
+                    android:textColor="@color/widget_rakhome_muted"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold"
+                    android:maxLines="1"
+                    android:includeFontPadding="false" />
+                <TextView
+                    android:id="@+id/mw_wd6"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:text="@string/widget_month_w6"
+                    android:textColor="@color/widget_rakhome_sat"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold"
+                    android:maxLines="1"
+                    android:includeFontPadding="false" />
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/mw_div1"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="3dp"
+            android:background="@color/widget_rakhome_divider" />
+
+        <!-- 달력 그리드: 고정 6행 × 7열 = 42칸 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:layout_marginTop="2dp"
+            android:orientation="vertical"
+            android:baselineAligned="false">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:orientation="horizontal"
+                android:baselineAligned="false">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d0"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="29"
+                        android:textColor="@color/widget_rakhome_muted"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot0"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d1"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="30"
+                        android:textColor="@color/widget_rakhome_muted"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot1"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d2"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="1"
+                        android:textColor="@color/widget_rakhome_ink"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot2"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d3"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="2"
+                        android:textColor="@color/widget_rakhome_ink"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot3"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d4"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="3"
+                        android:textColor="@color/widget_rakhome_ink"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot4"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d5"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="4"
+                        android:textColor="@color/widget_rakhome_ink"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot5"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d6"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="5"
+                        android:textColor="@color/widget_rakhome_sat"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot6"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:orientation="horizontal"
+                android:baselineAligned="false">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d7"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="6"
+                        android:textColor="@color/widget_rakhome_sun"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot7"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d8"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="7"
+                        android:textColor="@color/widget_rakhome_ink"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot8"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d9"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="8"
+                        android:textColor="@color/widget_rakhome_ink"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot9"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d10"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="9"
+                        android:textColor="@color/widget_rakhome_ink"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot10"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d11"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="10"
+                        android:textColor="@color/widget_rakhome_ink"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot11"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d12"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="11"
+                        android:textColor="@color/widget_rakhome_ink"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot12"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d13"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="12"
+                        android:textColor="@color/widget_rakhome_sat"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot13"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:orientation="horizontal"
+                android:baselineAligned="false">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d14"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="13"
+                        android:textColor="@color/widget_rakhome_sun"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot14"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d15"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="14"
+                        android:textColor="@color/widget_rakhome_ink"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot15"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d16"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="15"
+                        android:textColor="@color/widget_rakhome_ink"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot16"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d17"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="16"
+                        android:textColor="@color/widget_rakhome_ink"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot17"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d18"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="17"
+                        android:textColor="@color/widget_rakhome_ink"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot18"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d19"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="18"
+                        android:textColor="@color/widget_rakhome_ink"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot19"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d20"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="19"
+                        android:textColor="@color/widget_rakhome_sat"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot20"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:orientation="horizontal"
+                android:baselineAligned="false">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d21"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="20"
+                        android:textColor="@color/widget_rakhome_today_ink"
+                        android:background="@drawable/widget_today"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot21"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d22"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="21"
+                        android:textColor="@color/widget_rakhome_ink"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot22"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d23"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="22"
+                        android:textColor="@color/widget_rakhome_ink"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot23"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="•"
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d24"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="23"
+                        android:textColor="@color/widget_rakhome_ink"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot24"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d25"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="24"
+                        android:textColor="@color/widget_rakhome_ink"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot25"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d26"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="25"
+                        android:textColor="@color/widget_rakhome_ink"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot26"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="•"
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d27"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="26"
+                        android:textColor="@color/widget_rakhome_sat"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot27"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:orientation="horizontal"
+                android:baselineAligned="false">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d28"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="27"
+                        android:textColor="@color/widget_rakhome_sun"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot28"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d29"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="28"
+                        android:textColor="@color/widget_rakhome_ink"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot29"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d30"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="29"
+                        android:textColor="@color/widget_rakhome_ink"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot30"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d31"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="30"
+                        android:textColor="@color/widget_rakhome_ink"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot31"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d32"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="31"
+                        android:textColor="@color/widget_rakhome_ink"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot32"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d33"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="1"
+                        android:textColor="@color/widget_rakhome_muted"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot33"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d34"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="2"
+                        android:textColor="@color/widget_rakhome_muted"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot34"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+            </LinearLayout>
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:orientation="horizontal"
+                android:baselineAligned="false">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d35"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="3"
+                        android:textColor="@color/widget_rakhome_muted"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot35"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d36"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="4"
+                        android:textColor="@color/widget_rakhome_muted"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot36"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d37"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="5"
+                        android:textColor="@color/widget_rakhome_muted"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot37"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d38"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="6"
+                        android:textColor="@color/widget_rakhome_muted"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot38"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d39"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="7"
+                        android:textColor="@color/widget_rakhome_muted"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot39"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d40"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="8"
+                        android:textColor="@color/widget_rakhome_muted"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot40"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="match_parent"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:gravity="center_horizontal|center_vertical"
+                    android:baselineAligned="false">
+
+                    <TextView
+                        android:id="@+id/mw_d41"
+                        android:layout_width="24dp"
+                        android:layout_height="18dp"
+                        android:gravity="center"
+                        android:text="9"
+                        android:textColor="@color/widget_rakhome_muted"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+
+                    <TextView
+                        android:id="@+id/mw_dot41"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text=""
+                        android:textColor="@color/widget_rakhome_accent_text"
+                        android:textSize="9sp"
+                        android:textStyle="bold"
+                        android:maxLines="1"
+                        android:includeFontPadding="false" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <FrameLayout
+            android:id="@+id/mw_div2"
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="2dp"
+            android:background="@color/widget_rakhome_divider" />
+
+        <!-- 이번 주 -->
+        <TextView
+            android:id="@+id/mw_week_head"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/widget_month_week_head"
+            android:textColor="@color/widget_rakhome_accent_text"
+            android:textSize="10.5sp"
+            android:textStyle="bold"
+            android:maxLines="1"
+            android:includeFontPadding="false" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="1dp"
+            android:orientation="vertical"
+            android:baselineAligned="false">
+
+            <TextView
+                android:id="@+id/mw_ev1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="1dp"
+                android:paddingBottom="1dp"
+                android:text="@string/widget_month_ex1"
+                android:textColor="@color/widget_rakhome_ink"
+                android:textSize="10.5sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="8sp"
+                android:autoSizeMaxTextSize="10.5sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:includeFontPadding="false" />
+            <TextView
+                android:id="@+id/mw_ev2"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="1dp"
+                android:paddingBottom="1dp"
+                android:text="@string/widget_month_ex2"
+                android:textColor="@color/widget_rakhome_ink"
+                android:textSize="10.5sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="8sp"
+                android:autoSizeMaxTextSize="10.5sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:includeFontPadding="false" />
+            <TextView
+                android:id="@+id/mw_ev3"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="1dp"
+                android:paddingBottom="1dp"
+                android:text=""
+                android:textColor="@color/widget_rakhome_ink"
+                android:textSize="10.5sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="8sp"
+                android:autoSizeMaxTextSize="10.5sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:includeFontPadding="false"
+                android:visibility="gone" />
+            <TextView
+                android:id="@+id/mw_ev4"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="1dp"
+                android:paddingBottom="1dp"
+                android:text=""
+                android:textColor="@color/widget_rakhome_ink"
+                android:textSize="10.5sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="8sp"
+                android:autoSizeMaxTextSize="10.5sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:includeFontPadding="false"
+                android:visibility="gone" />
+            <TextView
+                android:id="@+id/mw_ev5"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="1dp"
+                android:paddingBottom="1dp"
+                android:text=""
+                android:textColor="@color/widget_rakhome_ink"
+                android:textSize="10.5sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="8sp"
+                android:autoSizeMaxTextSize="10.5sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:includeFontPadding="false"
+                android:visibility="gone" />
+            <TextView
+                android:id="@+id/mw_ev6"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="1dp"
+                android:paddingBottom="1dp"
+                android:text=""
+                android:textColor="@color/widget_rakhome_ink"
+                android:textSize="10.5sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="8sp"
+                android:autoSizeMaxTextSize="10.5sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:includeFontPadding="false"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/mw_week_empty"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:paddingTop="1dp"
+                android:paddingBottom="1dp"
+                android:text="@string/widget_month_week_empty"
+                android:textColor="@color/widget_rakhome_muted"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="8sp"
+                android:autoSizeMaxTextSize="10.5sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:includeFontPadding="false"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- footer: 오늘 지출 · 남은 생활비 + '+ 빠른 입력' -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:baselineAligned="false">
+
+            <TextView
+                android:id="@+id/mw_foot"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/widget_month_foot"
+                android:textColor="@color/widget_rakhome_muted"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:autoSizeTextType="uniform"
+                android:autoSizeMinTextSize="8sp"
+                android:autoSizeMaxTextSize="10.5sp"
+                android:autoSizeStepGranularity="0.5sp"
+                android:includeFontPadding="false" />
+
+            <TextView
+                android:id="@+id/mw_quick"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/widget_pill"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:paddingTop="3dp"
+                android:paddingBottom="3dp"
+                android:text="@string/widget_month_quick"
+                android:textColor="@color/widget_rakhome_accent_text"
+                android:textSize="10sp"
+                android:textStyle="bold"
+                android:maxLines="1"
+                android:includeFontPadding="false" />
+        </LinearLayout>
+    </LinearLayout>
+</FrameLayout>

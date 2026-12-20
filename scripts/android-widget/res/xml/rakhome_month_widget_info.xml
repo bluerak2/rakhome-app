@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 락홈 v1.2.6 — ④ 4×4 월간 달력 + 이번 주 위젯 정보 (RakHomeMonthWidgetProvider)
+     · targetCellWidth/Height 4×4 (Android 12+) · minWidth 250dp · minHeight 220dp · 30분(1800000ms) 주기 갱신
+     · previewLayout: 삼성 One UI 위젯 목록에서 실제 4×4 달력 카드 모양(중립 12월 샘플)으로 미리 보인다 -->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="250dp"
+    android:minHeight="220dp"
+    android:minResizeWidth="180dp"
+    android:minResizeHeight="180dp"
+    android:targetCellWidth="4"
+    android:targetCellHeight="4"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="1800000"
+    android:initialLayout="@layout/widget_rakhome_month"
+    android:previewLayout="@layout/widget_rakhome_month"
+    android:widgetCategory="home_screen"
+    android:description="@string/widget_month_description" />

@@ -14,7 +14,7 @@ import android.widget.RemoteViews;
 import org.json.JSONObject;
 
 /**
- * 락홈 v1.2.5 — ② 2×2 남은 생활비 · 예산 위젯 (기존 클래스명 유지 — 설치된 위젯 호환 100%).
+ * 락홈 v1.2.6 — ② 2×2 남은 생활비 · 예산 위젯 (기존 클래스명 유지 — 설치된 위젯 호환 100%).
  *
  * · 라벨(이번 달 남은 생활비) → 큰 금액(남은 생활비) → 실제 Android ProgressBar 가로 예산 게이지
  *   → 2줄(예산 145만 · 22% / 하루 9.4만).
@@ -23,7 +23,7 @@ import org.json.JSONObject;
  * · 색은 앱의 테마(라이트/다크)와 포인트 색(코랄/에메랄드)을 따른다.
  * · 위젯 어디를 눌러도 락홈 앱이 열린다.
  * · 이 클래스의 공용 헬퍼(readPayload·text·색·pillDrawable·attachLaunchClick 등)는
- *   RakHomeScheduleWidgetProvider(4×2 다가오는 4일) · RakHomeDdayWidgetProvider(2×2 임박 D-day)가 함께 쓴다.
+ *   RakHomeScheduleWidgetProvider(4×2 다가오는 4일) · RakHomeDdayWidgetProvider(2×2 임박 D-day) · RakHomeMonthWidgetProvider(4×4 월간 달력)가 함께 쓴다.
  */
 public class RakHomeWidgetProvider extends AppWidgetProvider {
 
@@ -50,6 +50,11 @@ public class RakHomeWidgetProvider extends AppWidgetProvider {
   public static final int LIGHT_CORAL = 0xFFC94A53;
   public static final int LIGHT_CORAL_TEXT = 0xFFB43F48;
   public static final int LIGHT_EMERALD = 0xFF047857;
+  // v1.2.6 — ④ 월간 달력: 일요일(코랄/빨강) · 토요일(블루) · 오늘 알약 위 글자색
+  public static final int DARK_SUN = 0xFFF07178;
+  public static final int DARK_SAT = 0xFF60A5FA;
+  public static final int LIGHT_SUN = 0xFFC94A53;
+  public static final int LIGHT_SAT = 0xFF2563EB;
 
   @Override
   public void onUpdate(Context context, AppWidgetManager appWidgetManager, int[] appWidgetIds) {
@@ -114,6 +119,11 @@ public class RakHomeWidgetProvider extends AppWidgetProvider {
     if (dark) return emerald ? DARK_EMERALD : DARK_CORAL;
     return emerald ? LIGHT_EMERALD : LIGHT_CORAL_TEXT;
   }
+
+  // v1.2.6 — ④ 월간 달력 보조 색 (일요일 코랄/빨강 · 토요일 블루 · 오늘 알약 위 글자색)
+  public static int sunColor(boolean dark) { return dark ? DARK_SUN : LIGHT_SUN; }
+  public static int satColor(boolean dark) { return dark ? DARK_SAT : LIGHT_SAT; }
+  public static int todayInkColor(boolean dark) { return dark ? 0xFF121418 : 0xFFFFFFFF; }
 
   public static int rootBgResource(boolean dark) {
     return dark ? R.drawable.widget_bg_dark : R.drawable.widget_bg_light;

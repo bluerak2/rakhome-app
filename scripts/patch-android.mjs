@@ -101,10 +101,12 @@ try {
   }
   // v1.2.3: 홈 화면 네이티브 위젯(AppWidgetProvider) 3종 등록 — 삼성 One UI 위젯 목록에 '락홈 3'(3개)으로 나타난다.
   //   ① 4×2 다가오는 4일 · ② 2×2 남은 생활비 (RakHomeWidgetProvider — 기존 클래스명 유지) · ③ 2×2 임박 D-day
+  // v1.2.6: ④ 4×4 월간 달력 (RakHomeMonthWidgetProvider) 추가 → 위젯 목록 '락홈 4'
   const widgetReceivers = [
     { name: 'RakHomeWidgetProvider', label: '락홈 · 남은 생활비', info: '@xml/rakhome_widget_info' },
     { name: 'RakHomeScheduleWidgetProvider', label: '락홈 · 다가오는 4일', info: '@xml/rakhome_schedule_widget_info' },
     { name: 'RakHomeDdayWidgetProvider', label: '락홈 · 임박 D-day', info: '@xml/rakhome_dday_widget_info' },
+    { name: 'RakHomeMonthWidgetProvider', label: '락홈 · 월간 달력', info: '@xml/rakhome_month_widget_info' },
   ];
   let widgetBlocks = '';
   for (const wr of widgetReceivers) {
@@ -125,7 +127,7 @@ try {
   }
   if (manifestDirty) {
     fs.writeFileSync(manifestPath, manifest, 'utf-8');
-    console.log('Patched AndroidManifest.xml (permissions + notify receivers + roundIcon + widget receivers x3)');
+    console.log('Patched AndroidManifest.xml (permissions + notify receivers + roundIcon + widget receivers x4)');
   }
 } catch (e) { console.warn('AndroidManifest patch skipped:', e.message); }
 
@@ -186,7 +188,7 @@ try {
     const pkg = pm ? pm[1] : 'app.rakhome.couple';
     fs.writeFileSync(mainJava, fs.readFileSync(tplPath, 'utf-8').replace(/__PACKAGE__/g, pkg), 'utf-8');
     console.log('Patched MainActivity.java (file picker copy-to-cache + background executor + RakHomeSave/RakHomeNotify/RakHomeWidget/DownloadListener) package', pkg);
-    for (const tpl of ['RakHomeNotifyReceiver.rakhome.java', 'RakHomeNotifyBoot.rakhome.java', 'RakHomeWidgetProvider.rakhome.java', 'RakHomeScheduleWidgetProvider.rakhome.java', 'RakHomeDdayWidgetProvider.rakhome.java']) {
+    for (const tpl of ['RakHomeNotifyReceiver.rakhome.java', 'RakHomeNotifyBoot.rakhome.java', 'RakHomeWidgetProvider.rakhome.java', 'RakHomeScheduleWidgetProvider.rakhome.java', 'RakHomeDdayWidgetProvider.rakhome.java', 'RakHomeMonthWidgetProvider.rakhome.java']) {
       const p = path.join(root, 'scripts', tpl);
       if (fs.existsSync(p)) {
         const outName = tpl.replace('.rakhome.java', '.java');

@@ -11,4 +11,8 @@
     <color name="widget_rakhome_accent">#C94A53</color>
     <color name="widget_rakhome_accent_text">#B43F48</color>
     <color name="widget_rakhome_accent_soft">#FAEDED</color>
+    <!-- v1.2.6 ④ 월간 달력: 일요일 코랄/빨강 · 토요일 블루 · 오늘 알약 위 글자색 -->
+    <color name="widget_rakhome_sun">#C94A53</color>
+    <color name="widget_rakhome_sat">#2563EB</color>
+    <color name="widget_rakhome_today_ink">#FFFFFF</color>
 </resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 락홈 v1.2.6 — ④ 월간 달력 '오늘' 날짜 알약 배경(다크 + 코랄) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="#F07178" />
+    <corners android:radius="16dp" />
+</shape>

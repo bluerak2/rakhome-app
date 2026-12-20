@@ -1,11 +1,11 @@
-// 락홈 v1.2.5 — Android 홈 화면 위젯 3종 동기화 (window.RakHomeWidget 브리지)
-//  ① 4×2 다가오는 4일 (RakHomeScheduleWidgetProvider) · ② 2×2 남은 생활비·예산 (RakHomeWidgetProvider) · ③ 2×2 임박 D-day (RakHomeDdayWidgetProvider)
-// · 앱 시작 · 저장/데이터 변경 · 테마 변경 때 0.8초 debounce 로 요약 JSON 을 네이티브 위젯 3종에 푸시한다.
+// 락홈 v1.2.6 — Android 홈 화면 위젯 4종 동기화 (window.RakHomeWidget 브리지)
+//  ① 4×2 다가오는 4일 (RakHomeScheduleWidgetProvider) · ② 2×2 남은 생활비·예산 (RakHomeWidgetProvider) · ③ 2×2 임박 D-day (RakHomeDdayWidgetProvider) · ④ 4×4 월간 달력 (RakHomeMonthWidgetProvider)
+// · 앱 시작 · 저장/데이터 변경 · 테마 변경 때 0.8초 debounce 로 요약 JSON 을 네이티브 위젯 4종에 푸시한다.
 // · 웹(PWA)에는 브리지가 없으므로 아무 것도 하지 않는다.
 // · 보내는 값은 일정·D-day 제목, 금액, 테마·포인트 색뿐이며 계좌번호 같은 금융 식별 정보는 넣지 않는다.
 import { todayKST, addDays, weekdayKR, fmtWon, fmtMan, memberName } from './util.js';
 import { getHomeSummary, getUpcoming, LEAVE_KIND_LABEL } from './engine.js';
-import { compactWidgetTitle, widgetDedupeTitle } from './widgets.js';
+import { compactWidgetTitle, widgetDedupeTitle, buildWidgetMonth } from './widgets.js';
 
 export const WIDGET_SYNC_DEBOUNCE_MS = 800;
 export const WIDGET_PAYLOAD_VERSION = 1;
@@ -91,6 +91,7 @@ export function buildWidgetPayload(state, opts = {}) {
       budgetTotal: 0, budgetPct: 0, dailyRemain: 0,
       budgetLine1: '예산 —', budgetLine2: '하루 —',
       ddays: [],
+      month: buildWidgetMonth(state || {}, today),
       scheduleFoot: '오늘 지출 0원 · 남은 생활비 —원',
     };
   }
@@ -144,6 +145,8 @@ export function buildWidgetPayload(state, opts = {}) {
     .slice(0, 4)
     .map(u => ({ type: u.type, title: compactWidgetTitle(u.title), badge: u.dday.days === 0 ? 'D-day' : `D-${u.dday.days}`, days: u.dday.days }));
   const scheduleFoot = `오늘 지출 ${fmtWon(todaySpend)} · 남은 생활비 ${fmtWon(hs.remaining)}`;
+  // v1.2.6 — ④ 4×4 월간 달력 + 이번 주 텍스트 일정
+  const month = buildWidgetMonth(state, today);
   return {
     v: WIDGET_PAYLOAD_VERSION, updated_at: stampFull, updatedAt, theme, accent, connected: true,
     remaining: hs.remaining, remaining_text: fmtWon(hs.remaining),
@@ -153,7 +156,7 @@ export function buildWidgetPayload(state, opts = {}) {
     rows: [perDayText, ddayText, todayText],
     days, todaySpend, todaySpendText: fmtWon(todaySpend),
     budgetTotal, budgetPct, dailyRemain, budgetLine1, budgetLine2,
-    ddays, scheduleFoot,
+    ddays, month, scheduleFoot,
   };
 }
 

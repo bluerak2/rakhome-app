@@ -30,4 +30,21 @@
     <string name="widget_dday_badge2">D-11</string>
     <string name="widget_dday_empty">임박 항목 없음</string>
     <string name="widget_dday_time">기준 —</string>
+
+    <!-- ④ 4×4 월간 달력 + 이번 주 (RakHomeMonthWidgetProvider · v1.2.6) -->
+    <string name="widget_month_description">락홈 · 월간 달력 — 이번 달 달력과 일정 있는 날 표시, 이번 주 일정을 텍스트로 한눈에</string>
+    <string name="widget_month_head_default">2026년 12월</string>
+    <string name="widget_month_w0">일</string>
+    <string name="widget_month_w1">월</string>
+    <string name="widget_month_w2">화</string>
+    <string name="widget_month_w3">수</string>
+    <string name="widget_month_w4">목</string>
+    <string name="widget_month_w5">금</string>
+    <string name="widget_month_w6">토</string>
+    <string name="widget_month_week_head">이번 주</string>
+    <string name="widget_month_week_empty">이번 주 일정이 없습니다</string>
+    <string name="widget_month_ex1">12/22 (화) 동지</string>
+    <string name="widget_month_ex2">12/25 (금) 크리스마스</string>
+    <string name="widget_month_foot">오늘 지출 — · 남은 생활비 —원</string>
+    <string name="widget_month_quick">+ 빠른 입력</string>
 </resources>

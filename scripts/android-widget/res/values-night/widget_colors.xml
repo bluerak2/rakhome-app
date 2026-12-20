@@ -11,4 +11,8 @@
     <color name="widget_rakhome_accent">#F07178</color>
     <color name="widget_rakhome_accent_text">#F07178</color>
     <color name="widget_rakhome_accent_soft">#362327</color>
+    <!-- v1.2.6 ④ 월간 달력(다크) -->
+    <color name="widget_rakhome_sun">#F07178</color>
+    <color name="widget_rakhome_sat">#60A5FA</color>
+    <color name="widget_rakhome_today_ink">#121418</color>
 </resources>

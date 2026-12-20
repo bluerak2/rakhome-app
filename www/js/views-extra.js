@@ -885,7 +885,7 @@ export function openWidgetsSheet(ctx) {
   const snap = () => buildWidgetSnapshot(store().state);
   const previewHTML = () => {
     const s = snap();
-    const up = s.widgets.upcoming_4x2, bg = s.widgets.budget_2x2, dd = s.widgets.dday_2x2;
+    const up = s.widgets.upcoming_4x2, bg = s.widgets.budget_2x2, dd = s.widgets.dday_2x2, mo = s.widgets.month_4x4;
     const wcls = `widget-preview w-${style}`;
     const w = (extra = '') => style === 'dark' ? wcls : style === 'light' ? wcls : wcls;
     return `<div class="stack wg-keep">
@@ -909,6 +909,17 @@ export function openWidgetsSheet(ctx) {
             <div class="wg-dday-list">${dd.items.length ? dd.items.map(i => `<div class="wg-dday-row"><span class="wg-dday-title">${esc(i.title)}</span><span class="widget-chip">${esc(i.label || '')}</span></div>`).join('') : '<div class="widget-sub">임박 항목 없음</div>'}</div>
             <div class="widget-sub">${esc(s.generated_at)} 기준</div>
           </div></div>
+      </div>
+      <div class="small bold muted wg-title">④ 4×4 월간 달력 · 이번 주</div>
+      <div class="${w()} widget-month" data-widget="month_4x4">
+        <div class="wm-head">${esc(mo.label)}</div>
+        <div class="wm-grid">
+          ${['일', '월', '화', '수', '목', '금', '토'].map((wd, i) => `<span class="wm-wd${i === 0 ? ' sun' : i === 6 ? ' sat' : ''}">${wd}</span>`).join('')}
+          ${mo.days.map(dd => `<span class="wm-day${dd.inMonth ? '' : ' out'}${dd.isToday ? ' today' : ''}${dd.isSun ? ' sun' : ''}${dd.isSat ? ' sat' : ''}">${dd.d}<i class="wm-dot${dd.hasEvent ? ' on' : ''}"></i></span>`).join('')}
+        </div>
+        <div class="wm-week-head">이번 주</div>
+        ${mo.weekEvents.length ? mo.weekEvents.map(ev => `<div class="wm-ev"><span class="wm-ev-date">${esc(ev.dateLabel)}</span>${esc(ev.title)}</div>`).join('') : '<div class="widget-sub">이번 주 일정이 없습니다</div>'}
+        <div class="row between" style="margin-top:6px"><span class="widget-sub">오늘 지출 ${esc(fmtWon(up.today_spent))} · 남은 생활비 ${esc(fmtWon(up.remaining_living))}</span><span class="widget-chip">+ 빠른 입력</span></div>
       </div>
       <div class="tiny muted wg-keep">테마는 위 미리보기 배경만 바꿔요. 위젯 색은 앱의 테마·포인트 색(코랄/에메랄드)을 따릅니다.</div>
     </div>`;
