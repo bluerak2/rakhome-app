@@ -65,9 +65,16 @@ if (fs.existsSync(appGradlePath)) {
   let gradle = fs.readFileSync(appGradlePath, 'utf-8');
   gradle = gradle.replace(/versionCode\s+\d+/, `versionCode ${appVersionCode}`);
   gradle = gradle.replace(/versionName\s+"[^"]+"/, `versionName "${appVersionName}"`);
-  if (!gradle.includes('rakhome-release.p12')) {
-    const signingBlock = `
-    signingConfigs {
+  if (!gradle.includes('signingConfig signingConfigs.release')) {
+    const re = /(buildTypes\s*\{\s*\n\s*release\s*\{\s*\n)/;
+    if (re.test(gradle)) {
+      gradle = gradle.replace(re, "$1            if (file('rakhome-release.p12').exists()) { signingConfig signingConfigs.release }\n");
+    } else {
+      console.warn('WARN: buildTypes.release block not matched for signingConfig');
+    }
+  }
+  if (!gradle.includes('signingConfigs {')) {
+    const signingBlock = `    signingConfigs {
         release {
             if (file('rakhome-release.p12').exists()) {
                 storeFile file('rakhome-release.p12')
@@ -79,13 +86,11 @@ if (fs.existsSync(appGradlePath)) {
         }
     }
     buildTypes {`;
-    gradle = gradle.replace('    buildTypes {', signingBlock);
-  }
-  if (!gradle.includes('signingConfig signingConfigs.release')) {
-    gradle = gradle.replace(
-      'release {',
-      "release {\n            if (file('rakhome-release.p12').exists()) { signingConfig signingConfigs.release }"
-    );
+    if (gradle.includes('    buildTypes {')) {
+      gradle = gradle.replace('    buildTypes {', signingBlock);
+    } else {
+      console.warn('WARN: buildTypes block not matched for signingConfigs');
+    }
   }
   fs.writeFileSync(appGradlePath, gradle, 'utf-8');
   console.log(`Updated app/build.gradle to v${appVersionName} (versionCode ${appVersionCode})`);
