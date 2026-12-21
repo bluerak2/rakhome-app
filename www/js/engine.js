@@ -428,6 +428,102 @@ export function nextPaydayDate(payDay, today) {
   return `${ny}-${String(nmm).padStart(2, '0')}-${String(Math.min(payDay, daysInMonth(ny, nmm))).padStart(2, '0')}`;
 }
 
+// ── v1.2.11: 관리비·결제·만기·해지·리마인더 완료 체크(○↔✓) ──────────────────
+//  · utility_bills: paid:boolean (+ paid_at) — 기존 시드에 없으면 미납(false)으로 동작
+//  · recurring: paid_periods: { 'pay:YYYY-MM-DD': true, 'due:YYYY-MM-DD': true, 'cancel:YYYY-MM-DD': true }
+//    — 결제일(pay_day)은 그 회차 날짜만 완료 처리하고 다음 달 회차는 그대로 남긴다.
+//  · reminders: 기존 done:boolean (+ done_at)
+//  · 달력의 'YYYY-MM 관리비 납부' 일정은 bill_id 또는 제목·날짜가 정확히 같은 경우에만 연결한다(애매한 매칭 금지).
+export const UPCOMING_CHECK_TYPES = ['bill', 'payment', 'maturity', 'cancel', 'reminder'];
+export function isUpcomingCheckType(u) { return !!(u && UPCOMING_CHECK_TYPES.includes(u.type)); }
+function _cleanUpTitle(s) { return String(s == null ? '' : s).replace(/\s+/g, ' ').trim(); }
+function _stampNowKST() { return new Date(Date.now() + 9 * 3600e3).toISOString().replace('T', ' ').slice(0, 16); }
+// 관리비에 연결된 달력 일정: bill_id 가 같거나, bill_id 없이 제목 'YYYY-MM 관리비 납부'+같은 마감일인 일정만
+function _billForEvent(state, ev) {
+  if (!ev || !state) return null;
+  const bills = state.utility_bills || [];
+  if (ev.bill_id) return bills.find(x => x && x.id === ev.bill_id) || null;
+  const t = _cleanUpTitle(ev.title);
+  if (!t) return null;
+  return bills.find(b => b && t === `${b.billing_month} 관리비 납부` && (!b.due_date || ev.date === b.due_date)) || null;
+}
+function _eventsForBill(state, b) {
+  if (!b || !state) return [];
+  return (state.events || []).filter(ev => {
+    if (!ev) return false;
+    if (ev.bill_id) return ev.bill_id === b.id;
+    return _cleanUpTitle(ev.title) === `${b.billing_month} 관리비 납부` && (!b.due_date || ev.date === b.due_date);
+  });
+}
+// 달력 일정 ✓ 토글(event-toggle)이 관리비 납부와 같은 일정이면 관리비 paid 도 함께 맞춘다.
+export function syncBillFromEvent(state, ev) {
+  const b = _billForEvent(state, ev);
+  if (!b) return null;
+  b.paid = !!(ev && ev.done === true);
+  b.paid_at = b.paid ? (ev.done_at || _stampNowKST()) : null;
+  return b;
+}
+export function isBillPaid(state, bill) {
+  if (!bill) return false;
+  if (typeof bill.paid === 'boolean') return bill.paid;
+  // v1.2.10 에서 달력 일정만 체크해 둔 기존 기록도 납부 완료로 존중한다.
+  return _eventsForBill(state, bill).some(ev => ev.done === true);
+}
+export function isRecurringEntryDone(r, type, date) {
+  if (!r || !date) return false;
+  const m = r.paid_periods;
+  if (!m || typeof m !== 'object') return false;
+  if (type === 'payment') return m[`pay:${date}`] === true || m[date] === true;
+  if (type === 'maturity') return m[`due:${date}`] === true;
+  if (type === 'cancel') return m[`cancel:${date}`] === true;
+  return false;
+}
+export function isUpcomingDone(state, u) {
+  if (!u || !state) return false;
+  if (u.type === 'bill') {
+    const b = (state.utility_bills || []).find(x => x && x.id === u.ref);
+    return b ? isBillPaid(state, b) : false;
+  }
+  if (u.type === 'payment' || u.type === 'maturity' || u.type === 'cancel') {
+    const r = (state.recurring || []).find(x => x && x.id === u.ref);
+    return r ? isRecurringEntryDone(r, u.type, u.date) : false;
+  }
+  if (u.type === 'reminder') {
+    const r = (state.reminders || []).find(x => x && x.id === u.ref);
+    return !!(r && r.done === true);
+  }
+  return false;
+}
+// u: getUpcoming() 항목({ id, type, ref, date }) · done=true 체크 / false 해제. 관리비는 연결된 달력 일정도 함께 맞춘다.
+export function setUpcomingDone(state, u, done) {
+  if (!state || !u) return false;
+  const flag = !!done;
+  if (u.type === 'bill') {
+    const b = (state.utility_bills || []).find(x => x && x.id === u.ref);
+    if (!b) return false;
+    b.paid = flag;
+    b.paid_at = flag ? _stampNowKST() : null;
+    for (const ev of _eventsForBill(state, b)) { ev.done = flag; ev.done_at = flag ? b.paid_at : null; }
+    return true;
+  }
+  if (u.type === 'payment' || u.type === 'maturity' || u.type === 'cancel') {
+    const r = (state.recurring || []).find(x => x && x.id === u.ref);
+    if (!r || !u.date) return false;
+    if (!r.paid_periods || typeof r.paid_periods !== 'object') r.paid_periods = {};
+    const key = u.type === 'payment' ? `pay:${u.date}` : u.type === 'maturity' ? `due:${u.date}` : `cancel:${u.date}`;
+    if (flag) r.paid_periods[key] = true; else delete r.paid_periods[key];
+    return true;
+  }
+  if (u.type === 'reminder') {
+    const r = (state.reminders || []).find(x => x && x.id === u.ref);
+    if (!r) return false;
+    r.done = flag;
+    r.done_at = flag ? _stampNowKST() : null;
+    return true;
+  }
+  return false;
+}
+
 export function getUpcoming(state, today) {
   const t = today || todayKST();
   const list = [];
@@ -442,18 +538,19 @@ export function getUpcoming(state, today) {
     const range = multi ? `${String(ev.date).slice(5).replace('-', '/')}~${String(eventEndDate(ev)).slice(5).replace('-', '/')}` : '';
     push({ id: ev.id, type: 'event', title: ev.title, date: t, time: ev.time || null, sub: multi ? `${range} ${ev.kind === 'todo' ? '할 일' : '일정'}` : (ev.kind === 'todo' ? '할 일' : '일정'), owner: ev.owner || 'shared' });
   }
-  // 고정·구독 결제일 / 만기 / 해지
+  // 고정·구독 결제일 / 만기 / 해지 (v1.2.11: 그 회차/항목을 완료 체크하면 임박 목록에서 제외)
   for (const r of state.recurring) {
     if (r.status === 'canceled') continue;
     if (r.status === 'active' && r.pay_day && r.amount != null) {
-      push({ id: `pay-${r.id}`, type: 'payment', title: `${r.name} 자동이체`, date: nextPaydayDate(r.pay_day, t), sub: fmtWon(monthlyAmount(r)), ref: r.id });
+      const payDate = nextPaydayDate(r.pay_day, t);
+      if (!isRecurringEntryDone(r, 'payment', payDate)) push({ id: `pay-${r.id}`, type: 'payment', title: `${r.name} 자동이체`, date: payDate, sub: fmtWon(monthlyAmount(r)), ref: r.id });
     }
     if (r.status === 'active' && r.due_date) {
-      push({ id: `due-${r.id}`, type: 'maturity', title: `${r.name} ${r.date_kind === 'renewal' ? '갱신' : '만기'}`, date: r.due_date, sub: r.institution || '미확인', ref: r.id });
+      if (!isRecurringEntryDone(r, 'maturity', r.due_date)) push({ id: `due-${r.id}`, type: 'maturity', title: `${r.name} ${r.date_kind === 'renewal' ? '갱신' : '만기'}`, date: r.due_date, sub: r.institution || '미확인', ref: r.id });
     }
     const sub = state.subscriptions[r.id];
     if (r.status === 'cancel_planned' && sub && sub.cancel_effective_on) {
-      push({ id: `cancel-${r.id}`, type: 'cancel', title: `${r.name} 해지 예정`, date: sub.cancel_effective_on, sub: '해지 예정일', ref: r.id });
+      if (!isRecurringEntryDone(r, 'cancel', sub.cancel_effective_on)) push({ id: `cancel-${r.id}`, type: 'cancel', title: `${r.name} 해지 예정`, date: sub.cancel_effective_on, sub: '해지 예정일', ref: r.id });
     }
   }
   // 냉장고 소비기한 (개봉 시 단축된 유효 소비기한 우선)
@@ -493,9 +590,9 @@ export function getUpcoming(state, today) {
       push({ id: `hc-${hc.id}`, type: 'care', title, date: hc.next_due_on, sub: hc.assignee || '공동', ref: hc.id, careKey: `hc-${hc.id}`, cycleDays: hc.cycle_days != null ? Number(hc.cycle_days) : null });
     }
   }
-  // 관리비 납부 마감
+  // 관리비 납부 마감 (v1.2.11: 납부 완료 체크한 관리비는 임박 목록에서 제외)
   for (const b of state.utility_bills) {
-    if (b.due_date) push({ id: `bill-${b.id}`, type: 'bill', title: `${b.billing_month} 관리비 납부`, date: b.due_date, sub: fmtWon(b.total_amount), ref: b.id });
+    if (b.due_date && !isBillPaid(state, b)) push({ id: `bill-${b.id}`, type: 'bill', title: `${b.billing_month} 관리비 납부`, date: b.due_date, sub: fmtWon(b.total_amount), ref: b.id });
   }
   // 만기·행정·해지 리마인더
   for (const r of state.reminders) {

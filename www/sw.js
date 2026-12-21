@@ -1,5 +1,5 @@
-// 락홈(RakHome) v1.2.10 — Service Worker (오프라인 앱 셸 · 데이터 JSON network-first)
-const CACHE_NAME = 'rakhome-v1.2.10';
+// 락홈(RakHome) v1.2.11 — Service Worker (오프라인 앱 셸 · 데이터 JSON network-first)
+const CACHE_NAME = 'rakhome-v1.2.11';
 const STATIC_ASSETS = [
   './', './index.html', './styles.css', './manifest.json', './robots.txt',
   './icons/icon-192.png', './icons/icon-512.png', './icons/icon-512-maskable.png', './icons/apple-touch-icon.png',

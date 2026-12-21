@@ -1,6 +1,6 @@
 // ① 홈 대시보드 — 남은 생활비 Hero · D-day 배지 · 1줄 요약 4개 · 다음 자동 청소
 import { esc, fmtWon, fmtSignedMan, todayKST, prettyDate, ddayInfo, monthOf, diffDays, memberInitial, memberName } from './util.js';
-import { getHomeSummary, getUpcoming, getCareSummary, getNextRobotRun, getMissingCount, getFixedSummary, getActivePlan, getLeaveSummary } from './engine.js';
+import { getHomeSummary, getUpcoming, getCareSummary, getNextRobotRun, getMissingCount, getFixedSummary, getActivePlan, getLeaveSummary, isUpcomingCheckType, isUpcomingDone, setUpcomingDone } from './engine.js';
 import { openSheet, toast } from './ui.js';
 import { completeCare, toggleCareDone, undoCareComplete } from './tabs-care.js';
 import * as Extra from './views-extra.js';
@@ -30,9 +30,10 @@ function cycleHomeLines(state, today) {
   return lines;
 }
 
-export function upcomingRow(u, today, profile, careDone = false) {
+export function upcomingRow(u, today, profile, doneState = false) {
   const care = u.type === 'care' && !!u.careKey;
-  const checked = care && !!careDone;
+  const checkable = care || isUpcomingCheckType(u);
+  const checked = checkable && !!doneState;
   // v1.2.8: 체크(✓) 상태에서는 D-day 배지를 숨기고 다음 일정만 보여 준다 (완료와 D-day가 충돌하지 않게)
   const d = checked ? '' : (u.dday ? `<span class="dday tone-${u.dday.tone}">${esc(u.dday.label)}</span>` : `<span class="chip-unknown">날짜 없음</span>`);
   const dateStr = u.date ? prettyDate(u.date) : '';
@@ -41,16 +42,28 @@ export function upcomingRow(u, today, profile, careDone = false) {
   if (u.type === 'care' && ['shared', 'me', 'wife'].includes(sub)) sub = memberName(profile || {}, sub);
   let subLine;
   if (checked) {
-    // v1.2.8: 체크된 카드는 오늘 완료임을 보여 주고 다음 예정일을 함께 적는다
-    const nextStr = u.date ? prettyDate(u.date) : '';
-    subLine = ['케어', '오늘 완료', nextStr ? `다음 ${nextStr}` : '', sub].filter(Boolean).join(' · ');
+    if (care) {
+      // v1.2.8: 체크된 케어 카드는 오늘 완료임을 보여 주고 다음 예정일을 함께 적는다
+      const nextStr = u.date ? prettyDate(u.date) : '';
+      subLine = ['케어', '오늘 완료', nextStr ? `다음 ${nextStr}` : '', sub].filter(Boolean).join(' · ');
+    } else {
+      // v1.2.11: 관리비·결제·만기·해지·리마인더는 완료 문구와 원래 날짜를 보여 준다
+      const doneWord = u.type === 'bill' ? '납부 완료' : u.type === 'payment' ? '결제 완료' : '완료';
+      const upLabel = UP_LABEL[u.type] || '';
+      const extraSub = sub && sub !== upLabel ? sub : '';
+      subLine = [upLabel, doneWord, dateStr, extraSub].filter(Boolean).join(' · ');
+    }
   } else {
     subLine = [UP_LABEL[u.type] || '', u.time || '', dateStr, sub].filter(Boolean).join(' · ');
   }
   // v1.2.8: 완료 버튼 대신 ○↔✓ 토글 체크박스 (aria: role=checkbox)
-  const toggle = care
-    ? `<button class="care-toggle${checked ? ' done' : ''}" type="button" role="checkbox" aria-checked="${checked}" data-act="upcoming-care-toggle" data-care-key="${esc(u.careKey)}" data-ref="${esc(u.ref || '')}" aria-label="${esc(u.title)} ${checked ? '완료 취소' : '완료로 표시'}"><span class="care-box" aria-hidden="true">${checked ? '✓' : ''}</span></button>`
-    : '';
+  // v1.2.11: 케어뿐 아니라 관리비·결제일·만기·해지·리마인더에도 같은 ○↔✓ 토글을 붙인다
+  let toggle = '';
+  if (care) {
+    toggle = `<button class="care-toggle${checked ? ' done' : ''}" type="button" role="checkbox" aria-checked="${checked}" data-act="upcoming-care-toggle" data-care-key="${esc(u.careKey)}" data-ref="${esc(u.ref || '')}" aria-label="${esc(u.title)} ${checked ? '완료 취소' : '완료로 표시'}"><span class="care-box" aria-hidden="true">${checked ? '✓' : ''}</span></button>`;
+  } else if (isUpcomingCheckType(u)) {
+    toggle = `<button class="care-toggle${checked ? ' done' : ''}" type="button" role="checkbox" aria-checked="${checked}" data-act="upcoming-done-toggle" data-up-id="${esc(u.id)}" data-up-type="${esc(u.type)}" data-ref="${esc(u.ref || '')}" data-up-date="${esc(u.date || '')}" aria-label="${esc(u.title)} ${checked ? '완료 취소' : '완료로 표시'}"><span class="care-box" aria-hidden="true">${checked ? '✓' : ''}</span></button>`;
+  }
   return `<div class="entry-row up-row${checked ? ' care-done-row' : ''}">
     <span class="summary-ico" aria-hidden="true">${iconSvg(UP_ICON[u.type] || 'dot', 16)}</span>
     <div class="entry-main">
@@ -63,11 +76,16 @@ export function upcomingRow(u, today, profile, careDone = false) {
 
 // v1.2.8 — 열려 있는 '임박' 시트가 쓰는 케어 토글 핸들러 (액션 맵에서 호출)
 let upcomingCareToggle = null;
+// v1.2.11 — 관리비·결제·만기·해지·리마인더 토글 핸들러
+let upcomingDoneToggle = null;
 
 export function openUpcomingSheet(state, ctx, filterType = 'all') {
   const today = todayKST();
-  // 시트가 열려 있는 동안 체크한 항목: careKey → 되돌리기 토큰 (시트를 닫으면 사라진다)
+  // 시트가 열려 있는 동안 체크한 케어 항목: careKey → 되돌리기 토큰 (시트를 닫으면 사라진다)
   const doneMap = new Map();
+  // v1.2.11: 체크하면 getUpcoming()에서 빠지는 항목(관리비·결제·만기·해지·리마인더)은 시트가 열려 있는 동안만
+  //  체크 직전 스냅샷을 들고 있어 제자리에 취소선 카드로 남긴다 — 다시 누르면 즉시 해제된다.
+  const doneSnaps = new Map();
   // v1.2.8: 체크해도 카드가 제자리에 있도록 시트를 연 시점의 항목 순서를 기억한다 (임박순 재정렬 방지)
   let order = null;
   const filterList = (ups) => {
@@ -79,12 +97,22 @@ export function openUpcomingSheet(state, ctx, filterType = 'all') {
     return list;
   };
   const build = () => {
-    const list = filterList(getUpcoming(state, today));
-    if (!order) order = list.map(u => u.id);
+    const live = filterList(getUpcoming(state, today));
+    if (!order) order = live.map(u => u.id);
+    const liveIds = new Set(live.map(u => u.id));
+    const list = live.slice();
+    for (const [id, su] of [...doneSnaps]) {
+      if (!isUpcomingDone(state, su)) { doneSnaps.delete(id); continue; }
+      if (!liveIds.has(id)) list.push(su);
+    }
     const rank = (id) => { const i = order.indexOf(id); return i < 0 ? 9999 : i; };
     list.sort((a, b) => rank(a.id) - rank(b.id));
     return list.length
-      ? `<div class="stack">${list.map(u => { const token = (u.type === 'care' && u.careKey) ? doneMap.get(u.careKey) : null; return `<div class="card tight${token ? ' care-checked' : ''}" data-upcoming-id="${esc(u.id)}" data-upcoming-type="${esc(u.type || '')}"${token ? ' data-care-checked="1"' : ''}>${upcomingRow(u, today, state.profile, token)}</div>`; }).join('')}</div>`
+      ? `<div class="stack">${list.map(u => {
+          const care = u.type === 'care' && !!u.careKey;
+          const checked = care ? doneMap.has(u.careKey) : isUpcomingDone(state, u);
+          return `<div class="card tight${checked ? ' care-checked' : ''}" data-upcoming-id="${esc(u.id)}" data-upcoming-type="${esc(u.type || '')}"${checked ? ' data-care-checked="1"' : ''}>${upcomingRow(u, today, state.profile, checked)}</div>`;
+        }).join('')}</div>`
       : `<div class="empty">임박한 항목이 없어요</div>`;
   };
   openSheet({
@@ -93,7 +121,7 @@ export function openUpcomingSheet(state, ctx, filterType = 'all') {
       // 완료·해제 등으로 상태가 바뀌면 열려 있는 시트 내용을 바로 갱신한다 (닫히면 구독 해지).
       let unsub = null;
       const refresh = () => {
-        if (!document.body.contains(backdrop)) { if (unsub) { unsub(); unsub = null; } if (upcomingCareToggle === toggle) upcomingCareToggle = null; return; }
+        if (!document.body.contains(backdrop)) { if (unsub) { unsub(); unsub = null; } if (upcomingCareToggle === toggle) upcomingCareToggle = null; if (upcomingDoneToggle === toggleDone) upcomingDoneToggle = null; return; }
         const body = sheet.querySelector('.sheet-body');
         if (body) body.innerHTML = build();
       };
@@ -110,7 +138,22 @@ export function openUpcomingSheet(state, ctx, filterType = 'all') {
           refresh();
         }
       };
+      // v1.2.11: 관리비·결제·만기·해지·리마인더 — 상태에 저장하고(토스트 없음) 다시 누르면 즉시 해제한다
+      const toggleDone = (id, type, ref, date) => {
+        const st = window.__rakhome.store;
+        const u = { id, type, ref, date };
+        const wasDone = isUpcomingDone(st.state, u);
+        if (!wasDone) {
+          const snap = getUpcoming(st.state, today).find(x => x.id === id);
+          if (snap) doneSnaps.set(id, snap);
+        } else {
+          doneSnaps.delete(id);
+        }
+        if (setUpcomingDone(st.state, u, !wasDone)) st.save('upcoming-done');
+        refresh();
+      };
       upcomingCareToggle = toggle;
+      upcomingDoneToggle = toggleDone;
       unsub = window.__rakhome.store.subscribe(refresh);
     },
   });
@@ -280,6 +323,9 @@ export const actions = {
   'upcoming-care-toggle': (ds) => {
     if (upcomingCareToggle) upcomingCareToggle(ds.careKey, ds.ref || null);
     else completeCare(ds.careKey, ds.ref || null);
+  },
+  'upcoming-done-toggle': (ds) => {
+    if (upcomingDoneToggle) upcomingDoneToggle(ds.upId, ds.upType, ds.ref || null, ds.upDate || null);
   },
   'open-missing': () => openMissingSheet(storeState(), { toast }),
   'add-robot-routine': (ds, el, e, ctx) => Extra.openRoutineSheet(storeState(), ctx),

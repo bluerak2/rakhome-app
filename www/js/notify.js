@@ -3,6 +3,7 @@
 // · buildReminderPlan: 앞으로 7일의 분리수거·정기케어 / 결제·만기·해지 / 냉장고 소비기한 / 달력 일정 / 저녁 지출 기록
 // · 조용한 시간: 22:00~08:00 사이에는 자동 알림을 잡지 않는다.
 import { todayKST, addDays, fmtWon, fridgeEffectiveExpiry, KST_OFFSET_MS } from './util.js';
+import { isRecurringEntryDone, isBillPaid } from './engine.js';
 
 export const NOTIFY_PREF_META = [
   { key: 'care', label: '분리수거·정기 케어', hint: '당일 09:00' },
@@ -130,14 +131,15 @@ export function buildReminderPlan(state, nowMs = Date.now(), horizonDays = 7) {
       if (r.status === 'active' && r.pay_day) {
         for (const d of dates) {
           const day = Math.min(Number(r.pay_day), daysInMonth(d));
-          if (+d.slice(8, 10) === day) addPay(d, `${r.name}${r.amount != null ? ' ' + fmtWon(r.amount) : ''}`);
+          if (+d.slice(8, 10) === day && !isRecurringEntryDone(r, 'payment', d)) addPay(d, `${r.name}${r.amount != null ? ' ' + fmtWon(r.amount) : ''}`);
         }
       }
-      if (r.status === 'active' && r.due_date) addPay(r.due_date, `${r.name} 만기·갱신`);
+      if (r.status === 'active' && r.due_date && !isRecurringEntryDone(r, 'maturity', r.due_date)) addPay(r.due_date, `${r.name} 만기·갱신`);
       const sub = state.subscriptions && state.subscriptions[r.id];
-      if (r.status === 'cancel_planned' && sub && sub.cancel_effective_on) addPay(sub.cancel_effective_on, `${r.name} 해지`);
+      if (r.status === 'cancel_planned' && sub && sub.cancel_effective_on && !isRecurringEntryDone(r, 'cancel', sub.cancel_effective_on)) addPay(sub.cancel_effective_on, `${r.name} 해지`);
     }
-    for (const b of (state.utility_bills || [])) if (b.due_date) addPay(b.due_date, `${b.billing_month} 관리비 납부${b.total_amount != null ? ' ' + fmtWon(b.total_amount) : ''}`);
+    // v1.2.11: 납부 완료 체크한 관리비는 알림 예약에서도 빠진다
+    for (const b of (state.utility_bills || [])) if (b.due_date && !isBillPaid(state, b)) addPay(b.due_date, `${b.billing_month} 관리비 납부${b.total_amount != null ? ' ' + fmtWon(b.total_amount) : ''}`);
     for (const date of Object.keys(todayMap)) push(`pay-${date}`, date, 9, 0, '오늘 결제·만기', shortList(todayMap[date]));
     for (const date of Object.keys(d3Map)) push(`pay-d3-${date}`, date, 9, 0, 'D-3 결제·만기 예정', shortList(d3Map[date]));
   }

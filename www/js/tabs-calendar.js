@@ -9,6 +9,7 @@ import { renderPolaroid, exportPolaroidPng } from './polaroid.js';
 import {
   getTxSums, getMonthIncome, getLivingBudget, getActivePlan, getUpcoming, getNextRobotRun,
   catById, categoryLabel, ensureCategory, monthlyAmount,
+  isRecurringEntryDone, isBillPaid, syncBillFromEvent,
 } from './engine.js';
 import { openSheet, closeSheet, toast, confirmSheet } from './ui.js';
 import { KEYWORD_ALIASES, GROUP_KEYWORDS, KEYWORD_SUB_FILTERS } from './categories.js';
@@ -53,15 +54,17 @@ function planItemsByDay(state, month) {
     (map[date] = map[date] || []).push({ label, cls });
   };
   const { days } = monthRange(month);
+  // v1.2.11: 홈 '임박' 시트에서 완료 체크된 결제일·만기·해지·관리비는 달력 '예정' 칩에서도 즉시 빠진다
   for (const r of state.recurring) {
     if (r.status === 'canceled') continue;
     if (r.status === 'active' && r.pay_day) {
       const d = Math.min(r.pay_day, days);
-      add(`${month}-${String(d).padStart(2, '0')}`, `${r.name} 결제`, 'plan');
+      const payDate = `${month}-${String(d).padStart(2, '0')}`;
+      if (!isRecurringEntryDone(r, 'payment', payDate)) add(payDate, `${r.name} 결제`, 'plan');
     }
-    if (r.status === 'active' && r.due_date) add(r.due_date, `${r.name} 만기·갱신`, 'plan');
+    if (r.status === 'active' && r.due_date && !isRecurringEntryDone(r, 'maturity', r.due_date)) add(r.due_date, `${r.name} 만기·갱신`, 'plan');
     const sub = state.subscriptions[r.id];
-    if (r.status === 'cancel_planned' && sub && sub.cancel_effective_on) add(sub.cancel_effective_on, `${r.name} 해지`, 'plan');
+    if (r.status === 'cancel_planned' && sub && sub.cancel_effective_on && !isRecurringEntryDone(r, 'cancel', sub.cancel_effective_on)) add(sub.cancel_effective_on, `${r.name} 해지`, 'plan');
   }
   for (const c of state.consumables) if (c.care_type !== 'stock' && c.next_due_on) add(c.next_due_on, `${c.name} ${c.care_type === 'fabric' ? '세탁' : '교체'}`, 'plan');
   for (const ap of state.appliances) {
@@ -69,7 +72,7 @@ function planItemsByDay(state, month) {
     for (const tk of (ap.tasks || [])) if (tk.next_due_on) add(tk.next_due_on, `${ap.kind} ${tk.name}`, 'plan');
   }
   for (const hc of state.home_care) if (hc.next_due_on) add(hc.next_due_on, `${hc.group_name} ${hc.name}`, 'plan');
-  for (const b of state.utility_bills) if (b.due_date) add(b.due_date, `${b.billing_month} 관리비 납부`, 'plan');
+  for (const b of state.utility_bills) if (b.due_date && !isBillPaid(state, b)) add(b.due_date, `${b.billing_month} 관리비 납부`, 'plan');
   for (const r of state.reminders) if (!r.done && r.due_date && r.kind !== 'benefit' && r.kind !== 'season') add(r.due_date, r.title, 'plan');
   if (state.profile.child_stage === 'pregnant' && state.profile.expected_due_date) add(state.profile.expected_due_date, '출산예정일', 'plan');
   // 로봇청소기 자동 청소 루틴 (활성)
@@ -92,6 +95,8 @@ function eventsByDay(state, month) {
   const map = {};
   for (const ev of (state.events || [])) {
     if (!ev || !ev.date) continue;
+    // v1.2.11: 완료 체크된 일정은 달력 칸(칩·바·긴 기간 배지)에서 빠진다 — 상세 패널에는 취소선으로 남는다
+    if (ev.done) continue;
     const end = eventEndDate(ev);
     if (eventSpanDays(ev) === 1) {
       if (monthOf(ev.date) === month) (map[ev.date] = map[ev.date] || []).push(ev);
@@ -1076,7 +1081,7 @@ export const actions = {
   'add-event': (ds, el, e, ctx) => openEventSheet(import_store().state, ctx, ds.date, null),
   'edit-event': (ds, el, e, ctx) => openEventSheet(import_store().state, ctx, null, ds.id),
   'edit-leave': (ds, el, e, ctx) => openLeaveEditSheet(import_store().state, ctx, ds.id),
-  'event-toggle': (ds) => { const st = import_store(); const ev = st.store.state.events.find(x => x.id === ds.id); if (ev) { ev.done = !ev.done; ev.done_at = ev.done ? new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16) : null; st.store.save('event-toggle'); } },
+  'event-toggle': (ds) => { const st = import_store(); const ev = st.store.state.events.find(x => x.id === ds.id); if (ev) { ev.done = !ev.done; ev.done_at = ev.done ? new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 16) : null; syncBillFromEvent(st.store.state, ev); st.store.save('event-toggle'); } },
   'add-tx': (ds, el, e, ctx) => openTxSheet(import_store().state, ctx, { date: ds.date }),
   'edit-tx': (ds, el, e, ctx) => openTxSheet(import_store().state, ctx, { txId: ds.id }),
   'open-bill-scan': (ds, el, e, ctx) => openScanModal('bill', ctx),
