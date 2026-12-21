@@ -1773,7 +1773,7 @@
                     android:layout_height="16dp"
                     android:layout_marginTop="0dp"
                     android:gravity="center"
-                    android:text=""
+                    android:text="동지"
                     android:textColor="@color/widget_rakhome_row"
                     android:textSize="12.5sp"
                     android:textStyle="bold"
