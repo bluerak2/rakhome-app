@@ -1,9 +1,9 @@
 {
   "name": "rakhome-app",
-  "version": "1.2.9",
-  "versionCode": 129,
+  "version": "1.2.10",
+  "versionCode": 130,
   "private": true,
-  "description": "락홈(RakHome) v1.2.9 Android APK 빌드 — Capacitor WebView 래퍼(오프라인 웹 자산 www/ 내장, 개인정보 미포함). JSON 불러오기 모드 1줄 안내(빈 칸만 채우기/전체 바꾸기) · 달력 연속(2~14일) 일정 바·중복 점 제거 · 홈 화면 네이티브 위젯 4종(① 4×2 다가오는 4일 · ② 2×2 남은 생활비·예산 ProgressBar 게이지 · ③ 2×2 임박 D-day · ④ 4×4 월간 달력 + 이번 주 — 헤더 16sp·날짜 13sp·칩 12sp·이번 주/footer 12sp, 나=파랑·배우자=핑크·공동=에메랄드 소유자 색, 다일 일정 밴드, 6행 월 이번 주 숨김, 탭 시 달력 탭 이동), rakhom://quick-add 빠른 입력 · 홈 임박 시트 ○↔✓ 토글 체크박스 · 화이트 새 집 아이콘(Good Lock Glass 3레이어) · Android 네이티브 알림 · 상태표시줄 테마 동기화. 웹: https://bluerak2.github.io/rakhome/",
+  "description": "락홈(RakHome) v1.2.10 Android APK 빌드 — Capacitor WebView 래퍼(오프라인 웹 자산 www/ 내장, 개인정보 미포함). 기본 OS 팝업 제거: 자체 시간 선택 시트(#rk-time-picker · 시 6×4·분 5분 칩·−1분/+1분·지금/비우기/적용 · 24시간제 HH:MM) · 커스텀 선택/달력 시트 유지 · 홈 화면 네이티브 위젯 4종(① 4×2 다가오는 4일 · ② 2×2 남은 생활비·예산 ProgressBar · ③ 2×2 임박 D-day — 주간 이하 반복 케어 제외 · ④ 4×4 월간 달력 + 이번 주 — 칩 2줄 각 4글자(3개 이상은 3글자+N)·헤더 17sp·날짜 14sp·칩 12.5sp·공휴일 빨간 날짜·이번 주 5행 월 2줄). rakhom://quick-add · 홈 임박 시트 ○↔✓ · 화이트 새 집 아이콘 · Android 네이티브 알림. 웹: https://bluerak2.github.io/rakhome/",
   "scripts": {
     "setup:android": "npx cap add android && node scripts/patch-android.mjs && npx cap sync android"
   },

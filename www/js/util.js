@@ -1,5 +1,6 @@
 // 공통 유틸 — 날짜(KST 기준), 금액 포맷, DOM/파일 도우미
-export const APP_VERSION = '1.2.9';
+import { iconSvg } from './icons.js';
+export const APP_VERSION = '1.2.10';
 
 // ── 대칭 호칭 — 고정 '본인/아내' 없이 설정한 표시 이름을 모든 화면에서 사용 ──
 export const DEFAULT_MEMBER_NAMES = { me: 'A', wife: 'B', shared: '공동' };
@@ -433,6 +434,16 @@ export function fmtMoneyDigits(raw) {
   if (!digits) return neg ? '-' : '';
   return (neg ? '-' : '') + digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
+// v1.2.10 — 대한민국 공휴일 맵(앱 달력·일요일 빨간 날짜·4×4 월간 달력 위젯 공용). 키 YYYY-MM-DD → 이름
+export const HOLIDAYS = {
+  '2026-01-01': '신정', '2026-02-16': '설 연휴', '2026-02-17': '설날', '2026-02-18': '설 연휴',
+  '2026-03-01': '삼일절', '2026-03-02': '대체공휴일', '2026-05-05': '어린이날', '2026-05-24': '부처님오신날', '2026-05-25': '대체공휴일',
+  '2026-06-06': '현충일', '2026-08-15': '광복절', '2026-08-17': '대체공휴일', '2026-09-24': '추석 연휴', '2026-09-25': '추석', '2026-09-26': '추석 연휴',
+  '2026-10-03': '개천절', '2026-10-05': '대체공휴일', '2026-10-09': '한글날', '2026-12-25': '기독탄신일',
+  '2027-01-01': '신정', '2027-03-01': '삼일절', '2027-05-05': '어린이날', '2027-06-06': '현충일', '2027-08-15': '광복절', '2027-08-16': '대체공휴일',
+  '2027-10-03': '개천절', '2027-10-04': '대체공휴일', '2027-10-09': '한글날', '2027-10-11': '대체공휴일', '2027-12-25': '기독탄신일', '2027-12-27': '대체공휴일',
+};
+
 export function dateInputHTML(id, value = '', opts = {}) {
   const mode = opts.mode === 'month' ? 'month' : 'date';
   const v = value == null ? '' : String(value);
@@ -447,6 +458,23 @@ export function dateInputHTML(id, value = '', opts = {}) {
       <input type="${mode}" class="date-native" data-date-native="${esc(id)}" value="${esc(v)}" tabindex="-1" aria-label="${label} 달력에서 고르기">
     </div>
     <span class="date-warn" id="${esc(id)}-warn">${mode === 'month' ? 'YYYY-MM 형식으로 입력해 주세요' : '날짜를 확인해 주세요 (예: 1990-01-31)'}</span>
+  </div>`;
+}
+
+// v1.2.10 — 커스텀 시간 입력 필드(24시간제 HH:MM). 기본 <input type="time"> OS 팝업 대체.
+//  · readonly 텍스트칸(키보드 안 뜸) + 오른쪽 44px 세로 구분선 + 인라인 SVG 시계. 누르면 pickers.js 가 #rk-time-picker 시트를 연다.
+//  · placeholder: 기본 '--:--', 일정처럼 비우면 종일인 필드는 '종일'. 비울 수 있는 필드는 data-time-empty="1".
+export const TIME_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+export function isValidTimeStr(v) { return TIME_RE.test(String(v == null ? '' : v).trim()); }
+export function timeInputHTML(id, value = '', opts = {}) {
+  const v = isValidTimeStr(value) ? String(value).trim() : '';
+  const label = esc(opts.label || '시간');
+  const ph = esc(opts.placeholder || '--:--');
+  return `<div class="time-input" data-time-wrap="${esc(id)}">
+    <div class="date-row">
+      <input class="input time-text" id="${esc(id)}" type="text" readonly inputmode="none" data-time-input${opts.allowEmpty ? ' data-time-empty="1"' : ''} value="${esc(v)}" placeholder="${ph}" autocomplete="off" aria-label="${label}" role="button" aria-haspopup="dialog">
+      <span class="date-pick time-pick" aria-hidden="true">${iconSvg('clock', 20)}</span>
+    </div>
   </div>`;
 }
 

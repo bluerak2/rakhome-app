@@ -1,7 +1,7 @@
 // ⑤ 집 · 소모품 케어 — 잔량/주기 소모품 · 가전(모델 교체·렌탈 연동·로봇 루틴) · 패브릭 · 청소·게코 · 장보기
 import {
   esc, fmtWon, fmtQty, todayKST, prettyDate, ddayInfo, ddayChip, uid, textOrNull, numOrNull, addDays, monthOf, diffDays,
-  memberName, ownerName, dateInputHTML, enableDragSort, reorderSubset,
+  memberName, ownerName, dateInputHTML, timeInputHTML, enableDragSort, reorderSubset,
 } from './util.js';
 import { getCareSummary, getNextRobotRun, nextDueFrom, monthlyAmount } from './engine.js';
 import { openSheet, closeSheet, toast, confirmSheet } from './ui.js';
@@ -704,7 +704,7 @@ function openRoutineSheet(state, ctx, apId, routineId = null) {
     <div class="field"><label for="rt-name">루틴 이름</label><input class="input" id="rt-name" value="${esc(rt ? rt.routine_name : '')}" placeholder="예: 주간 거실+주방"></div>
     <div class="field"><label>요일</label><div class="chip-row" id="rt-days">${days.map((d, i) => `<button type="button" class="chip${sel.has(i) ? ' active' : ''}" data-day="${i}" style="min-height:44px;min-width:44px;padding:0 10px">${d}</button>`).join('')}</div></div>
     <div class="form-grid">
-      <div class="field"><label for="rt-time">시간</label><input class="input" id="rt-time" type="time" value="${esc(rt ? rt.run_time : '10:00')}"></div>
+      <div class="field"><label for="rt-time">시간</label>${timeInputHTML('rt-time', rt ? rt.run_time : '10:00', { label: '시간' })}</div>
       <div class="field"><label for="rt-mode">모드</label><select class="input" id="rt-mode">${['흡입', '물걸레', '복합'].map(v => `<option value="${v}"${(rt ? rt.mode : '') === v ? ' selected' : ''}>${v}</option>`).join('')}</select></div>
       <div class="field full"><label for="rt-zones">구역</label><input class="input" id="rt-zones" value="${esc(rt ? (rt.zones || '') : '')}" placeholder="예: 거실+주방"></div>
       <div class="field"><label for="rt-active">활성</label><select class="input" id="rt-active"><option value="true"${!rt || rt.is_active ? ' selected' : ''}>켜짐</option><option value="false"${rt && !rt.is_active ? ' selected' : ''}>꺼짐</option></select></div>

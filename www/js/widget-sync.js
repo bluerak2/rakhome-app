@@ -4,7 +4,7 @@
 // · 웹(PWA)에는 브리지가 없으므로 아무 것도 하지 않는다.
 // · 보내는 값은 일정·D-day 제목, 금액, 테마·포인트 색뿐이며 계좌번호 같은 금융 식별 정보는 넣지 않는다.
 import { todayKST, addDays, weekdayKR, fmtWon, fmtMan, memberName } from './util.js';
-import { getHomeSummary, getUpcoming, LEAVE_KIND_LABEL } from './engine.js';
+import { getHomeSummary, getUpcoming, LEAVE_KIND_LABEL, isFrequentCare } from './engine.js';
 import { compactWidgetTitle, widgetDedupeTitle, buildWidgetMonth, eventCovers } from './widgets.js';
 
 export const WIDGET_SYNC_DEBOUNCE_MS = 800;
@@ -100,7 +100,7 @@ export function buildWidgetPayload(state, opts = {}) {
   const todayEvents = ups.filter(u => u.type === 'event').length;
   // 홈 '소비기한' 요약과 같은 기준: 앞으로 3일 안에 오는(지난 것 포함) 소비기한
   const expiryCount = ups.filter(u => u.type === 'expiry' && u.dday && u.dday.days <= 3).length;
-  const next = ups.find(u => u.dday && u.dday.days >= 0 && WIDGET_DDAY_TYPES.includes(u.type));
+  const next = ups.find(u => u.dday && u.dday.days >= 0 && WIDGET_DDAY_TYPES.includes(u.type) && !isFrequentCare(u));
   const dday = next ? {
     type: next.type,
     title: compactWidgetTitle(next.title),
@@ -124,7 +124,7 @@ export function buildWidgetPayload(state, opts = {}) {
   const ddaySrc = [];
   const ddReminderKeys = new Set();
   const ddActualKeys = new Set();
-  for (const u of ups.filter(u => u.dday && u.dday.days >= 0 && WIDGET_DDAY_TYPES.includes(u.type)).sort((a, b) => a.dday.days - b.dday.days)) {
+  for (const u of ups.filter(u => u.dday && u.dday.days >= 0 && WIDGET_DDAY_TYPES.includes(u.type) && !isFrequentCare(u)).sort((a, b) => a.dday.days - b.dday.days)) {
     const key = normDd(u);
     if (u.type === 'reminder') {
       if (ddActualKeys.has(key) || ddReminderKeys.has(key)) continue;

@@ -472,14 +472,14 @@ export function getUpcoming(state, today) {
         push({ id: `low-${c.id}`, type: 'low', title: `${c.name} ${c.current_qty}${c.unit || ''}`, date: null, noDate: true, sub: '부족', ref: c.id });
       }
     } else if (c.next_due_on) {
-      push({ id: `cons-${c.id}`, type: 'care', title: `${c.name} ${c.care_type === 'fabric' ? '세탁' : '교체'}`, date: c.next_due_on, sub: c.assignee || '공동', ref: c.id, careKey: `cons-${c.id}` });
+      push({ id: `cons-${c.id}`, type: 'care', title: `${c.name} ${c.care_type === 'fabric' ? '세탁' : '교체'}`, date: c.next_due_on, sub: c.assignee || '공동', ref: c.id, careKey: `cons-${c.id}`, cycleDays: c.cycle_days != null ? Number(c.cycle_days) : null });
     }
   }
   // 가전 케어 작업 (활성 가전만 — 교체된 이전 모델 자동 제외)
   for (const ap of state.appliances) {
     if (ap.status !== 'active') continue;
     for (const tk of (ap.tasks || [])) {
-      if (tk.next_due_on) push({ id: `ap-${tk.id}`, type: 'care', title: `${ap.kind} · ${tk.name}`, date: tk.next_due_on, sub: ap.brand || '가전', ref: ap.id, careKey: `ap-${tk.id}` });
+      if (tk.next_due_on) push({ id: `ap-${tk.id}`, type: 'care', title: `${ap.kind} · ${tk.name}`, date: tk.next_due_on, sub: ap.brand || '가전', ref: ap.id, careKey: `ap-${tk.id}`, cycleDays: tk.cycle_days != null ? Number(tk.cycle_days) : null });
     }
   }
   // 로봇청소기 자동 청소 루틴 (참고용 — 알림 대신 홈·캘린더 표시)
@@ -490,7 +490,7 @@ export function getUpcoming(state, today) {
       const hcName = String(hc.name || '');
       const hcGroup = String(hc.group_name || '');
       const title = hcGroup && hcName.startsWith(hcGroup) ? hcName : `${hcGroup} · ${hcName}`;
-      push({ id: `hc-${hc.id}`, type: 'care', title, date: hc.next_due_on, sub: hc.assignee || '공동', ref: hc.id, careKey: `hc-${hc.id}` });
+      push({ id: `hc-${hc.id}`, type: 'care', title, date: hc.next_due_on, sub: hc.assignee || '공동', ref: hc.id, careKey: `hc-${hc.id}`, cycleDays: hc.cycle_days != null ? Number(hc.cycle_days) : null });
     }
   }
   // 관리비 납부 마감
@@ -518,6 +518,14 @@ export function getUpcoming(state, today) {
   const dated = list.filter(e => e.date).sort((a, b) => (a.dday ? a.dday.days : 9999) - (b.dday ? b.dday.days : 9999));
   const undated = list.filter(e => !e.date);
   return [...dated, ...undated];
+}
+
+// v1.2.10 — 자주 돌아오는 주간 이하(7일 이하) 반복 케어는 임박 D-day 목록·③ 임박 D-day 위젯에서 제외한다.
+//  · 분리수거 배출(7일)처럼 항상 7일 안에 다시 오는 항목이 "임박" 자리를 차지하지 않게.
+//  · cycleDays 가 없는(null) 일회성 항목·14일 이상 주기(욕실 청소 등)·관리비·생일·휴직·소비기한·결제·만기·리마인더는 그대로 유지.
+//  · 케어 목록·홈 '임박' 시트·달력·알림은 getUpcoming 원본을 그대로 써서 영향 없음.
+export function isFrequentCare(u) {
+  return !!(u && u.type === 'care' && u.cycleDays != null && Number(u.cycleDays) <= 7);
 }
 
 export function getCareSummary(state, today) {

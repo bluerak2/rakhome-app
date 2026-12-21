@@ -2,8 +2,8 @@
 import {
   esc, fmtWon, fmtMan, fmtCellAmount, fmtSignedMan, todayKST, currentMonthKST, prettyDate, weekdayKR,
   monthRange, addMonths, monthOf, parseDate, diffDays, ddayInfo, fmtDateUTC, uid, numOrNull, textOrNull, fmtPct,
-  memberName, ownerName, processImageSquare, isLikelyImageFile, photoErrorMessage, dateInputHTML, enableDragSort, reorderSubset,
-  addDays, eventSpanDays, eventCovers, eventEndDate,
+  memberName, ownerName, processImageSquare, isLikelyImageFile, photoErrorMessage, dateInputHTML, timeInputHTML, enableDragSort, reorderSubset,
+  addDays, eventSpanDays, eventCovers, eventEndDate, HOLIDAYS,
 } from './util.js';
 import { renderPolaroid, exportPolaroidPng } from './polaroid.js';
 import {
@@ -18,14 +18,7 @@ import { computeCycleAnalysis, cycleCalendarMap } from './cycle.js';
 import { LEAVE_KIND_LABEL } from './engine.js';
 import { compactCalendarChipTitle, LONG_PERIOD_MIN_DAYS, leaveSpanDays, longLeaveBadges, isMultiDayEvent, isLongEvent, longEventBadges } from './widgets.js';
 
-export const HOLIDAYS = {
-  '2026-01-01': '신정', '2026-02-16': '설 연휴', '2026-02-17': '설날', '2026-02-18': '설 연휴',
-  '2026-03-01': '삼일절', '2026-03-02': '대체공휴일', '2026-05-05': '어린이날', '2026-05-24': '부처님오신날', '2026-05-25': '대체공휴일',
-  '2026-06-06': '현충일', '2026-08-15': '광복절', '2026-08-17': '대체공휴일', '2026-09-24': '추석 연휴', '2026-09-25': '추석', '2026-09-26': '추석 연휴',
-  '2026-10-03': '개천절', '2026-10-05': '대체공휴일', '2026-10-09': '한글날', '2026-12-25': '기독탄신일',
-  '2027-01-01': '신정', '2027-03-01': '삼일절', '2027-05-05': '어린이날', '2027-06-06': '현충일', '2027-08-15': '광복절', '2027-08-16': '대체공휴일',
-  '2027-10-03': '개천절', '2027-10-04': '대체공휴일', '2027-10-09': '한글날', '2027-10-11': '대체공휴일', '2027-12-25': '기독탄신일', '2027-12-27': '대체공휴일',
-};
+export { HOLIDAYS } from './util.js';
 
 let statsSeg = 'expense'; // 지출 | transfer | income
 enableDragSort('day-events', (ids) => {
@@ -635,7 +628,7 @@ function openEventSheet(state, ctx, date, eventId) {
     <div class="form-grid">
       <div class="field"><label for="ev-date">시작일</label>${dateInputHTML('ev-date', d, { label: '시작일' })}</div>
       <div class="field"><label for="ev-end">종료일(선택)</label>${dateInputHTML('ev-end', evEnd, { label: '종료일(선택)' })}<div class="tiny muted" style="margin-top:2px">비워 두면 하루 일정 · 여러 날이면 연속 일정</div></div>
-      <div class="field" id="ev-time-f"><label for="ev-time">시간</label><input class="input" id="ev-time" type="time" value="${esc(ev && ev.time ? ev.time : '')}"></div>
+      <div class="field" id="ev-time-f"><label for="ev-time">시간</label>${timeInputHTML('ev-time', ev && ev.time ? ev.time : '', { label: '시간', placeholder: '종일', allowEmpty: true })}</div>
       <div class="field"><label for="ev-owner">담당</label><select class="input" id="ev-owner">${[['me', memberName(state.profile, 'me')], ['wife', memberName(state.profile, 'wife')], ['shared', '공동']].map(([v, l]) => `<option value="${v}"${(ev ? ev.owner : 'shared') === v ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></div>
       <div class="field" id="ev-kind-f"><label for="ev-kind">구분</label><select class="input" id="ev-kind">${[['event', '일정'], ['todo', '할 일']].map(([v, l]) => `<option value="${v}"${(ev ? ev.kind : 'event') === v ? ' selected' : ''}>${l}</option>`).join('')}</select></div>
     </div>
@@ -976,7 +969,7 @@ function openMemorySheet(state, ctx, date, memoryId = null) {
     <div class="field"><label for="mem-note">일기</label><textarea class="input" id="mem-note" rows="2" placeholder="짧은 메모" maxlength="120">${esc(mem ? (mem.note || '') : '')}</textarea><span class="hint">제목 40자 · 일기 120자까지 사진에 담겨요</span></div>
     <div class="form-grid">
       <div class="field"><label for="mem-date">날짜</label>${dateInputHTML('mem-date', d, { label: '날짜' })}</div>
-      <div class="field"><label for="mem-time">시간</label><input class="input" id="mem-time" type="time" value="${esc(mem ? (mem.taken_time || '') : nowHM)}"></div>
+      <div class="field"><label for="mem-time">시간</label>${timeInputHTML('mem-time', mem ? (mem.taken_time || '') : nowHM, { label: '시간' })}</div>
     </div>
     <label class="row small bold" style="gap:6px;min-height:44px"><input type="checkbox" id="mem-stamp" ${(!mem || mem.stamp !== false) ? 'checked' : ''} style="width:20px;height:20px"> 날짜·시간 넣기</label>
   </div>`;

@@ -928,10 +928,23 @@ export function openWidgetsSheet(ctx) {
         <div class="wm-head-row"><div class="wm-head">${esc(mo.label)}</div>${mo.periodBadge ? `<span class="wm-period">${esc(mo.periodBadge)}</span>` : ''}</div>
         <div class="wm-grid">
           ${['일', '월', '화', '수', '목', '금', '토'].map((wd, i) => `<span class="wm-wd${i === 0 ? ' sun' : i === 6 ? ' sat' : ''}">${wd}</span>`).join('')}
-          ${mo.days.slice(0, (mo.rows || 6) * 7).map(dd => `<span class="wm-day${dd.inMonth ? '' : ' out'}${dd.isToday ? ' today' : ''}${dd.isSun ? ' sun' : ''}${dd.isSat ? ' sat' : ''}${dd.span ? ' span ' + dd.span + ' o-' + esc(dd.owner || 'shared') : ''}"><b class="wm-num">${dd.d}</b><em class="wm-chip${dd.chipText ? ' on' : ''}${dd.owner ? ' o-' + esc(dd.owner) : ''}">${esc(dd.span === 'cont' ? '' : (dd.chipText || ''))}</em></span>`).join('')}
+          ${mo.days.slice(0, (mo.rows || 6) * 7).map(dd => {
+            const band = dd.span ? ` band${dd.span === 'cont' ? ' cont' : ''}${dd.owner ? ' o-' + esc(dd.owner) : ''}` : '';
+            const l1 = dd.span
+              ? `<em class="wm-chip wm-c1${band}${dd.chipText ? ' on' : ''}">${esc(dd.chipText || '')}</em>`
+              : (dd.chipText ? `<em class="wm-chip wm-c1 on${dd.owner ? ' o-' + esc(dd.owner) : ''}">${esc(dd.chipText)}</em>` : '<em class="wm-chip wm-c1"></em>');
+            const l2 = dd.chip2 ? `<em class="wm-chip wm-c2 on${dd.owner2 ? ' o-' + esc(dd.owner2) : ''}">${esc(dd.chip2)}</em>` : '';
+            return `<span class="wm-day${dd.inMonth ? '' : ' out'}${dd.isToday ? ' today' : ''}${dd.isHoliday ? ' hol' : ''}${dd.isSun ? ' sun' : ''}${dd.isSat ? ' sat' : ''}${dd.span ? ' span ' + dd.span + ' o-' + esc(dd.owner || 'shared') : ''}"><b class="wm-num">${dd.d}</b>${l1}${l2}</span>`;
+          }).join('')}
         </div>
-        ${(mo.rows || 6) === 6 ? '' : `<div class="wm-week-head">이번 주</div>
-        ${mo.weekEvents.length ? mo.weekEvents.slice(0, (mo.rows || 6) === 5 ? 3 : 5).map(ev => `<div class="wm-ev"><span class="wm-ev-date">${esc(ev.dateLabel)}</span>${esc(ev.title)}${ev.time ? `<span class="wm-ev-time">${esc(ev.time)}</span>` : ''}</div>`).join('') : '<div class="widget-sub">이번 주 일정이 없습니다</div>'}`}
+        ${(mo.rows || 6) === 6 ? '' : (() => {
+          const maxW = (mo.rows || 6) === 5 ? 2 : 5;
+          const evs = mo.weekEvents.slice(0, maxW);
+          const extra = Math.max(0, (mo.weekTotal || mo.weekEvents.length) - evs.length);
+          const head = `<div class="wm-week-head">이번 주</div>`;
+          if (!evs.length) return `${head}<div class="widget-sub">이번 주 일정이 없습니다</div>`;
+          return `${head}${evs.map((ev, i) => `<div class="wm-ev"><span class="wm-ev-date">${esc(ev.dateLabel)}</span>${esc(ev.title)}${ev.time ? `<span class="wm-ev-time">${esc(ev.time)}</span>` : ''}${(i === evs.length - 1 && extra > 0) ? `<span class="wm-ev-more"> 외 ${extra}건</span>` : ''}</div>`).join('')}`;
+        })()}
         <div class="row between" style="margin-top:6px"><span class="widget-sub">오늘 지출 ${esc(fmtWon(up.today_spent))} · 남은 생활비 ${esc(fmtWon(up.remaining_living))}</span><span class="widget-chip">+ 빠른 입력</span></div>
       </div>
       <div class="tiny muted wg-keep">테마는 위 미리보기 배경만 바꿔요. 위젯 색은 앱의 테마·포인트 색(코랄/에메랄드)을 따릅니다.</div>

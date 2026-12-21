@@ -1,6 +1,6 @@
 // 🍼 육아수첩 · 육아일기 (준비 단계 기본 접힘 · 홈 보조 서랍에서만 접근 · 부부 공유)
 // 아기 기본 정보(D-day/개월수) · 사진 육아일기(WebP 압축 로컬 저장) · 성장 기록 · 수유/수면/기저귀 빠른 기록 · 예방접종/검진 체크리스트
-import { esc, todayKST, uid, textOrNull, numOrNull, prettyDate, diffDays, processImageSquare, isLikelyImageFile, photoErrorMessage, addDays, dateInputHTML } from './util.js';
+import { esc, todayKST, uid, textOrNull, numOrNull, prettyDate, diffDays, processImageSquare, isLikelyImageFile, photoErrorMessage, addDays, dateInputHTML, timeInputHTML } from './util.js';
 import { openSheet, closeSheet, toast } from './ui.js';
 import { iconSvg } from './icons.js';
 
@@ -101,7 +101,7 @@ export async function openBabyJournalSheet() {
       body = `<div class="stack">
         <div class="form-grid">
           <div class="field"><label for="bq-type">종류</label><select class="input" id="bq-type">${BABY_QUICK.map(q => `<option>${q}</option>`).join('')}</select></div>
-          <div class="field"><label for="bq-time">시간</label><input class="input" id="bq-time" type="time" value="${new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 16)}"></div>
+          <div class="field"><label for="bq-time">시간</label>${timeInputHTML('bq-time', new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 16), { label: '시간' })}</div>
           <div class="field full"><label for="bq-memo">메모</label><input class="input" id="bq-memo" placeholder="예: 120ml / 좌측 15분 / 대변 정상"></div>
         </div>
         <button type="button" class="btn primary sq" data-bj-quick-save>빠른 기록 저장</button>

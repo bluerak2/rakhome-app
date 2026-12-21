@@ -1,6 +1,7 @@
 // 락홈 v1.2.0 — 네이티브 회색 팝업 대신 앱 테마에 맞는 커스텀 선택 시트 · 달력 시트
+// 락홈 v1.2.10 — 기본 <input type="time"> OS 시간 선택 팝업 대신 커스텀 시간 선택 시트(#rk-time-picker)
 // <select> 요소는 DOM에 그대로 두고 클릭만 가로채 시트로 띄운다 → 기존 .value·change 핸들러·테스트 그대로 동작.
-import { esc, todayKST, isValidDateStr } from './util.js';
+import { esc, todayKST, isValidDateStr, isValidTimeStr } from './util.js';
 import { openSheet, closeSheet } from './ui.js';
 import { iconSvg } from './icons.js';
 
@@ -176,6 +177,77 @@ export function openDatePickerSheet(textInput) {
   });
 }
 
+function nowHM() { return new Date(Date.now() + 9 * 3600e3).toISOString().slice(11, 16); }
+
+// ── v1.2.10: 커스텀 시간 선택 시트 (기본 <input type="time"> 대체) ───────────────
+//  · 상단 현재값(32px) · 시 24칸(6×4, 44px) · 분 5분 칩 12개(6×2, 44px) · 정밀 −1분/+1분 스테퍼
+//  · [적용] 으로 확정(input.value='HH:MM' + input·change 이벤트), 닫기는 취소 · [지금]은 값만 채우고 유지
+//  · [비우기]는 비울 수 있는 필드(data-time-empty="1")에만 노출 → '' 확정 후 닫기
+export function openTimePickerSheet(input) {
+  if (!input || input.disabled) return;
+  const now = nowHM();
+  const cur = String(input.value || '').trim();
+  let draftH = isValidTimeStr(cur) ? Number(cur.slice(0, 2)) : Number(now.slice(0, 2));
+  let draftM = isValidTimeStr(cur) ? Number(cur.slice(3, 5)) : Number(now.slice(3, 5));
+  let side = 'h'; // 편집 중인 쪽(밑줄) — 시를 고르면 분으로 이동
+  const canClear = input.dataset.timeEmpty === '1';
+  const hours = Array.from({ length: 24 }, (_, i) => i);
+  const mins = Array.from({ length: 12 }, (_, i) => i * 5);
+  const html = `<div class="stack tp-wrap">
+    <div class="tp-now" aria-live="polite"><span class="tp-num" data-tp-cur-h>${pad2(draftH)}</span><span class="tp-colon">:</span><span class="tp-num" data-tp-cur-m>${pad2(draftM)}</span></div>
+    <div class="tp-grid tp-hours" role="group" aria-label="시">${hours.map(h => `<button type="button" class="tp-cell${h === draftH ? ' sel' : ''}" data-tp-hour="${h}" aria-pressed="${h === draftH ? 'true' : 'false'}">${pad2(h)}</button>`).join('')}</div>
+    <div class="tp-label" aria-hidden="true">분</div>
+    <div class="tp-grid tp-mins" role="group" aria-label="분">${mins.map(m => `<button type="button" class="tp-cell${m === draftM ? ' sel' : ''}" data-tp-min="${m}" aria-pressed="${m === draftM ? 'true' : 'false'}">${pad2(m)}</button>`).join('')}</div>
+    <div class="tp-step-row">
+      <button type="button" class="btn ghost sq tp-step" data-tp-step="-1" aria-label="1분 빼기">−1분</button>
+      <span class="tp-step-val" data-tp-step-val>${pad2(draftM)}분</span>
+      <button type="button" class="btn ghost sq tp-step" data-tp-step="1" aria-label="1분 더하기">+1분</button>
+    </div>
+  </div>`;
+  const foot = `${canClear ? '<button class="btn ghost sq" type="button" data-tp-clear>비우기</button>' : ''}<button class="btn soft sq" type="button" data-tp-now>지금</button><button class="btn primary tp-apply" type="button" data-tp-apply>적용</button>`;
+  openSheet({
+    title: '시간 선택', html, foot, nested: true, wide: false, id: 'rk-time-picker',
+    onMount(sheet) {
+      const curH = sheet.querySelector('[data-tp-cur-h]'), curM = sheet.querySelector('[data-tp-cur-m]');
+      const stepVal = sheet.querySelector('[data-tp-step-val]');
+      const sync = () => {
+        curH.textContent = pad2(draftH); curM.textContent = pad2(draftM);
+        curH.classList.toggle('on', side === 'h'); curM.classList.toggle('on', side === 'm');
+        sheet.querySelectorAll('[data-tp-hour]').forEach(b => { const on = Number(b.dataset.tpHour) === draftH; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+        sheet.querySelectorAll('[data-tp-min]').forEach(b => { const on = Number(b.dataset.tpMin) === draftM; b.classList.toggle('sel', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
+        stepVal.textContent = `${pad2(draftM)}분`;
+      };
+      const apply = (value) => {
+        const v = String(value == null ? '' : value).trim();
+        if (v && !isValidTimeStr(v)) return;
+        input.value = v;
+        input.dataset.touched = '1';
+        try { input.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
+        try { input.dispatchEvent(new Event('change', { bubbles: true })); } catch (e) {}
+      };
+      sheet.addEventListener('click', (e) => {
+        const hb = e.target.closest('[data-tp-hour]');
+        if (hb) { draftH = Number(hb.dataset.tpHour) || 0; side = 'm'; sync(); try { sheet.querySelector('.tp-mins').scrollIntoView({ block: 'nearest' }); } catch (er) {} return; }
+        const mb = e.target.closest('[data-tp-min]');
+        if (mb) { draftM = Number(mb.dataset.tpMin) || 0; side = 'm'; sync(); return; }
+        const st = e.target.closest('[data-tp-step]');
+        if (st) { const d = Number(st.dataset.tpStep) || 0; draftM = ((draftM + d) % 60 + 60) % 60; side = 'm'; sync(); return; }
+      });
+      sheet.querySelector('[data-tp-apply]').addEventListener('click', () => {
+        const val = `${pad2(draftH)}:${pad2(draftM)}`;
+        if (!isValidTimeStr(val)) return;
+        apply(val); closeSheet();
+      });
+      sheet.querySelector('[data-tp-now]').addEventListener('click', () => {
+        const hm = nowHM(); draftH = Number(hm.slice(0, 2)); draftM = Number(hm.slice(3, 5)); side = 'h'; sync();
+      });
+      const clearBtn = sheet.querySelector('[data-tp-clear]');
+      if (clearBtn) clearBtn.addEventListener('click', () => { apply(''); closeSheet(); });
+      sync();
+    },
+  });
+}
+
 let _installed = false;
 export function installPickers() {
   if (_installed || typeof document === 'undefined') return;
@@ -198,5 +270,20 @@ export function installPickers() {
     const wrap = pick.closest('.date-input');
     const text = wrap && wrap.querySelector('[data-date-input]');
     if (text) openDatePickerSheet(text);
+  }, true);
+  // v1.2.10: 커스텀 시간 입력([data-time-input]) — 읽기 전용 텍스트칸 클릭·키보드로 #rk-time-picker 시트
+  document.addEventListener('click', (e) => {
+    if (!e.target || !e.target.closest) return;
+    const el = e.target.closest('[data-time-input]');
+    if (!el || el.disabled) return;
+    e.preventDefault(); e.stopPropagation();
+    openTimePickerSheet(el);
+  }, true);
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const el = document.activeElement;
+    if (!el || !el.matches || !el.matches('[data-time-input]')) return;
+    e.preventDefault(); e.stopPropagation();
+    openTimePickerSheet(el);
   }, true);
 }

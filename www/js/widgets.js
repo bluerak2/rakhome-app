@@ -1,7 +1,7 @@
 // 홈 화면 위젯 스냅샷 생성 — Android 네이티브 위젯(v1.2.2) · iOS 단축어·Scriptable 대안용 JSON
-import { todayKST, addDays, parseDate, ddayInfo, fmtWon, weekdayKR, prettyDate, diffDays, memberName, eventSpanDays, eventCovers, eventEndDate } from './util.js';
+import { todayKST, addDays, parseDate, ddayInfo, fmtWon, weekdayKR, prettyDate, diffDays, memberName, eventSpanDays, eventCovers, eventEndDate, HOLIDAYS } from './util.js';
 export { eventSpanDays, eventCovers, eventEndDate };
-import { getHomeSummary, getUpcoming, getLeaveSummary, getCareSummary } from './engine.js';
+import { getHomeSummary, getUpcoming, getLeaveSummary, getCareSummary, isFrequentCare } from './engine.js';
 import { computeCycleAnalysis } from './cycle.js';
 import { LEAVE_KIND_LABEL } from './engine.js';
 
@@ -53,7 +53,7 @@ export function leaveSpanDays(l) {
 //  연도·날짜 접두, 괄호·태그, '납부/자동이체/결제/확인/시작/종료/시험/결과/여행/약속' 같은 꼬리,
 //  소유자 표기를 떼고 남은 말에서 첫 낱말(2~4자)을 쓴다. 예: '2026-12 관리비 납부' → '관리비',
 //  '시험 A(75점 예상)' → '시험', 'A 도쿄 여행' → '도쿄', '크리스마스' → '크리스'.
-export function compactCalendarChipTitle(title, profile, max = 4) {
+export function compactCalendarChipTitle(title, profile, max = 4, opts = {}) {
   let t = String(title == null ? '' : title).replace(/\s+/g, ' ').trim();
   if (!t) return '';
   t = t.replace(/\[[^\]]*\]/g, ' ');          // [개봉] 같은 태그 제거
@@ -88,8 +88,8 @@ export function compactCalendarChipTitle(title, profile, max = 4) {
   }
   const chars = [...pick];
   // v1.2.7: 4자 자리(max=4)는 5자 이상을 '앞 3자'로, v1.2.8: 위젯 3자 자리(max=3)는 4자 이상을 '앞 3자'로 자른다
-  //  (예: 4칸 '크리스마스' → '크리스', 3칸 '크리스마스' → '크리스')
-  const lim = max >= 4 ? Math.max(2, max - 1) : max;
+  // v1.2.10: 위젯 칩은 opts.exact — max 글자 그대로(4자 자리=앞 4자). 앱 달력 기본 규칙은 그대로 유지.
+  const lim = opts.exact ? max : (max >= 4 ? Math.max(2, max - 1) : max);
   return chars.length > max ? chars.slice(0, Math.max(2, lim)).join('') : pick;
 }
 
@@ -208,37 +208,42 @@ export function buildWidgetMonth(state, today) {
     const dow = dt ? dt.getUTCDay() : 0;
     const col = i % 7; // 0=일요일(주 첫 칸)
     const inMonth = ds.slice(0, 7) === monthStr;
-    let chip = '';
+    let chipText = '';
+    let chip2 = '';
     let more = 0;
     let hasEvent = false;
     let owner = '';
+    let owner2 = '';
     let span = ''; // '' | 'start' | 'cont' — 다일 일정 밴드
+    let eventCount = 0;
     if (inMonth) {
       const list = (eventsByDate[ds] || []).slice().sort(sortEv);
       const spans = list.filter(e => isMultiDayEvent(e));
       const singles = list.filter(e => !isMultiDayEvent(e));
-      const labels = [];
+      // v1.2.10: 칩 2줄 — 각 4글자(긴 제목은 앞 4자). 2개는 둘 다 4글자, 3개 이상은 둘째 줄 '3글자+N'(N=전체-1)
+      const items = [];
       for (const e of singles) {
-        const c = compactCalendarChipTitle(e.title, profile, 3);
-        if (c && !labels.includes(c)) { labels.push(c); if (labels.length === 1 && !spans.length) owner = OWNER_CLASS_MAP[e.owner] || 'shared'; }
+        const c4 = compactCalendarChipTitle(e.title, profile, 4, { exact: true });
+        if (c4 && !items.some(x => x.text === c4)) items.push({ text: c4, short: compactCalendarChipTitle(e.title, profile, 3, { exact: true }), owner: OWNER_CLASS_MAP[e.owner] || 'shared' });
       }
+      eventCount = items.length + spans.length;
       if (spans.length) {
         const primary = spans[0];
         owner = OWNER_CLASS_MAP[primary.owner] || 'shared';
         const isLabelDay = String(primary.date).slice(0, 10) === ds || col === 0;
         span = isLabelDay ? 'start' : 'cont';
         hasEvent = true;
-        if (isLabelDay) {
-          chip = compactCalendarChipTitle(primary.title, profile, 3);
-          more = (spans.length - 1) + labels.length;
-        } else {
-          chip = '';
-          more = 0;
-        }
+        if (isLabelDay) chipText = compactCalendarChipTitle(primary.title, profile, 4, { exact: true });
+        // v1.2.10(사후검수): '+N'은 화면에 이름이 안 보이는 숨은 일정 수 — 밴드 1줄 + 단발 1개를 2줄에 보여 주므로 N = 단발−1
+        if (items.length === 1) { chip2 = items[0].text; owner2 = items[0].owner; }
+        else if (items.length >= 2) { chip2 = `${items[0].short}+${items.length - 1}`; owner2 = items[0].owner; }
+        more = (spans.length - 1) + Math.max(0, items.length - 1);
       } else {
-        hasEvent = labels.length > 0;
-        chip = labels[0] || '';
-        more = Math.max(0, labels.length - 1);
+        hasEvent = items.length > 0;
+        if (items.length === 1) { chipText = items[0].text; owner = items[0].owner; }
+        else if (items.length === 2) { chipText = items[0].text; owner = items[0].owner; chip2 = items[1].text; owner2 = items[1].owner; }
+        // 3개 이상: 1줄 = 첫 일정 4글자, 2줄 = 둘째 일정 3글자 + '+N'(N=전체−2, 이름이 안 보이는 숨은 일정 수). 예) 3개 → '가족모+1'
+        else if (items.length >= 3) { chipText = items[0].text; owner = items[0].owner; more = items.length - 2; chip2 = `${items[1].short}+${more}`; owner2 = items[1].owner; }
       }
     }
     days.push({
@@ -248,11 +253,15 @@ export function buildWidgetMonth(state, today) {
       hasEvent,
       isSun: dow === 0,
       isSat: dow === 6,
-      chip,
-      more,
-      chipText: chip ? (more > 0 ? `${chip}+${more}` : chip) : '',
+      isHoliday: !!HOLIDAYS[ds],
+      chip: chipText,
+      chipText,
       owner,
+      chip2,
+      owner2,
+      more,
       span,
+      eventCount,
     });
   }
   // 5/6행 최적화: 뒤쪽 주가 전부 다음 달 날짜면 그 주(들)을 접는다 (4~6행)
@@ -304,9 +313,10 @@ export function buildWidgetMonth(state, today) {
       dateLabel = dt ? `${dt.getUTCMonth() + 1}/${dt.getUTCDate()} (${weekdayKR(ds)})` : ds;
     }
     weekEvents.push({ date: ds, dateLabel, title, time: spanning && !e.time ? '' : (e.time || '') });
-    if (weekEvents.length >= WIDGET_WEEK_MAX) break;
   }
-  return { year: y, month: m, label, rows, days, weekStart, weekEnd, weekEvents, periodBadge };
+  // v1.2.10: 5행 월 '이번 주'는 2줄로 줄이고, 넘치는 일정 수를 '외 N건'으로 알린다(4행 월 5줄 유지·6행 월 0줄)
+  const weekTotal = weekEvents.length;
+  return { year: y, month: m, label, rows, days, weekStart, weekEnd, weekEvents: weekEvents.slice(0, WIDGET_WEEK_MAX), weekTotal, periodBadge };
 }
 
 export function buildWidgetSnapshot(state) {
@@ -325,11 +335,12 @@ export function buildWidgetSnapshot(state) {
     for (const u of ups) if (u.date === ds && ['bill', 'payment', 'maturity', 'cancel', 'expiry'].includes(u.type)) items.push({ kind: u.type, title: compactWidgetTitle(u.title) });
     days.push({ date: ds, label: i === 0 ? '오늘' : i === 1 ? '내일' : weekdayKR(ds), items: items.slice(0, 3), more: Math.max(0, items.length - 3) });
   }
-  // 임박 D-day (관리비·휴직·소비기한·생리/가임기·케어)
+  // 임박 D-day (관리비·휴직·소비기한·생리/가임기·케어) — v1.2.10: 주간 이하(7일 이하) 반복 케어(분리수거 등)는 제외
   const urgent = [];
   for (const u of ups) {
     if (u.noDate) continue;
     if (!u.dday) continue;
+    if (isFrequentCare(u)) continue;
     if (u.dday.days < 0 || u.dday.days > 21) continue;
     if (['payment', 'maturity', 'cancel', 'bill', 'leave', 'expiry', 'care', 'edd'].includes(u.type)) urgent.push({ type: u.type, title: compactWidgetTitle(u.title), date: u.date, label: u.dday.label, days: u.dday.days });
   }
