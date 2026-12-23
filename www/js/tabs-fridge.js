@@ -135,7 +135,7 @@ export function render(state) {
 
   return `<div class="stack">
     <div class="page-head"><h2 class="page-title">냉장고</h2><div class="page-sub">임박 ${soon} · 지남 ${past}</div></div>
-    <div class="seg" role="tablist">${segBtn('fridge', '냉장')}${segBtn('freezer', '냉동')}${segBtn('room', '실온')}${segBtn('all', '전체')}</div>
+    <div class="tab-sticky"><div class="seg" role="tablist">${segBtn('fridge', '냉장')}${segBtn('freezer', '냉동')}${segBtn('room', '실온')}${segBtn('all', '전체')}</div></div>
     <div class="row between"><button class="btn primary sq" type="button" data-act="add-fridge">+ 추가</button><button class="btn soft sq" type="button" data-act="open-banchan">🍱 반찬</button></div>
     ${renderMealCard(state, today)}
     ${rows ? `<div class="grid2">${rows}</div>` : `<div class="empty">${filter === 'all' ? '냉장고 비어 있음 — + 추가 또는 📷' : LOC_LABEL[filter] + ' 칸 비어 있음'}</div>`}

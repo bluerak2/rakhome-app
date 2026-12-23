@@ -1,7 +1,7 @@
 // 락홈(RakHome) v1.1.0 — 앱 셸: 라우터(5탭)·테마/포인트·잠금·전역 액션
 import { store } from './store.js';
 import { APP_VERSION, todayKST, prettyDate, esc, sha256Hex, processImageSquare, processImageCover, isLikelyImageFile, photoErrorMessage, memberName, memberInitial } from './util.js';
-import { openSheet, closeSheet, toast, confirmSheet } from './ui.js';
+import { openSheet, closeSheet, toast, confirmSheet, resetSheetHistory } from './ui.js';
 import { setRuntimeMacro, setRuntimeLatestMacro } from './engine.js';
 import { loadBundledBenefits } from './benefits.js';
 import * as Home from './tabs-home.js';
@@ -33,7 +33,11 @@ const ctx = {
   renderTopbar: () => renderTopbar(),
   switchTab: (tab) => switchTab(tab),
   toast, openSheet, closeSheet, confirmSheet,
-  openScanModal: (preset) => openScanModal(preset),
+  openScanModal: (preset) => openScanModal(preset, ctx),
+  // v1.2.12: ＋추가(FAB) 시트의 '지출 입력·일정 추가'와 기능 찾기에서 기존 입력 시트를 그대로 연다
+  openTxSheet: (opts) => Calendar.openTxSheet(store.state, ctx, opts || {}),
+  openEventSheet: (opts) => Calendar.openEventSheet(store.state, ctx, (opts && opts.date) || todayKST(), null),
+  currentTab: () => currentTab,
 };
 
 // ── 테마·포인트 ───────────────────────────────
@@ -107,6 +111,8 @@ export function renderTopbar() {
       <button class="icon-btn" type="button" data-act="open-drawer" aria-label="더보기" title="더보기">${iconSvg('menu', 21)}</button>
     </div>
   </div>`;
+  // v1.2.12: 탭 안의 칩·세그를 상단바 바로 아래에 고정(sticky)하기 위한 실제 높이
+  try { document.documentElement.style.setProperty('--topbar-h', Math.round(el.getBoundingClientRect().height) + 'px'); } catch (e) {}
 }
 
 // ── 본문/탭 ───────────────────────────────
@@ -154,6 +160,7 @@ function updateFabGuard() {
 function runFabGuard() { const f = (window.__rakhome && window.__rakhome.updateFabGuard) || updateFabGuard; f(); }
 window.addEventListener('scroll', () => requestAnimationFrame(runFabGuard), { passive: true });
 window.addEventListener('resize', () => requestAnimationFrame(runFabGuard));
+window.addEventListener('resize', () => { const tb = document.getElementById('topbar'); if (tb) { document.documentElement.style.setProperty('--topbar-h', Math.round(tb.getBoundingClientRect().height) + 'px'); } });
 // <details> 접힘 카드 토글처럼 DOM 높이가 바뀔 때도 FAB 가림을 다시 판정한다
 document.addEventListener('toggle', () => requestAnimationFrame(runFabGuard), true);
 // localStorage 용량 초과 등 저장 실패는 무음으로 넘기지 않는다
@@ -294,6 +301,7 @@ function showLockIfNeeded(onUnlock = null) {
   const hash = store.state.settings.pin_hash;
   if (!hash) return false;
   if (sessionStorage.getItem('rakhome_unlocked') === hash.slice(0, 16)) return false;
+  resetSheetHistory(); // v1.2.12: 잠금 화면이 뜨면 시트 '뒤로' 기록도 비운다
   const el = document.createElement('div');
   el.className = 'lock-screen';
   el.id = 'lock-screen';
@@ -410,7 +418,7 @@ async function boot() {
   document.getElementById('app').innerHTML = `
     <header class="topbar" id="topbar"></header>
     <main class="app-main"><section class="view" id="view"></section></main>
-    <button class="fab" type="button" data-act="open-scan" aria-label="사진으로 추가" title="사진으로 추가">${iconSvg('camera', 22)}</button>
+    <button class="fab" type="button" data-act="open-scan" aria-label="추가 — 지출·일정·사진" title="추가">${iconSvg('plus', 22)}</button>
     <nav class="bottomnav" aria-label="하단 탭"><div class="bottomnav-inner">${TABS.map(t => `<button class="nav-btn" type="button" data-tab="${t.id}"><span class="nav-ico" aria-hidden="true">${iconSvg(t.icon, 22)}</span><span>${t.label}</span></button>`).join('')}</div></nav>`;
   // PIN 잠금 설정 시에는 화면 내용을 먼저 그리지 않고, 잠금 해제 후에만 렌더한다.
   const locked = showLockIfNeeded(startUI);

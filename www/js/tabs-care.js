@@ -439,7 +439,7 @@ export function render(state) {
   const immin = cs.dueSoon.filter(u => !(u.type === 'care' && u.dday && u.dday.days > 7)).length;
   return `<div class="stack">
     <div class="page-head"><h2 class="page-title">케어</h2><div class="page-sub">부족 ${lowCount} · 임박 ${immin} · 오늘 ${cs.todayCare.length}</div></div>
-    <div class="chip-row care-chips" role="tablist">${chip('stock', '소모품')}${chip('appliance', '가전')}${chip('fabric', '세탁')}${chip('clean', '청소')}${chip('shopping', '장보기')}${chip('health', '검진')}${chip('cycle', '주기')}</div>
+    <div class="tab-sticky"><div class="chip-row care-chips" role="tablist">${chip('stock', '소모품')}${chip('appliance', '가전')}${chip('fabric', '세탁')}${chip('clean', '청소')}${chip('shopping', '장보기')}${chip('health', '건강')}${chip('cycle', '생리')}</div></div>
     <div class="care-recap">끝낸 일 ${cs.monthDone}</div>
     ${body}
   </div>`;

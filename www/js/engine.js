@@ -327,7 +327,13 @@ export function computeAllocation(state, month) {
 
   // 2층 — 이달의 쓸 수 있는 돈 나누기 (조정 버킷)
   const rows = [];
-  rows.push({ key: 'living', label: '생활비', tag: '쓸 돈', amount: livingDisplay, note: cuts.food || cuts.misc ? `식비·잡비를 ${fmtWon(cuts.food)}·${fmtWon(cuts.misc)} 줄여서 계산했어요` : '생활비 예산(관리비 포함)' });
+  // v1.2.12: '생활비' 행은 관리비를 빼고 이번 달에 쓸 금액 — 설정→이번 달→실제 쓸 돈 흐름을 그대로 보여 준다
+  const hasCuts = !!(cuts.food || cuts.misc);
+  const livingNote = [
+    hasCuts ? `설정 ${fmtWon(livingBase)} → 이번 달 ${fmtWon(livingBucket)}` : '생활비 예산',
+    housingBudget > 0 ? `관리비 ${fmtWon(housingBudget)} 빼면 ${fmtWon(livingDisplay)}` : '',
+  ].filter(Boolean).join(' · ');
+  rows.push({ key: 'living', label: '생활비', tag: '쓸 돈', amount: livingDisplay, note: livingNote });
   if (stage === 'pregnant' || birthReserveApplied > 0) rows.push({ key: 'birth_reserve', label: '출산 준비', tag: '모을 돈', amount: birthReserveApplied, note: birthFlag || (monthsLeft ? `목표 금액을 ${monthsLeft}개월로 나눠요` : '') });
   rows.push({ key: 'buffer', label: '의료비 예비비', tag: '모을 돈', amount: buffer, note: `월 목표 ${fmtWon(bufferTarget)} · 이번 달 의료비 ${fmtWon(medicalSpent)}` });
   if ((p.transition_reserve_monthly || 0) > 0) rows.push({ key: 'housing_reserve', label: '이사 예비비', tag: '모을 돈', amount: housingReserve, note: `월 목표 ${fmtWon(p.transition_reserve_monthly)}` });
@@ -346,7 +352,7 @@ export function computeAllocation(state, month) {
     if (invest > 0) reason2 += ' 금리·물가가 낮은 편이라 남는 돈 30%는 장기 투자로 검토해 보세요.';
   } else {
     reason2 = `생활비를 빼면 ${fmtWon(-remainder)} 모자라요. 식비를 최대 ${fmtWon(Math.round(bd.food * 0.2))}(20%) · 잡비를 최대 ${fmtWon(Math.round(bd.misc * 0.3))}(30%) 줄여 보세요. 임신 준비·용돈은 줄이지 않아요.`;
-    if (adultShortfall > 0) reason2 += ` 부족한 ${fmtWon(adultShortfall)}은 비상금에서 써요.`;
+    if (adultShortfall > 0) reason2 += ` 부족한 ${fmtWon(adultShortfall)}은 고정지출·생활비를 더 줄이거나 비상금을 써야 해요.`;
     if (flexCandidates.length) reason2 += ` 금액 조절 가능한 항목: ${flexCandidates.map(r => r.name).join(', ')}.`;
   }
   const housingLine = p.housing_type === 'family_free' ? '가족 집 무료 거주 — 월세·대출 0원, 관리비·화재보험만 고정비' : (HOUSING_LABEL[p.housing_type] || '');
@@ -383,7 +389,9 @@ export function computeAllocation(state, month) {
     rows, reasons: `${parts.join(' · ')}\n${housingLine ? housingLine + '. ' : ''}${reason2}`,
     reason1: parts.join(' · '), reason2, housingLine, reasonShort, brief,
     macro: { as_of: macro.as_of, fetch_status: macro.fetch_status, regime },
-    profile_snapshot: { child_stage: stage, housing_type: p.housing_type, work_status_me: p.work_status_me, work_status_wife: p.work_status_wife, expected_due_date: p.expected_due_date },
+    breakdown: bd, // v1.2.12: 생활비 4분할(주거·관리비 포함) — 왜 이 금액? 설명·예산 수정 시트용
+    cutCap: { food: Math.round(bd.food * 0.2), misc: Math.round(bd.misc * 0.3) },
+    profile_snapshot: { child_stage: stage, housing_type: p.housing_type, work_status_me: p.work_status_me, work_status_wife: p.work_status_wife, expected_due_date: p.expected_due_date, transition_reserve_monthly: p.transition_reserve_monthly ?? null },
     leave_work: { me: effectiveWorkStatus(state, 'me', today), wife: effectiveWorkStatus(state, 'wife', today) },
     balance,
   };

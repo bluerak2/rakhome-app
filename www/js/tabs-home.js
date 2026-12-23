@@ -10,7 +10,7 @@ import { iconSvg } from './icons.js';
 // v1.2.0: 이모지 대신 공통 커스텀 SVG 아이콘 이름
 var UP_ICON = { event: 'event', payment: 'payment', maturity: 'hourglass', cancel: 'ban', expiry: 'snowflake', low: 'box', care: 'broom', bill: 'home', reminder: 'bell', edd: 'bottle', leave: 'umbrella' };
 export { UP_ICON };
-const UP_LABEL = { event: '오늘 일정', payment: '결제일', maturity: '만기·갱신', cancel: '해지 예정', expiry: '소비기한', low: '부족', care: '케어', bill: '관리비', reminder: '만기·행정', edd: '출산예정일', leave: '휴직' };
+const UP_LABEL = { event: '오늘 일정', payment: '결제일', maturity: '만기·갱신', cancel: '해지 예정', expiry: '소비기한', low: '부족', care: '케어', bill: '관리비', reminder: '만기·해지일', edd: '출산예정일', leave: '휴직' };
 function dlabel(dateStr, today) { const d = diffDays(today, dateStr); return d == null ? '' : d === 0 ? '오늘' : d > 0 ? `D-${d}` : `D+${-d}`; }
 function cycleHomeLines(state, today) {
   const c = state.cycles || { periods: [], pills: [], ovulations: [], luteal: 14 };
@@ -299,8 +299,8 @@ export function render(state) {
       <div class="stack">
         <div class="card tight">
           <div class="row wrap" style="gap:6px">
-            <button class="btn soft sq grow" type="button" data-act="open-drawer">${iconSvg('gift', 17)} 혜택</button>
-            <button class="btn ghost sq grow" type="button" data-act="go-calendar-today">${iconSvg('calendar', 17)} 오늘 달력</button>
+            <button class="btn soft sq grow" type="button" data-act="open-benefits">${iconSvg('gift', 17)} 혜택</button>
+            <button class="btn ghost sq grow" type="button" data-act="go-calendar-today">${iconSvg('calendar', 17)} 달력 보기</button>
           </div>
         </div>
         <div class="card tight">
@@ -316,7 +316,13 @@ export function render(state) {
 
 export const actions = {
   'go-assets': (ds, el, e, ctx) => ctx.switchTab('assets'),
-  'go-calendar-today': (ds, el, e, ctx) => { ctx.switchTab('calendar'); },
+  'go-calendar-today': (ds, el, e, ctx) => {
+    // v1.2.12: '달력 보기' — 오늘이 보이도록 달을 맞추고 달력 탭으로 이동
+    const st = storeState();
+    st.settings.calendar_month = monthOf(todayKST()); st.settings.selected_date = todayKST();
+    window.__rakhome.store.save('go-calendar-today');
+    ctx.switchTab('calendar');
+  },
   'go-care-cycle': (ds, el, e, ctx) => { const st = storeState(); st.settings.care_filter = 'cycle'; window.__rakhome.store.save('care-filter'); ctx.switchTab('care'); },
   'cycle-home-toggle': () => { const st = storeState(); st.settings.show_cycle_home = !(st.settings.show_cycle_home !== false); window.__rakhome.store.save('cycle-home'); },
   'open-upcoming': (ds) => openUpcomingSheet(storeState(), { toast }, ds.type || 'all'),

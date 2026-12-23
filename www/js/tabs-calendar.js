@@ -30,9 +30,11 @@ enableDragSort('day-events', (ids) => {
 let statsOpen = false;
 let selGroup = null; // {type, group}
 let selGroupOpen = null;
+// v1.2.12: 기능 찾기의 '월 통계' 결과에서 통계 카드를 펼친 채로 달력 탭을 연다
+export function setCalendarStatsOpen(v) { statsOpen = !!v; selGroup = null; }
 
 const OWNER_CLASS = { me: 'me', wife: 'wife', shared: 'shared' };
-const FILTER_LABEL = { all: '전체', event: '일정', ledger: '지출', plan: '예정' };
+const FILTER_LABEL = { all: '전체', event: '일정', ledger: '가계부', plan: '예정' };
 
 // 날짜별 추억(폴라로이드 사진·일기)
 function memoriesByDay(state, month) {
@@ -399,7 +401,7 @@ function renderStats(state, month) {
   }
   const rows = Object.entries(groups).sort((a, b) => b[1].sum - a[1].sum);
   const segLabel = { expense: '지출', transfer: '저축·이체', income: '수입' };
-  return `<div class="card">
+  return `<div class="card" id="cal-stats-card">
     <div class="row between">
       <div><div class="section-title">통계</div><div class="section-sub">${segLabel[statsSeg]} ${esc(fmtWon(total))}</div></div>
       <button class="btn ghost sq" type="button" data-act="toggle-stats">${statsOpen ? '접기' : '펼치기'}</button>
@@ -479,7 +481,7 @@ function renderBillAnalysis(state, ctx) {
   if (tv) insights.push('TV수신료는 분리징수 여부와 자동납부 혜택을 점검해 보세요.');
 
   const itemRow = (t, tone) => `<div class="row between" style="padding:4px 0;min-height:32px"><span class="small bold">${esc(t.name)}</span><span class="small num bold" style="color:${tone === 'up' ? 'var(--danger-text)' : 'var(--ok-text)'}">${t.diff_prev > 0 ? '+' : '−'}${esc(fmtWon(Math.abs(t.diff_prev)))}</span></div>`;
-  return `<div class="card">
+  return `<div class="card" id="bill-analysis-card">
     <div class="row between">
       <div><div class="section-title">관리비 분석</div><div class="section-sub">${esc(b.billing_month)}분 · 총 ${esc(fmtWon(b.total_amount))}${b.mom_diff != null ? ` · 전월 대비 ${b.mom_diff >= 0 ? '+' : '−'}${esc(fmtWon(Math.abs(b.mom_diff)))}` : ''}</div></div>
       <button class="btn ghost sq" type="button" data-act="bill-detail">상세</button>
@@ -620,7 +622,7 @@ export function render(state) {
 }
 
 // ── 시트: 일정 추가/수정 ───────────────────────────────
-function openEventSheet(state, ctx, date, eventId) {
+export function openEventSheet(state, ctx, date, eventId) {
   const ev = eventId ? state.events.find(e => e.id === eventId) : null;
   const d = ev ? ev.date : (date || todayKST());
   const evEnd = ev && ev.endDate && ev.endDate > ev.date ? ev.endDate : '';
@@ -1117,7 +1119,7 @@ function openSubListSheet(state, group, sub) {
 }
 
 // ── 카테고리 관리 시트 ───────────────────────────────
-function openCategoryManagerSheet(state) {
+export function openCategoryManagerSheet(state) {
   function body() {
     const groups = [];
     for (const c of state.categories) {

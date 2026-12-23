@@ -592,6 +592,27 @@ details.set-card[open] > summary { margin-bottom: 2px; }
 .acct-row, .hold-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line); }
 .acct-row:last-child, .hold-row:last-child { border-bottom: 0; }
 .hold-name { overflow-wrap: anywhere; }
+/* v1.2.12 — 시트 '‹ 뒤로' · 더보기 2열 타일 · 기능 찾기 · 탭 내 하위 탐색 고정 */
+.sheet-back { min-width: 44px; min-height: 44px; border: 0; background: transparent; border-radius: 10px; font-size: 26px; line-height: 1; color: var(--text); margin: -4px -2px -4px -4px; padding: 0; flex: none; }
+.sheet-back:active { background: var(--card2); }
+.drawer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.drawer-search { display: flex; align-items: center; gap: 8px; width: 100%; min-height: 44px; border-radius: 10px; border: 1px solid var(--line); background: var(--card2); color: var(--muted); font-weight: 700; font-size: 13px; padding: 0 12px; text-align: left; }
+.drawer-search .rk-ico { flex: none; }
+.drawer-grid .drawer-item { gap: 8px; min-height: 56px; padding: 6px 8px; }
+.drawer-grid .drawer-item .summary-ico { width: 26px; height: 26px; border-radius: 8px; }
+.drawer-grid .drawer-item .drawer-title { font-size: 13.5px; }
+.drawer-grid .drawer-item .drawer-sub { font-size: 11px; }
+.why-step { border-top: 1px solid var(--line); padding: 8px 0 4px; }
+.why-step:first-of-type { border-top: 0; padding-top: 4px; }
+.why-h { font-size: 12.5px; font-weight: 800; color: var(--muted); margin-bottom: 2px; }
+.why-line { font-size: 13px; font-weight: 600; }
+.why-sub { font-size: 12px; color: var(--muted); font-weight: 600; margin-top: 2px; }
+@media (max-width: 360px) {
+  .drawer-grid .drawer-item { padding: 6px 6px; gap: 6px; }
+  .drawer-grid .drawer-item .summary-ico { width: 22px; height: 22px; }
+  .drawer-grid .drawer-item .drawer-title { font-size: 12px; }
+}
+.tab-sticky { position: sticky; top: var(--topbar-h, 60px); z-index: 20; background: var(--bg); padding: 4px 0 6px; margin: 0 -2px; }
 .drawer-stack { display: flex; flex-direction: column; gap: 6px; }
 .drawer-group-title { font-size: 11.5px; font-weight: 800; color: var(--muted); margin: 6px 2px 0; letter-spacing: .02em; }
 .drawer-item { display: flex; align-items: center; gap: 10px; text-align: left; width: 100%; min-height: 48px; padding: 6px 10px; }

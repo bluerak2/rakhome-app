@@ -4,7 +4,7 @@ import {
   sha256Hex, downloadText, readFileText, processImageSquare, processImageCover, isLikelyImageFile, photoErrorMessage, dateInputHTML, APP_VERSION, memberName, memberInitial,
 } from './util.js';
 import { computeAllocation, getFixedSummary, applyAllocation, getMacro, getLatestMacro, hasManualMacro, regimeOf, REGIME_LABEL, STAGE_LABEL, WORK_LABEL, HOUSING_LABEL } from './engine.js';
-import { openSheet, closeSheet, toast, confirmSheet } from './ui.js';
+import { openSheet, closeSheet, toast, confirmSheet, resetSheetHistory } from './ui.js';
 import { STORAGE_KEY } from './store.js';
 import { loadBundledBenefits, getBenefitsData, matchBenefits, estimateBracket, medianIncome, STATUS_LABEL, STATUS_TONE, stageFromProfile } from './benefits.js';
 import * as Supa from '../lib/supabase-adapter.js';
@@ -27,37 +27,175 @@ export function openRoutineSheet(state, ctx) {
   _openRoutineSheet(state, ctx, robot ? robot.id : null, null);
 }
 
-// ── 보조 서랍 (v1.2.0 미니멀: 그룹 헤더 + 짧은 한 줄 요약 — 줄바꿈 없음) ───────────────────────────────
+// ── 보조 서랍 (v1.2.12: 3그룹 12항목 · 2열 타일 · 상단 기능 찾기) ───────────────────────────────
 export function openDrawerSheet(ctx) {
+  resetSheetHistory(); // v1.2.12: 더보기(≡)는 최상위 진입 — 이전 시트 '뒤로' 기록을 물려받지 않는다
   const s = store().state;
   const count = (fn) => fn();
   const groups = [
-    ['혜택·행정', [
-      ['open-benefits', 'gift', '받을 수 있는 혜택', '맞는 정책·신청 방법'],
-      ['drawer-benefitlist', 'checklist', '혜택 체크리스트', `${count(() => s.reminders.filter(r => r.kind === 'benefit').length)}개 항목`],
-      ['drawer-season', 'leaf', '계절 점검 체크리스트', `${count(() => s.reminders.filter(r => r.kind === 'season').length)}개 항목`],
-      ['drawer-reminders', 'hourglass', '만기 · 행정 · 해지일', `${count(() => s.reminders.filter(r => r.kind !== 'benefit' && r.kind !== 'season' && !r.done).length)}건 예정`],
+    ['돈·기한', [
+      ['open-benefits', 'gift', '받을 혜택', '맞는 정책 찾기'],
+      ['drawer-benefitlist', 'checklist', '혜택 체크리스트', '신청 챙기기'],
+      ['drawer-reminders', 'hourglass', '만기·해지일', `${count(() => s.reminders.filter(r => r.kind !== 'benefit' && r.kind !== 'season' && !r.done).length)}건 예정`],
+      ['drawer-gifts', 'ribbon', '경조사·선물', `${count(() => s.gifts.length)}건`],
+      ['drawer-goals', 'target', '공동 목표', `${count(() => s.goals.length)}개 목표`],
     ]],
-    ['집·살림', [
-      ['drawer-notes', 'notebook', '집 관리 수첩 · 비상 연락처', `${count(() => s.notes.filter(n => n.category !== 'clinic').length)}개 메모`],
-      ['drawer-clinic', 'clinic', '진료 · 복약 메모', `${count(() => s.notes.filter(n => n.category === 'clinic').length)}개 메모`],
-      ['drawer-shopping', 'cart', '공유 장보기 목록', `${count(() => s.shopping.filter(x => !x.checked).length)}개 남음`],
-      ['drawer-decisions', 'handshake', '함께 살 것 · 정하기', `${count(() => s.decisions.length)}건`],
-      ['drawer-goals', 'target', '공동 목표 저축 · 기념일', `${count(() => s.goals.length)}개 목표`],
-      ['open-widgets', 'phone', '홈 위젯 미리보기', ''],
+    ['집·건강', [
+      ['drawer-notes', 'notebook', '집 수첩·연락처', `${count(() => s.notes.filter(n => n.category !== 'clinic').length)}개 메모`],
+      ['drawer-clinic', 'clinic', '진료·복약', `${count(() => s.notes.filter(n => n.category === 'clinic').length)}개 메모`],
+      ['drawer-season', 'leaf', '계절 점검', `${count(() => s.reminders.filter(r => r.kind === 'season').length)}개 항목`],
+      ['drawer-decisions', 'handshake', '큰 구매·결정', `${count(() => s.decisions.length)}건`],
+      ['open-widgets', 'phone', '홈 위젯', '미리보기'],
     ]],
     ['기록·가족', [
-      ['open-media-diary', 'book', '문화·게임·일기장', `${count(() => (s.media_diary || []).length)}건`],
-      ['open-baby-journal', 'bottle', '육아수첩 · 육아일기', '준비·일기·성장·접종'],
-      ['drawer-gifts', 'ribbon', '경조사 · 선물 기록장', `${count(() => s.gifts.length)}건`],
+      ['open-media-diary', 'book', '문화·일기장', `${count(() => (s.media_diary || []).length)}건`],
+      ['open-baby-journal', 'bottle', '육아수첩', '일기·성장·접종'],
     ]],
   ];
-  const html = `<div class="drawer-stack">${groups.map(([gname, items]) => `<div class="drawer-group-title">${esc(gname)}</div><div class="stack">${items.map(([act, icon, title, sub]) => {
+  const html = `<div class="drawer-stack">
+    <button type="button" class="drawer-search" data-act="open-search" aria-label="기능 찾기">${iconSvg('search', 16)}<span>기능 찾기 — 관리비·영양제·백업…</span></button>
+    ${groups.map(([gname, items]) => `<div class="drawer-group-title">${esc(gname)}</div><div class="drawer-grid">${items.map(([act, icon, title, sub]) => {
     const subHTML = (sub && !/^0(개|건)/.test(sub)) ? `<span class="tiny muted drawer-sub">${esc(sub)}</span>` : '';
     return `<button type="button" class="card tight drawer-item" data-act="${act}">
-    <span class="summary-ico" aria-hidden="true">${iconSvg(icon, 16)}</span><span class="grow"><span class="bold drawer-title">${esc(title)}</span>${subHTML}</span><span class="summary-arrow">›</span>
+    <span class="summary-ico" aria-hidden="true">${iconSvg(icon, 16)}</span><span class="grow"><span class="bold drawer-title">${esc(title)}</span>${subHTML}</span>
   </button>`; }).join('')}</div>`).join('')}</div>`;
-  openSheet({ title: '더보기', html, wide: true });
+  openSheet({ title: '더보기', html, wide: true, id: 'drawer-sheet' });
+}
+
+// ── 🔍 기능 찾기 (v1.2.12) — 정적 동작 인덱스: 데이터 검색이 아니라 화면·시트로 바로 가는 목록 ──────────
+function searchNorm(v) { return String(v || '').toLowerCase().replace(/[\s·・.\-()]/g, ''); }
+function searchGoTab(ctx, tab, patch, after) {
+  const st = store();
+  if (patch) { Object.assign(st.state.settings, patch); st.save('search-go'); }
+  if (ctx && typeof ctx.switchTab === 'function') ctx.switchTab(tab);
+  if (after) setTimeout(after, 90);
+}
+function searchScroll(sel, openDetails = false) {
+  const el = document.querySelector(sel);
+  if (!el) return;
+  if (openDetails && 'open' in el) el.open = true;
+  try { el.scrollIntoView({ block: 'start' }); } catch (e) {}
+}
+
+const SEARCH_INDEX = [
+  // 하단 5탭
+  { id: 'tab-home', name: '홈', path: '하단 탭', icon: 'home', kw: ['홈', '대시보드', '생활비', '남은 생활비', '예산'], run: (ctx) => searchGoTab(ctx, 'home') },
+  { id: 'tab-calendar', name: '달력', path: '하단 탭', icon: 'calendar', kw: ['달력', '캘린더', '일정', '월간'], run: (ctx) => searchGoTab(ctx, 'calendar') },
+  { id: 'tab-assets', name: '자산', path: '하단 탭', icon: 'wallet', kw: ['자산', '돈', '재산', '급여', '월급', '예산'], run: (ctx) => searchGoTab(ctx, 'assets') },
+  { id: 'tab-fridge', name: '냉장고', path: '하단 탭', icon: 'fridge', kw: ['냉장고', '유통기한', '소비기한', '음식', '식재료'], run: (ctx) => searchGoTab(ctx, 'fridge') },
+  { id: 'tab-care', name: '케어', path: '하단 탭', icon: 'broom', kw: ['케어', '집안일', '관리'], run: (ctx) => searchGoTab(ctx, 'care') },
+  // 추가·입력
+  { id: 'tx-add', name: '지출·수입 추가', path: '달력 › 가계부', icon: 'payment', kw: ['지출', '수입', '가계부', '쓰기', '기록', '영수증', '결제', '추가'], run: (ctx) => { if (ctx && ctx.openTxSheet) ctx.openTxSheet({ date: todayKST() }); } },
+  { id: 'event-add', name: '일정 추가', path: '달력 › 일정', icon: 'event', kw: ['일정', '약속', '캘린더', '기념일', '추가'], run: (ctx) => { if (ctx && ctx.openEventSheet) ctx.openEventSheet({ date: todayKST() }); } },
+  { id: 'scan', name: '사진으로 추가 (OCR)', path: '＋ 추가', icon: 'camera', kw: ['사진', '스캔', '영수증', 'ocr', '라벨', '캡처', '사진으로 추가', '명세서', '급여명세서', '월급명세서'], run: (ctx) => { if (ctx && ctx.openScanModal) ctx.openScanModal(null); } },
+  // 달력·가계부
+  { id: 'bill-analysis', name: '관리비 분석', path: '달력 › 관리비', icon: 'chart', kw: ['관리비', '아파트', '납부', '분석'], run: (ctx) => searchGoTab(ctx, 'calendar', null, () => searchScroll('#bill-analysis-card')) },
+  { id: 'bill-scan', name: '관리비 스캔', path: '달력 › 관리비', icon: 'payment', kw: ['관리비', '아파트아이', '스캔', '캡처', '청구서'], run: (ctx) => { if (ctx && ctx.openScanModal) ctx.openScanModal('bill'); } },
+  { id: 'cal-stats', name: '월 통계', path: '달력 › 통계', icon: 'chart', kw: ['통계', '결산', '분류별', '지출 통계', '카테고리'], run: (ctx) => { import('./tabs-calendar.js').then(m => { m.setCalendarStatsOpen(true); searchGoTab(ctx, 'calendar', null, () => searchScroll('#cal-stats-card')); }); } },
+  { id: 'categories', name: '분류 관리', path: '달력 › 통계 › 분류', icon: 'checklist', kw: ['분류', '카테고리', '항목', '관리'], run: () => { import('./tabs-calendar.js').then(m => m.openCategoryManagerSheet(store().state)); } },
+  // 더보기 — 돈·기한
+  { id: 'benefits', name: '받을 혜택', path: '더보기 › 돈·기한', icon: 'gift', kw: ['혜택', '정책', '지원금', '보조금', '복지', '매칭'], run: (ctx) => openBenefitsSheet(store().state, ctx) },
+  { id: 'benefit-list', name: '혜택 체크리스트', path: '더보기 › 돈·기한', icon: 'checklist', kw: ['혜택', '체크리스트', '신청'], run: () => openRemindersSheet('benefit') },
+  { id: 'reminders', name: '만기·해지일', path: '더보기 › 돈·기한', icon: 'hourglass', kw: ['만기', '해지', '해지일', '갱신', '리마인더', '행정', '디데이', 'dday'], run: () => openRemindersSheet('admin') },
+  { id: 'gifts', name: '경조사·선물', path: '더보기 › 돈·기한', icon: 'ribbon', kw: ['경조사', '선물', '축의금', '부조', '조의금', '기록장'], run: () => openGiftsSheet() },
+  { id: 'goals', name: '공동 목표', path: '더보기 › 돈·기한', icon: 'target', kw: ['목표', '저축', '기념일', '적금'], run: () => openGoalsSheet() },
+  { id: 'budget', name: '예산·예비비 수정', path: '자산 › 이번 달', icon: 'wallet', kw: ['예산', '예산 수정', '예비비', '생활비', '관리비', '의료비 예비비', '이사 예비비', '4분할'], run: () => { import('./tabs-assets.js').then(m => m.openBudgetEditSheet(store().state)); } },
+  // 더보기 — 집·건강
+  { id: 'notes', name: '집 수첩·연락처', path: '더보기 › 집·건강', icon: 'notebook', kw: ['집 수첩', '수첩', '연락처', '비상', '보일러', '메모', '도어락'], run: () => openNotesSheet('home') },
+  { id: 'clinic', name: '진료·복약', path: '더보기 › 집·건강', icon: 'clinic', kw: ['진료', '병원', '복약', '약', '처방', '메모'], run: () => openNotesSheet('clinic') },
+  { id: 'season', name: '계절 점검', path: '더보기 › 집·건강', icon: 'leaf', kw: ['계절', '점검', '체크리스트', '여름', '겨울', '장마'], run: () => openRemindersSheet('season') },
+  { id: 'decisions', name: '큰 구매·결정', path: '더보기 › 집·건강', icon: 'handshake', kw: ['함께 살 것', '살 것', '정하기', '결정', '구매', '살까', '큰'], run: () => openDecisionsSheet() },
+  { id: 'widgets', name: '홈 위젯', path: '더보기 › 집·건강', icon: 'phone', kw: ['위젯', '홈화면', '홈 화면', '미리보기'], run: (ctx) => openWidgetsSheet(ctx) },
+  // 더보기 — 기록·가족
+  { id: 'media', name: '문화·일기장', path: '더보기 › 기록·가족', icon: 'book', kw: ['문화', '게임', '책', '영화', '드라마', '시리즈', '일기', '별점', '다이어리'], run: (ctx) => openMediaDiarySheet(ctx) },
+  { id: 'baby', name: '육아수첩', path: '더보기 › 기록·가족', icon: 'bottle', kw: ['육아', '육아일기', '아기', '성장', '접종', '임신', '출산', '태교'], run: () => { import('./baby.js').then(m => m.openBabyJournalSheet()); } },
+  // 설정
+  { id: 'settings', name: '설정', path: '상단 ⚙', icon: 'settings', kw: ['설정', '테마', '다크', '다크모드', '색', '잠금', '비번', '비밀번호', 'pin', '알림', '초기화', 'supabase'], run: (ctx) => openSettingsSheet(ctx) },
+  { id: 'backup', name: '백업·불러오기', path: '설정 › 백업', icon: 'box', kw: ['백업', '내보내기', '불러오기', '가져오기', '복원', 'json', '이전'], run: (ctx) => { openSettingsSheet(ctx); setTimeout(() => searchScroll('#set-backup-card'), 120); } },
+  { id: 'macro', name: '금리·물가', path: '설정 › 금리·물가', icon: 'chart', kw: ['금리', '물가', '환율', '기준금리', '예금', '소비자물가', '달러'], run: () => openMacroSheet() },
+  // 케어
+  { id: 'consumables', name: '소모품', path: '케어 › 소모품', icon: 'box', kw: ['소모품', '휴지', '재고', '세제', '물티슈'], run: (ctx) => searchGoTab(ctx, 'care', { care_filter: 'stock' }) },
+  { id: 'appliance', name: '가전', path: '케어 › 가전', icon: 'broom', kw: ['가전', '로봇청소기', '청소기', '필터', '모델', '렌탈', '에어컨'], run: (ctx) => searchGoTab(ctx, 'care', { care_filter: 'appliance' }) },
+  { id: 'fabric', name: '세탁', path: '케어 › 세탁', icon: 'box', kw: ['세탁', '침구', '수건', '빨래'], run: (ctx) => searchGoTab(ctx, 'care', { care_filter: 'fabric' }) },
+  { id: 'clean', name: '청소', path: '케어 › 청소', icon: 'broom', kw: ['청소', '분리수거', '욕실', '화장실'], run: (ctx) => searchGoTab(ctx, 'care', { care_filter: 'clean' }) },
+  { id: 'shopping', name: '장보기', path: '케어 › 장보기', icon: 'cart', kw: ['장보기', '쇼핑', '마트', '장바구니', '구매'], run: (ctx) => searchGoTab(ctx, 'care', { care_filter: 'shopping' }) },
+  { id: 'health', name: '건강검진', path: '케어 › 건강', icon: 'clinic', kw: ['건강검진', '검진', '건강', '결과지', '검진결과'], run: (ctx) => searchGoTab(ctx, 'care', { care_filter: 'health' }) },
+  { id: 'supplements', name: '영양제', path: '케어 › 건강', icon: 'bottle', kw: ['영양제', '비타민', '엽산', '유산균', '오메가', '철분'], run: (ctx) => searchGoTab(ctx, 'care', { care_filter: 'health' }, () => searchScroll('#supp-card', true)) },
+  { id: 'cycle', name: '생리·주기', path: '케어 › 생리', icon: 'leaf', kw: ['생리', '생리주기', '생리 주기', '배란', '가임기', '피임약', '관계일', '주기'], run: (ctx) => searchGoTab(ctx, 'care', { care_filter: 'cycle' }) },
+  // 자산
+  { id: 'stock', name: '주식·투자', path: '자산 › 이번 달 › 주식', icon: 'chart', kw: ['주식', '투자', 'isa', 'cma', '잔고', '수익률', '나무증권'], run: (ctx) => searchGoTab(ctx, 'assets', { assets_segment: 'month' }, () => searchScroll('#stock-card', true)) },
+  { id: 'fixed', name: '고정지출·구독', path: '자산 › 고정지출', icon: 'wallet', kw: ['고정', '고정지출', '구독', '정기결제', '자동이체'], run: (ctx) => searchGoTab(ctx, 'assets', { assets_segment: 'fixed' }) },
+  { id: 'timeline', name: '만기 타임라인', path: '자산 › 만기·해지', icon: 'hourglass', kw: ['만기', '갱신', '타임라인', '해지', '재계약'], run: (ctx) => searchGoTab(ctx, 'assets', { assets_segment: 'timeline' }) },
+  // 냉장고·생활
+  { id: 'banchan', name: '반찬 플래너', path: '냉장고 › 반찬', icon: 'leaf', kw: ['반찬', '메뉴', '플래너', '요리', '레시피'], run: (ctx) => { import('./banchan.js').then(m => m.openBanchanPlanner(store().state, ctx)); } },
+  { id: 'meal', name: '식단·칼로리', path: '냉장고 › 식단', icon: 'leaf', kw: ['식단', '칼로리', '식사', '기록'], run: (ctx) => searchGoTab(ctx, 'fridge', { fridge_filter: 'all' }) },
+  { id: 'routine', name: '로봇 청소 루틴', path: '홈 › 자동 청소', icon: 'clock', kw: ['로봇', '루틴', '자동청소', '자동 청소', 'smartthings'], run: (ctx) => openRoutineSheet(store().state, ctx) },
+];
+const SEARCH_BY_ID = Object.fromEntries(SEARCH_INDEX.map(x => [x.id, x]));
+const SEARCH_QUICK = ['budget', 'reminders', 'supplements', 'bill-analysis', 'banchan', 'gifts'];
+
+function searchScore(it, q) {
+  const name = searchNorm(it.name);
+  if (name === q) return 1;
+  if (name.startsWith(q)) return 2;
+  if (name.includes(q)) return 3;
+  const kws = (it.kw || []).map(searchNorm);
+  if (kws.includes(q)) return 4;
+  if (kws.some(k => k.startsWith(q))) return 5;
+  if (kws.some(k => k.includes(q))) return 6;
+  if (kws.some(k => k.length >= 2 && q.includes(k))) return 6;
+  if (searchNorm(it.path).includes(q)) return 7;
+  return 0;
+}
+
+function searchResultRow(it) {
+  return `<button type="button" class="card tight drawer-item search-row" data-search-id="${esc(it.id)}">
+    <span class="summary-ico" aria-hidden="true">${iconSvg(it.icon || 'dot', 16)}</span>
+    <span class="grow"><span class="bold drawer-title">${esc(it.name)}</span><span class="tiny muted drawer-sub">${esc(it.path)}</span></span>
+    <span class="summary-arrow" aria-hidden="true">›</span>
+  </button>`;
+}
+
+function searchResultsHTML(query) {
+  const q = searchNorm(query);
+  if (!q) {
+    return `<div class="drawer-group-title">자주 찾는 기능</div>
+      <div class="drawer-grid">${SEARCH_QUICK.map(id => SEARCH_BY_ID[id]).filter(Boolean).map(searchResultRow).join('')}</div>
+      <div class="tiny muted mt8">기능 이름이나 동의어로 찾아요 — 예: 관리비 · 영양제 · 백업 · 생리</div>`;
+  }
+  const hits = SEARCH_INDEX.map(it => ({ it, s: searchScore(it, q) })).filter(x => x.s > 0)
+    .sort((a, b) => a.s - b.s || a.it.name.localeCompare(b.it.name, 'ko'));
+  if (!hits.length) return '<div class="empty">찾는 기능이 없어요 — 다른 말로 검색해 보세요</div>';
+  return `<div class="tiny muted" style="margin:0 2px 4px">${hits.length}개 — 눌러서 바로 가기</div>
+    <div class="drawer-grid">${hits.map(x => searchResultRow(x.it)).join('')}</div>`;
+}
+
+export function openSearchSheet(ctx) {
+  const html = `<div class="stack">
+    <div class="field"><input class="input" id="rk-search-input" type="search" inputmode="search" autocomplete="off" enterkeyhint="search" aria-label="기능 찾기" placeholder="기능 이름·동의어 (예: 관리비 · 영양제 · 백업)"></div>
+    <div id="rk-search-results"></div>
+  </div>`;
+  openSheet({
+    title: '🔍 기능 찾기', html, wide: true, id: 'rk-search-sheet',
+    onMount(sheet) {
+      const input = sheet.querySelector('#rk-search-input');
+      const box = sheet.querySelector('#rk-search-results');
+      // 한글 조합 중에는 입력칸을 다시 그리지 않고 결과 목록만 갱신한다
+      const paint = () => { box.innerHTML = searchResultsHTML(input.value); };
+      sheet.addEventListener('input', (e) => { if (e.target === input) paint(); });
+      sheet.addEventListener('click', (e) => {
+        const row = e.target.closest('[data-search-id]');
+        if (row) {
+          const it = SEARCH_BY_ID[row.dataset.searchId];
+          if (it) { try { it.run(ctx); } catch (err) { console.error('[rakhome] search run', err); toast('화면을 여는 중 문제가 생겼어요'); } }
+          return;
+        }
+        const q = e.target.closest('[data-search-q]');
+        if (q) { input.value = q.dataset.searchQ; paint(); input.focus(); }
+      });
+      paint();
+    },
+  });
 }
 
 // ── 혜택 매칭 ───────────────────────────────
@@ -627,14 +765,14 @@ export function openSettingsSheet(ctx) {
         <div class="row" style="justify-content:flex-end"><button class="btn primary sq" type="button" data-set-save-profile>저장</button></div>
       </div>
 
-      <div class="card set-card">
-        <div class="set-title">생활비 · 예비비</div>
-        <div class="form-grid">
-          <div class="field"><label for="set-living">생활비 (월)</label><input class="input" id="set-living" inputmode="numeric" data-money value="${s.living_budget != null ? Number(s.living_budget).toLocaleString('ko-KR') : ''}"></div>
-          <div class="field"><label for="set-hbudget">관리비 예산 (월)</label><input class="input" id="set-hbudget" inputmode="numeric" data-money value="${s.housing_budget != null ? Number(s.housing_budget).toLocaleString('ko-KR') : ''}" placeholder="미설정"></div>
-          <div class="field"><label for="set-buffer">의료비 예비비 (월)</label><input class="input" id="set-buffer" inputmode="numeric" data-money value="${s.buffer_target != null ? Number(s.buffer_target).toLocaleString('ko-KR') : ''}"></div>
+      <div class="card set-card" id="set-budget-card">
+        <div class="row between">
+          <div>
+            <div class="set-title">생활비 · 예비비</div>
+            <div class="tiny muted">생활비 ${esc(fmtWon(s.living_budget || 0))} · 관리비 ${esc(fmtWon(s.housing_budget || 0))} · 의료비 예비비 ${esc(fmtWon(s.buffer_target || 0))} · 이사 예비비 ${esc(fmtWon(p.transition_reserve_monthly || 0))}</div>
+          </div>
+          <button class="btn soft sq" type="button" data-act="open-budget-edit">예산 수정 ›</button>
         </div>
-        <div class="row" style="justify-content:flex-end"><button class="btn primary sq" type="button" data-set-save-budget>저장</button></div>
       </div>
 
       <div class="card tight set-card">
@@ -667,7 +805,7 @@ export function openSettingsSheet(ctx) {
         </div>
       </div>
 
-      <div class="card set-card">
+      <div class="card set-card" id="set-backup-card">
         <div class="set-title">백업 · 불러오기</div>
         <label class="row small bold" style="gap:6px;min-height:44px"><input type="checkbox" id="set-include-sensitive" ${includeSensitive ? 'checked' : ''} style="width:20px;height:20px"> 비공개 메모 포함해서 내보내기</label>
         <div class="row wrap" style="gap:6px">
@@ -751,14 +889,6 @@ export function openSettingsSheet(ctx) {
             if (hit) s.benefit_profile.region = hit;
           }
           st().save('profile'); renderBody(sheet); toast('프로필을 저장했어요');
-          return;
-        }
-        if (t.closest('[data-set-save-budget]')) {
-          const s = st().state;
-          s.settings.living_budget = numOrNull(q('#set-living').value) ?? s.settings.living_budget;
-          s.settings.housing_budget = numOrNull(q('#set-hbudget').value);
-          s.settings.buffer_target = numOrNull(q('#set-buffer').value) ?? s.settings.buffer_target;
-          st().save('budget'); toast('기준을 저장했어요');
           return;
         }
         if (t.closest('[data-set-pin]')) {
@@ -968,6 +1098,8 @@ export function openWidgetsSheet(ctx) {
 }
 
 export const actions = {
+  'open-search': (ds, el, e, ctx) => { openSearchSheet(ctx); },
+  'open-budget-edit': () => { import('./tabs-assets.js').then(m => m.openBudgetEditSheet(store().state)); },
   'open-benefits': (ds, el, e, ctx) => { const st = store(); openBenefitsSheet(st.state, ctx); },
   'open-widgets': (ds, el, e, ctx) => { openWidgetsSheet(ctx); },
   'drawer-notes': () => openNotesSheet('home'),

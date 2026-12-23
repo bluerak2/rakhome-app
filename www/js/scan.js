@@ -3,7 +3,7 @@
 import {
   esc, fmtWon, todayKST, currentMonthKST, uid, textOrNull, numOrNull, prettyDate, monthRange, memberName, dateInputHTML,
 } from './util.js';
-import { openSheet, closeSheet, toast, confirmSheet } from './ui.js';
+import { openSheet, closeSheet, toast, confirmSheet, resetSheetHistory } from './ui.js';
 import {
   parseBillText, parseReceiptText, parseExpiryText, parseLabelText, parseConsumableText, parseCheckupText, parsePayslipText, parsePaymentLog, parseStockText, BILL_ITEM_NAMES,
 } from './parsers.js';
@@ -79,7 +79,13 @@ function parseByTarget(target, text) {
 
 export function openScanModal(preset = null, ctx = {}) {
   if (preset && typeof preset === 'string') { openTargetSheet(preset); return; }
+  resetSheetHistory(); // v1.2.12: ＋추가(FAB)는 최상위 진입 — 이전 시트 '뒤로' 기록을 물려받지 않는다
   const html = `<div class="stack">
+    <div class="row wrap" style="gap:8px">
+      <button class="btn primary grow" type="button" data-scan-quick="tx">＋ 지출 입력</button>
+      <button class="btn soft grow" type="button" data-scan-quick="event">＋ 일정 추가</button>
+    </div>
+    <div class="section-head" style="margin-top:2px"><h3 class="section-title" style="font-size:14px">📷 사진으로 추가</h3><span class="tiny muted">사진은 이 기기에서만 읽어요</span></div>
     <div class="small muted">사진을 찍거나 캡처를 올리면 이 기기에서 글자를 자동으로 읽어요. 사진은 밖으로 보내지 않아요.</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">
       ${TARGETS.map(t => `<button type="button" class="card tight" style="display:flex;align-items:center;gap:8px;text-align:left;min-height:60px" data-scan-target="${t.id}">
@@ -89,9 +95,19 @@ export function openScanModal(preset = null, ctx = {}) {
     <div class="tiny muted">애매하거나 흐린 값은 비워 두거나 노란 <b>확인 필요</b> 배지로 표시해요. 날짜·금액을 지어내지 않아요.</div>
   </div>`;
   openSheet({
-    title: '📷 사진으로 추가', html, wide: true, id: 'scan-sheet',
+    title: '＋ 추가', html, wide: true, id: 'scan-sheet',
     onMount(sheet) {
       sheet.addEventListener('click', (e) => {
+        const q = e.target.closest('[data-scan-quick]');
+        if (q) {
+          // v1.2.12: 어느 탭에서든 2탭 안에 지출·일정 입력 — 달력 탭에서는 선택한 날짜, 그 외에는 오늘
+          const st = window.__rakhome && window.__rakhome.store ? window.__rakhome.store.state : null;
+          const isCal = ctx && typeof ctx.currentTab === 'function' && ctx.currentTab() === 'calendar';
+          const date = isCal && st && st.settings.selected_date ? st.settings.selected_date : todayKST();
+          if (q.dataset.scanQuick === 'tx' && ctx && typeof ctx.openTxSheet === 'function') ctx.openTxSheet({ date });
+          else if (q.dataset.scanQuick === 'event' && ctx && typeof ctx.openEventSheet === 'function') ctx.openEventSheet({ date });
+          return;
+        }
         const b = e.target.closest('[data-scan-target]');
         if (b) openTargetSheet(b.dataset.scanTarget);
       });
