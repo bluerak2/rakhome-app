@@ -1,7 +1,7 @@
 {
-  "as_of": "2026-12-18",
-  "fetched_at": "2026-12-20T03:43:23Z",
-  "updated_at": "2026-12-20",
+  "as_of": "2026-12-22",
+  "fetched_at": "2026-12-23T00:37:38Z",
+  "updated_at": "2026-12-23",
   "fetch_status": "ok",
   "indicators": {
     "base_rate": {
@@ -10,7 +10,7 @@
       "unit": "%",
       "source": "한국은행 기준금리",
       "as_of": "2026-11-26",
-      "updated_at": "2026-12-20"
+      "updated_at": "2026-12-23"
     },
     "cpi_yoy": {
       "value": 2.73,
@@ -18,7 +18,7 @@
       "unit": "%",
       "source": "OECD · 한국 소비자물가 상승률(전년동월비)",
       "as_of": "2026-11",
-      "updated_at": "2026-12-20"
+      "updated_at": "2026-12-23"
     },
     "deposit_rate": {
       "value": 3.91,
@@ -26,15 +26,15 @@
       "unit": "%",
       "source": "한국은행 ECOS · 예금은행 정기예금(6개월~1년 미만) 신규취급액",
       "as_of": "2026-10",
-      "updated_at": "2026-12-20"
+      "updated_at": "2026-12-23"
     },
     "usd_krw": {
-      "value": 1349.9,
-      "prev": 1350.8,
+      "value": 1337.2,
+      "prev": 1340.9,
       "unit": "원",
       "source": "한국은행 ECOS · 원/미국달러 매매기준율",
-      "as_of": "2026-12-18",
-      "updated_at": "2026-12-20"
+      "as_of": "2026-12-22",
+      "updated_at": "2026-12-23"
     }
   },
   "thresholds": {
