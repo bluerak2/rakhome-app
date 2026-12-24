@@ -737,7 +737,7 @@ export function supabaseCardHTML(s) {
   const syncedAt = connected ? supaSyncedLabel(status) : '';
   const hint = info.hint || (syncedAt ? `마지막 동기화 ${syncedAt}` : '');
   const loginBlock = `
-    <div class="small muted">지금은 이 기기에만 저장돼요. 아래에 무료 Supabase 프로젝트의 주소·공개 키와 로그인 정보를 넣으면 두 분 폰이 같은 내용을 실시간으로 주고받아요.</div>
+    <div class="small muted">아래에 무료 Supabase 프로젝트의 주소·공개 키와 로그인 정보를 넣으면 두 분 폰이 같은 내용을 실시간으로 주고받아요.</div>
     <div class="form-grid">
       <div class="field full"><label for="set-supa-url">Supabase 주소</label><input class="input" id="set-supa-url" value="${esc(cfg.url || '')}" placeholder="https://xxxx.supabase.co" autocomplete="off"></div>
       <div class="field full"><label for="set-supa-key">공개 키 (publishable / anon)</label><input class="input" id="set-supa-key" value="${esc(cfg.anon_key || '')}" placeholder="sb_publishable_… 또는 eyJ…" autocomplete="off"></div>
