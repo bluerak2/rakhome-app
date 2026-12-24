@@ -702,6 +702,101 @@ function storageUsageText() {
     return `${size} / 약 5MB (${pct}%)`;
   } catch (e) { return '확인하지 못했어요'; }
 }
+// ── Supabase 무료 실시간 2인 동기화 (v1.2.13) ───────────────────────────────
+function syncEngineRef() {
+  try { return (window.__rakhome && window.__rakhome.sync) || null; } catch (e) { return null; }
+}
+export function supaStatusInfo(connected, status) {
+  if (!connected) return { label: '연결 안 함', cls: 'tone-muted', hint: '지금은 이 기기에만 저장돼요.' };
+  const st = (status && status.state) || 'connecting';
+  if (st === 'synced') return { label: '동기화됨', cls: 'tone-ok', hint: '' };
+  if (st === 'syncing' || st === 'connecting') return { label: '동기화 중…', cls: 'tone-muted', hint: '' };
+  if (st === 'auth-required') return { label: '다시 로그인 필요', cls: 'tone-danger', hint: '연결 해제 후 다시 로그인해 주세요.' };
+  if (st === 'offline') return { label: '오프라인', cls: 'tone-muted', hint: '연결되면 자동으로 동기화돼요.' };
+  if (st === 'error') return { label: '오류', cls: 'tone-danger', hint: (status && status.message) || '잠시 후 다시 시도해 주세요.' };
+  return { label: '연결됨', cls: 'tone-ok', hint: '' };
+}
+export function supaSyncedLabel(status) {
+  const iso = status && status.lastSyncedAt;
+  if (!iso) return '';
+  try {
+    const k = new Date(new Date(iso).getTime() + 9 * 3600e3);
+    const hh = String(k.getUTCHours()).padStart(2, '0');
+    const mm = String(k.getUTCMinutes()).padStart(2, '0');
+    const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+    const sameDay = k.toISOString().slice(0, 10) === today;
+    return sameDay ? `${hh}:${mm}` : `${k.getUTCMonth() + 1}/${k.getUTCDate()} ${hh}:${mm}`;
+  } catch (e) { return ''; }
+}
+export function supabaseCardHTML(s) {
+  const cfg = (s && s.supabase) || {};
+  const eng = syncEngineRef();
+  const status = eng ? eng.getStatus() : { state: 'off' };
+  const connected = !!cfg.connected;
+  const info = supaStatusInfo(connected, status);
+  const syncedAt = connected ? supaSyncedLabel(status) : '';
+  const hint = info.hint || (syncedAt ? `마지막 동기화 ${syncedAt}` : '');
+  const loginBlock = `
+    <div class="small muted">지금은 이 기기에만 저장돼요. 아래에 무료 Supabase 프로젝트의 주소·공개 키와 로그인 정보를 넣으면 두 분 폰이 같은 내용을 실시간으로 주고받아요.</div>
+    <div class="form-grid">
+      <div class="field full"><label for="set-supa-url">Supabase 주소</label><input class="input" id="set-supa-url" value="${esc(cfg.url || '')}" placeholder="https://xxxx.supabase.co" autocomplete="off"></div>
+      <div class="field full"><label for="set-supa-key">공개 키 (publishable / anon)</label><input class="input" id="set-supa-key" value="${esc(cfg.anon_key || '')}" placeholder="sb_publishable_… 또는 eyJ…" autocomplete="off"></div>
+      <div class="field full"><label for="set-supa-email">이메일</label><input class="input" id="set-supa-email" type="email" value="${esc(cfg.email || '')}" placeholder="로그인 이메일" autocomplete="off"></div>
+      <div class="field full"><label for="set-supa-pw">비밀번호</label><input class="input" id="set-supa-pw" type="password" value="" placeholder="로그인 비밀번호" autocomplete="new-password"></div>
+    </div>
+    <div class="row wrap" style="gap:6px"><button class="btn ghost sq" type="button" data-supa-test>연결 확인</button><button class="btn primary sq" type="button" data-supa-login>로그인 · 동기화 시작</button><span class="small muted" id="supa-test-msg"></span></div>
+    <div class="tiny muted">한 번 로그인하면 이 기기에서는 로그인이 유지돼요. 주소·키·비밀번호는 이 기기 안에만 저장돼요.</div>`;
+  const connectedBlock = `
+    <div class="small muted">${esc(cfg.email || '')} 계정으로 연결됨 · 이 기기 데이터와 서버를 자동으로 맞춰요.</div>
+    <div class="row wrap" style="gap:6px">
+      <button class="btn soft sq" type="button" data-supa-sync>지금 바로 동기화</button>
+      <button class="btn ghost sq" type="button" data-supa-off>연결 해제 (로컬로 돌아가기)</button>
+    </div>
+    <div class="tiny muted" id="supa-sync-msg"></div>`;
+  return `<details class="card tight set-card" id="set-supa-card">
+        <summary class="set-title" style="cursor:pointer;min-height:44px;display:flex;align-items:center">Supabase 둘 다 같이 쓰기 (실시간 동기화)</summary>
+        <div class="row between"><span class="small bold">동기화 상태</span><span class="badge ${info.cls}" id="supa-status">${esc(connected ? info.label : '연결 안 함')}</span></div>
+        <div class="tiny muted" id="supa-hint">${esc(hint)}</div>
+        ${connected ? connectedBlock : loginBlock}
+      </details>`;
+}
+function refreshSupaDom(sheet) {
+  try {
+    const card = sheet && sheet.querySelector('#set-supa-card');
+    if (!card) return;
+    const cfg = (store().state.settings && store().state.settings.supabase) || {};
+    const eng = syncEngineRef();
+    const status = eng ? eng.getStatus() : { state: 'off' };
+    const info = supaStatusInfo(!!cfg.connected, status);
+    const badge = card.querySelector('#supa-status');
+    if (badge) { badge.textContent = cfg.connected ? info.label : '연결 안 함'; badge.className = `badge ${info.cls}`; }
+    const hint = card.querySelector('#supa-hint');
+    if (hint) hint.textContent = info.hint || (cfg.connected && supaSyncedLabel(status) ? `마지막 동기화 ${supaSyncedLabel(status)}` : '');
+  } catch (e) {}
+}
+function openSupaChoiceSheet(eng, onDone) {
+  const html = `<div class="stack">
+    <div class="small muted">서버에도 내용이 있고 이 기기에도 내용이 있어요. 어떻게 맞출까요?</div>
+    <button type="button" class="card tight" data-supa-choice="merge" style="text-align:left"><div class="bold">둘 다 합치기</div><div class="tiny muted">양쪽의 일정·내역을 합쳐요. 같은 항목을 둘 다 바꿨으면 이 기기 내용을 우선해요.</div></button>
+    <button type="button" class="card tight" data-supa-choice="remote" style="text-align:left"><div class="bold">서버 내용으로 맞추기</div><div class="tiny muted">두 번째 폰이라면 이걸 고르세요. 이 기기의 내용은 서버 내용으로 바뀌어요.</div></button>
+    <button type="button" class="card tight" data-supa-choice="local" style="text-align:left"><div class="bold">이 기기 내용을 서버로 올리기</div><div class="tiny muted">먼저 쓰던 폰이라면 이걸 고르세요. 서버 내용은 이 기기 내용으로 바뀌어요.</div></button>
+  </div>`;
+  openSheet({
+    title: '동기화 방향 선택', html, wide: true, nested: true,
+    onMount(sh) {
+      sh.addEventListener('click', async (e) => {
+        const b = e.target.closest('[data-supa-choice]');
+        if (!b) return;
+        sh.querySelectorAll('[data-supa-choice]').forEach(x => { x.disabled = true; });
+        const res = await eng.resolveInitial(b.dataset.supaChoice);
+        if (!res.ok) { toast(res.message || '맞추지 못했어요'); sh.querySelectorAll('[data-supa-choice]').forEach(x => { x.disabled = false; }); return; }
+        closeSheet();
+        try { onDone && onDone(); } catch (err) {}
+        toast('동기화를 시작했어요');
+      });
+    },
+  });
+}
 export function openSettingsSheet(ctx) {
   let includeSensitive = false;
   const renderBody = (sheet) => {
@@ -821,18 +916,9 @@ export function openSettingsSheet(ctx) {
         <button class="btn danger sq" type="button" data-set-reset>삭제하고 빈 화면으로 초기화</button>
       </div>
 
-      <details class="card tight set-card" id="set-supa-card">
-        <summary class="set-title" style="cursor:pointer;min-height:44px;display:flex;align-items:center">Supabase 둘 다 같이 쓰기 (선택)</summary>
-        <div class="small muted">지금은 이 기기에만 저장돼요. Supabase 무료 프로젝트를 만들고 주소와 공개 키를 넣으면 둘 다 같은 내용으로 자동 저장되고 사진 보관·알림을 쓸 수 있어요.</div>
-        <div class="row between"><span class="small bold">연결 상태</span><span class="badge ${s.supabase.connected ? 'tone-ok' : 'tone-muted'}" id="supa-status">${s.supabase.connected ? '연결됨' : '연결 안 함'}</span></div>
-        <div class="form-grid">
-          <div class="field full"><label for="set-supa-url">Supabase 주소</label><input class="input" id="set-supa-url" value="${esc(s.supabase.url || '')}" placeholder="https://xxxx.supabase.co"></div>
-          <div class="field full"><label for="set-supa-key">공개 키</label><input class="input" id="set-supa-key" value="${esc(s.supabase.anon_key || '')}" placeholder="eyJhbGciOi..."></div>
-        </div>
-        <div class="row" style="gap:6px"><button class="btn ghost sq" type="button" data-supa-test>연결 확인</button><button class="btn soft sq" type="button" data-supa-save>저장</button><span class="small muted" id="supa-test-msg"></span></div>
-      </details>
+      ${supabaseCardHTML(s)}
 
-      <div class="card tight center tiny muted">락홈 v${esc(APP_VERSION)} · 이 기기에만 저장 · 비밀번호·카드번호 저장 안 함</div>
+      <div class="card tight center tiny muted">락홈 v${esc(APP_VERSION)} · 이 기기에 저장${s.supabase.connected ? ' · Supabase 동기화 켜짐' : ' · Supabase 연결 안 함'} · 비밀번호·카드번호 저장 안 함</div>
     </div>`;
     sheet.querySelector('.sheet-body').innerHTML = html;
   };
@@ -842,6 +928,13 @@ export function openSettingsSheet(ctx) {
     onMount(sheet) {
       renderBody(sheet);
       const q = s => sheet.querySelector(s);
+      const reopenSupa = () => { renderBody(sheet); const d = sheet.querySelector('#set-supa-card'); if (d) { d.open = true; try { d.scrollIntoView({ block: 'nearest' }); } catch (e) {} } };
+      const syncEng = syncEngineRef();
+      let unsubSync = null;
+      if (syncEng) unsubSync = syncEng.subscribe(() => {
+        if (!document.body.contains(sheet)) { try { unsubSync && unsubSync(); } catch (e) {} unsubSync = null; return; }
+        refreshSupaDom(sheet);
+      });
       installNotifyHook((status) => {
         const el = q('#set-notify-status'); if (el) el.textContent = notifyStatusText(status);
         if (status === 'granted') { syncReminders(store().state); toast('알림을 켰어요'); }
@@ -931,14 +1024,38 @@ export function openSettingsSheet(ctx) {
           const msg = q('#supa-test-msg'); msg.textContent = '확인 중…';
           const res = await Supa.testConnection(url, key);
           msg.textContent = res.ok ? '연결 성공' : `실패: ${res.message || res.status}`;
-          q('#supa-status').textContent = res.ok ? '연결 가능' : '연결 실패';
-          q('#supa-status').className = `badge ${res.ok ? 'tone-ok' : 'tone-danger'}`;
           return;
         }
-        if (t.closest('[data-supa-save]')) {
-          const s = st().state.settings;
-          s.supabase = { ...s.supabase, url: q('#set-supa-url').value.trim(), anon_key: q('#set-supa-key').value.trim() };
-          st().save('supabase'); toast('Supabase 설정을 저장했어요');
+        if (t.closest('[data-supa-login]')) {
+          const url = q('#set-supa-url').value.trim(), key = q('#set-supa-key').value.trim();
+          const email = q('#set-supa-email').value.trim(), pw = q('#set-supa-pw').value;
+          if (!url || !key) { toast('주소와 공개 키를 입력해 주세요'); return; }
+          if (!email || !pw) { toast('이메일과 비밀번호를 입력해 주세요'); return; }
+          const eng = syncEngineRef();
+          if (!eng) { toast('동기화 엔진을 불러오지 못했어요'); return; }
+          const msg = q('#supa-test-msg'); if (msg) msg.textContent = '로그인 중…';
+          const res = await eng.connect({ url, anonKey: key, email, password: pw });
+          if (!res.ok) { if (msg) msg.textContent = `실패: ${res.message || ''}`; toast(res.message || '연결하지 못했어요'); return; }
+          if (res.mode === 'needs-choice') { openSupaChoiceSheet(eng, reopenSupa); return; }
+          reopenSupa();
+          toast(res.mode === 'downloaded' ? '서버 내용을 가져왔어요' : res.mode === 'uploaded' ? '이 기기 내용을 서버에 올렸어요' : '동기화를 시작했어요');
+          return;
+        }
+        if (t.closest('[data-supa-sync]')) {
+          const eng = syncEngineRef();
+          if (!eng) { toast('동기화 엔진을 불러오지 못했어요'); return; }
+          const msg = q('#supa-sync-msg'); if (msg) msg.textContent = '동기화 중…';
+          const res = await eng.syncNow();
+          if (msg) msg.textContent = res.ok ? '동기화했어요' : (res.message || '동기화하지 못했어요');
+          toast(res.ok ? '지금 바로 동기화했어요' : (res.message || '동기화하지 못했어요'));
+          refreshSupaDom(sheet);
+          return;
+        }
+        if (t.closest('[data-supa-off]')) {
+          confirmSheet({ title: '연결 해제', lines: ['자동 동기화만 멈추고 이 기기의 락홈 데이터는 그대로 남아요.', '다시 쓰려면 같은 주소·키·이메일로 로그인하면 돼요.'], confirmText: '연결 해제', tone: 'danger', onConfirm: async () => {
+            const eng = syncEngineRef(); if (eng) await eng.disconnect();
+            toast('연결을 해제했어요 — 이 기기에만 저장해요');
+          } });
           return;
         }
         if (t.closest('[data-set-reset]')) {

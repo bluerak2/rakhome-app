@@ -1,9 +1,9 @@
 {
   "name": "rakhome-app",
-  "version": "1.2.12",
-  "versionCode": 132,
+  "version": "1.2.13",
+  "versionCode": 133,
   "private": true,
-  "description": "락홈(RakHome) v1.2.12 Android APK 빌드 — Capacitor WebView 래퍼(오프라인 웹 자산 www/ 내장, 개인정보 미포함). 임박 시트 ○↔✓ 완료 체크 확장: 관리비(bill)·결제일(payment)·만기/갱신(maturity)·해지 예정(cancel)·만기·행정 리마인더(reminder)를 체크/해제하면 홈 요약·달력(예정 칩·일정 칸)·위젯(다가오는 4일·임박 D-day)·알림 예약에서 즉시 빠지고, 관리비는 달력의 'YYYY-MM 관리비 납부' 일정과 양방향 연동 (paid:boolean · recurring paid_periods 회차 키 · reminders done, 기존 시드 하위 호환) · 기본 OS 팝업 제거: 자체 시간 선택 시트(#rk-time-picker · 시 6×4·분 5분 칩·−1분/+1분·지금/비우기/적용 · 24시간제 HH:MM) · 홈 화면 네이티브 위젯 4종(① 4×2 다가오는 4일 · ② 2×2 남은 생활비·예산 ProgressBar · ③ 2×2 임박 D-day — 주간 이하 반복 케어 제외 · ④ 4×4 월간 달력 + 이번 주 — 칩 2줄 4글자(3개 이상은 3글자+N)·헤더 17sp·날짜 14sp·칩 12.5sp·공휴일 빨간 날짜·이번 주 5행 월 2줄). rakhom://quick-add · 화이트 새 집 아이콘 · Android 네이티브 알림. 웹: https://bluerak2.github.io/rakhome/ v1.2.12: 기능 찾기 · 더보기 2열 타일 · 시트 ‹ 뒤로 · ＋추가(지출·일정) · 예산 수정·왜 이 금액? 설명 · 탭 칩 sticky.",
+  "description": "락홈(RakHome) v1.2.13 Android APK 빌드 — Capacitor WebView 래퍼(오프라인 웹 자산 www/ 내장, 개인정보 미포함). 임박 시트 ○↔✓ 완료 체크 확장: 관리비(bill)·결제일(payment)·만기/갱신(maturity)·해지 예정(cancel)·만기·행정 리마인더(reminder)를 체크/해제하면 홈 요약·달력(예정 칩·일정 칸)·위젯(다가오는 4일·임박 D-day)·알림 예약에서 즉시 빠지고, 관리비는 달력의 'YYYY-MM 관리비 납부' 일정과 양방향 연동 (paid:boolean · recurring paid_periods 회차 키 · reminders done, 기존 시드 하위 호환) · 기본 OS 팝업 제거: 자체 시간 선택 시트(#rk-time-picker · 시 6×4·분 5분 칩·−1분/+1분·지금/비우기/적용 · 24시간제 HH:MM) · 홈 화면 네이티브 위젯 4종(① 4×2 다가오는 4일 · ② 2×2 남은 생활비·예산 ProgressBar · ③ 2×2 임박 D-day — 주간 이하 반복 케어 제외 · ④ 4×4 월간 달력 + 이번 주 — 칩 2줄 4글자(3개 이상은 3글자+N)·헤더 17sp·날짜 14sp·칩 12.5sp·공휴일 빨간 날짜·이번 주 5행 월 2줄). rakhom://quick-add · 화이트 새 집 아이콘 · Android 네이티브 알림. 웹: https://bluerak2.github.io/rakhome/ v1.2.13: 무료 Supabase 실시간 2인 동기화(선택 — 이메일 로그인·Realtime 신호·3-way 병합·연결 해제) · 동기화 설정 카드(연결 확인·상태 배지·지금 바로 동기화).",
   "scripts": {
     "setup:android": "npx cap add android && node scripts/patch-android.mjs && npx cap sync android"
   },

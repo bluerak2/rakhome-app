@@ -16,6 +16,7 @@ import { installPickers } from './pickers.js';
 import { installNotifyHook, syncReminders } from './notify.js';
 import { syncWidgetNow, queueWidgetSync } from './widget-sync.js';
 import '../lib/supabase-adapter.js';
+import { createSyncEngine } from '../lib/sync-engine.js';
 
 const TABS = [
   { id: 'home', label: '홈', icon: 'home', mod: Home },
@@ -343,6 +344,7 @@ const MACRO_CACHE_KEY = 'rakhome_macro_latest_v1';
 let uiStarted = false;
 let notifySyncTimer = null;
 let quickAddPending = false;
+let syncEngine = null; // v1.2.13: Supabase 무료 실시간 2인 동기화 엔진(연결 전에는 완전한 로컬 모드)
 // v1.2.7: 달력 위젯 탭(rakhome://tab/calendar · extra rakhome_open_tab)으로 열렸을 때 이동할 탭
 let openTabPending = null;
 // v1.2.3: 위젯 4×2 '+ 빠른 입력' → MainActivity(rakhome://quick-add)가 앱 부팅 후 호출하는 훅
@@ -412,6 +414,10 @@ async function boot() {
   installPickers();
   installNotifyHook();
   store.init();
+  try {
+    syncEngine = createSyncEngine(store);
+    syncEngine.start();
+  } catch (e) { console.warn('[rakhome] sync init failed', e); }
   applyTheme();
   // v1.2.2: Android 앱이면 시작할 때 홈 화면 위젯에 지금 요약을 바로 푸시한다.
   try { syncWidgetNow(store.state); } catch (e) { console.warn('[rakhome] widget sync failed', e); }
@@ -455,6 +461,7 @@ async function boot() {
     version: APP_VERSION, store, tab: currentTab, applyTheme, refreshThemeFromSettings,
     getState: () => store.state, updateFabGuard, quickAdd: () => openQuickAdd(),
     openTab: (tab) => openTab(tab),
+    get sync() { return syncEngine; },
     isQuickAddOpen: () => { const s = document.getElementById('sheet-root'); return !!(s && s.querySelector('.sheet') && /지출\/수입 추가/.test(s.innerText || '')); },
   };
 }
